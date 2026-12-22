@@ -1,0 +1,807 @@
+# Promotions and pricing {#sec-ch22}
+
+**In this chapter**
+
+- How to measure a promotion by gross margin, not by orders or revenue.
+- How to compare Black Friday with a baseline, and find the incremental units and incremental gross profit.
+- The break-even uplift for a discount, $d/(m-d)$, and why low-margin categories need more of it.
+- Whether a welcome code buys loyal customers, or pays people who would buy anyway.
+- Price elasticity in plain words, and what the \$99 free shipping line does to the order value.
+
+## "Does 25% off make money?"
+
+It is early December 2025. The Black Friday weekend is over at
+Pinecrest Outfitters. As every year, it brought the biggest days of the
+year. Black Friday alone took more than five times the orders of a
+normal Friday. The marketing team is happy, and the dashboard shows a
+tall green spike.
+
+The chief financial officer (CFO) looks at the same spike and asks two
+short questions:
+
+> "We gave 25% off everything for five days. Did we make more money than
+> if we had done nothing? And WELCOME10 gives every new shopper 10% off.
+> Are we just giving money to people who would buy anyway?"
+
+Both questions are hard, because they ask about something we cannot
+see: what shoppers would have done without the code. This chapter
+answers them with the database of @sec-ch19, one SQL query at a time,
+and shows where the data stops.
+
+## Four codes, three ways to pay for them
+
+A **promotion** is a temporary offer that lowers the price to make
+people buy. Pinecrest uses **promo codes**: a word the shopper types at
+checkout to get a **discount**, a percentage off the list price. We met
+the codes in @sec-ch06, and @sec-ch08 showed how the cart applies them.
+
+```{python}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from datetime import timedelta
+from erp_o2c.db import get_engine, ensure_loaded, query
+from erp_o2c.sample_data import promotions, thanksgiving, WEEKDAY, MONTH, catalog
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis
+
+use_book_style()
+pd.set_option("display.width", 120)
+pd.set_option("display.max_columns", 12)
+pd.set_option("display.float_format", "{:,.2f}".format)
+
+engine = get_engine()
+ensure_loaded(engine)
+
+pd.DataFrame([{"code": p.code, "pct_off": float(p.pct_off), "start": p.start, "end": p.end,
+               "categories": ", ".join(p.categories) or "all"} for p in promotions(2025)])
+```
+
+| Code | Offer | Kind of promotion |
+|---|---|---|
+| WELCOME10 | 10% off the first order, all year | **Acquisition offer**: meant to win new customers |
+| RAIN15 | 15% off rain gear, one week in April | **Category promotion**: one group of products |
+| SUMMER20 | 20% off camping gear, three days in July | Category promotion around a sale event |
+| BLACKFRIDAY25 | 25% off everything, Thanksgiving to Cyber Monday | **Sitewide sale**: every product |
+
+A promo order is one of three kinds. The shopper would have bought
+anyway, so the discount is pure cost. The shopper bought today instead
+of next week, which is **pull-forward**. Or the sale would not have
+happened at all, the only kind that earns money.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A[Orders with a promo code] --> B[Would have bought anyway, same day]
+    A --> C[Would have bought later]
+    A --> D[Would not have bought from us]
+    B --> E[Discount is pure cost]
+    C --> F[Pull-forward: later weeks dip]
+    D --> G[Incremental: new gross profit]
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its shoppers and every order here are not real.
+The tables come from the simulator of @sec-ch18, which plays out three
+years of an online outdoor store day by day. Order counts follow the
+weekday, the month and retail events, the product mix follows the
+season and the weather, and shoppers come back at their own pace. Real
+order data has the same tables and the same shape, so every query in
+this chapter works on real data too. The simulator is also honest about
+promotions in a way no real store can be: we can read its code and know
+the true answer. We use that to test our methods.
+:::
+
+### How the simulator applies the codes
+
+Before we measure anything, we read the rules in `simulate.py`, so we
+know what the data can and cannot show.
+
+- When a campaign code is live, each web order uses it with a chance of
+  55%, and 70% in the Black Friday window. So about 30% of Black Friday
+  orders pay full price, like shoppers who never saw the banner.
+- A campaign code only discounts lines in its categories. A SUMMER20
+  order with only a rain jacket gets nothing off.
+- A new shopper who does not use a campaign code uses WELCOME10 with a
+  chance of 35%.
+- The number of orders on a promo day comes from `event_multiplier(day)`:
+  5.5 times the normal level on Black Friday, 4.5 on Cyber Monday, 2.0
+  in the summer sale and 1.3 in rain week. **The extra orders are built
+  in by the date, not by the discount.** The simulator would make the
+  same number of orders on those days with no code at all.
+- Codes never change the basket. Shoppers pick the same products in the
+  same numbers with or without a discount.
+- List prices never change. The only price change in three years is a
+  promo code.
+
+These rules decide which results are findings and which are the
+simulator talking back.
+
+## Revenue, discount and gross margin by code
+
+The first query is the CFO's table. For every year and code, it counts
+orders, merchandise revenue, the discount and the **gross margin**:
+revenue minus the cost of the goods sold. On an order line, that is the
+line amount minus the unit cost times the shipped quantity. The
+**discount** is the list price times the shipped quantity, minus the
+amount.
+
+```{python}
+YEAR = "substr(CAST(h.order_date AS TEXT), 1, 4)"
+CODE = "CASE WHEN h.promo_code IS NULL OR h.promo_code = '' THEN '(none)' ELSE h.promo_code END"
+by_code = query(engine, f"""
+    SELECT {YEAR} AS year, {CODE} AS promo_code,
+           COUNT(DISTINCT h.order_id) AS orders,
+           SUM(l.amount) AS revenue,
+           SUM(l.list_price * (l.qty - l.qty_cancelled)) - SUM(l.amount) AS discount,
+           SUM(l.amount - l.unit_cost * (l.qty - l.qty_cancelled)) AS gross_margin
+    FROM order_header h JOIN order_line l ON l.order_id = h.order_id
+    WHERE h.channel = 'web' AND h.status <> 'cancelled'
+    GROUP BY {YEAR}, {CODE}
+    ORDER BY 1, 2""")
+by_code["margin_pct"] = by_code.gross_margin / by_code.revenue
+by_code[by_code.year == "2025"]
+```
+
+In 2025, orders without a code keep 59.5% of revenue as gross margin.
+BLACKFRIDAY25 orders keep about 47%. WELCOME10 orders keep about 55%,
+and SUMMER20 orders about 53%. RAIN15 hardly changes the margin,
+because most RAIN15 orders contain no rain gear at all.
+
+In 2025, WELCOME10 cost
+about \$99,000 and BLACKFRIDAY25 about \$57,000. The welcome code is the
+most expensive promotion of the year, because it runs all year. Many
+stores look only at the big sale and miss the quiet code that costs
+almost twice as much.
+
+How many orders carry a code, year by year?
+
+```{python}
+share = by_code.pivot(index="promo_code", columns="year", values="orders")
+(share / share.sum()).round(3)
+```
+
+Three to four web orders in five carry no code. WELCOME10 is on about
+one order in five in 2023 and one in seven in 2025. Its share falls
+each year, because returning
+shoppers do not get the welcome code, and more orders come from
+returning shoppers every year.
+
+## Black Friday against a baseline
+
+Orders with a code tell us what we gave away. They do not tell us what
+we got for it. For that we need a **baseline**: what a normal period of
+the same length looks like. We compare the five Black Friday days,
+Thanksgiving Thursday to Cyber Monday, with the same five weekdays two
+weeks earlier. Same month, same weekdays, no promotion.
+
+First, one query turns the order lines into a daily table. We use it
+several times in this chapter.
+
+```{python}
+DAY = "substr(CAST(h.order_date AS TEXT), 1, 10)"
+daily = query(engine, f"""
+    SELECT {DAY} AS day, COUNT(DISTINCT h.order_id) AS orders,
+           SUM(l.qty - l.qty_cancelled) AS units,
+           SUM(l.amount) AS revenue,
+           SUM(l.list_price * (l.qty - l.qty_cancelled)) AS list_value,
+           SUM(l.unit_cost * (l.qty - l.qty_cancelled)) AS cogs
+    FROM order_header h JOIN order_line l ON l.order_id = h.order_id
+    WHERE h.channel = 'web' AND h.status <> 'cancelled'
+    GROUP BY {DAY} ORDER BY 1""")
+daily["day"] = pd.to_datetime(daily.day)
+daily = daily.set_index("day")
+daily["gross_profit"] = daily.revenue - daily.cogs
+daily.loc["2025-11-27":"2025-12-01"]
+```
+
+Now we cut out the two windows for each year and compare them. The
+**incremental units** are the units in the event window minus the units
+in the baseline window. The **incremental gross profit** is the same
+difference for gross profit. The **uplift** is the relative change in
+units.
+
+```{python}
+rows = []
+for year in (2023, 2024, 2025):
+    tg = pd.Timestamp(thanksgiving(year))
+    event = daily.loc[tg: tg + timedelta(days=4)].sum()
+    base = daily.loc[tg - timedelta(days=14): tg - timedelta(days=10)].sum()
+    rows.append({"year": year, "base_units": base.units, "event_units": event.units,
+                 "uplift": event.units / base.units - 1,
+                 "incr_units": event.units - base.units,
+                 "base_gp": base.gross_profit, "event_gp": event.gross_profit,
+                 "incr_gp": event.gross_profit - base.gross_profit,
+                 "eff_discount": 1 - event.revenue / event.list_value,
+                 "list_margin": 1 - event.cogs / event.list_value})
+bf = pd.DataFrame(rows).set_index("year")
+bf
+```
+
+In 2025 the five days sold about 4,400 units against about 1,200 in the
+baseline days. That is an uplift of about 270%. Gross profit went from
+about \$53,000 to about \$142,000, so the incremental gross profit is
+almost \$89,000. 2024 looks the same. 2023 is weaker: fewer orders came
+in that weekend, and about 10% of the units ordered were cancelled for
+lack of stock.
+
+Two more columns matter. The **effective discount** is the discount as
+a share of the list value of everything sold in the window. It is about
+18%, not 25%, because three orders in ten used no code. The list margin
+is the gross margin we would earn at list prices, about 60%.
+
+```{python}
+#| label: fig-ch22-bf-days
+#| fig-cap: "Daily web orders from 1 November to 15 December 2025. Coral: the Black Friday window with BLACKFRIDAY25. Grey: the baseline days two weeks earlier."
+s = daily.loc["2025-11-01":"2025-12-15"]
+tg = pd.Timestamp(thanksgiving(2025))
+fig, ax = plt.subplots(figsize=(8, 3.6))
+colors = [CORAL if tg <= d <= tg + timedelta(days=4)
+          else GREY if tg - timedelta(days=14) <= d <= tg - timedelta(days=10) else SKY
+          for d in s.index]
+ax.bar(s.index, s.orders, color=colors, width=0.8)
+ax.set_title("Black Friday 2025 against its baseline")
+ax.set_ylabel("Web orders per day")
+fig.autofmt_xdate()
+plt.show()
+```
+
+Is the CFO answered? Not yet. The baseline says the five days were
+much bigger than normal. It does not say why. Shoppers come because of
+the date, the news and the discount, and a baseline cannot separate
+them.
+
+### What the simulator knows and we do not
+
+In our data we can test this, because we know the rules. The order
+count on a Black Friday comes from `event_multiplier`, and the code does
+not change it. So if Pinecrest had run no code, the same shoppers would
+have bought the same units at list price. The gross profit of that
+"no code" world is the list value minus the cost.
+
+```{python}
+no_code = pd.DataFrame({"actual_gp": bf.event_gp})
+for year in bf.index:
+    tg = pd.Timestamp(thanksgiving(year))
+    w = daily.loc[tg: tg + timedelta(days=4)].sum()
+    no_code.loc[year, "gp_without_code"] = w.list_value - w.cogs
+no_code["cost_of_code"] = no_code.gp_without_code - no_code.actual_gp
+no_code
+```
+
+In the simulator, BLACKFRIDAY25 lowered gross profit by about \$59,000
+in 2025, with no extra units in return. All the uplift came from the
+date, because we built it that way. But it shows the trap in a clean
+form: a large uplift against a baseline proves that the days were big,
+not that the discount worked.
+
+A real store tests instead. It keeps a **holdout group**, a random
+share of shoppers who never get the code, and compares them with the
+rest. Without such a test, the honest answer to the CFO is "the days
+were profitable, and we do not know how much of that the discount
+bought."
+
+### Which categories lose the most
+
+A sitewide discount takes the same 25% off every category. But the
+categories do not keep the same margin. The next query looks at the
+order lines that got the Black Friday discount, by category.
+
+```{python}
+bf_cat = query(engine, """
+    SELECT l.category,
+           SUM(l.qty - l.qty_cancelled) AS units,
+           SUM(l.list_price * (l.qty - l.qty_cancelled)) AS list_value,
+           SUM(l.amount) AS revenue,
+           SUM(l.unit_cost * (l.qty - l.qty_cancelled)) AS cogs
+    FROM order_header h JOIN order_line l ON l.order_id = h.order_id
+    WHERE h.channel = 'web' AND h.status <> 'cancelled'
+      AND h.promo_code = 'BLACKFRIDAY25' AND l.discount_pct > 0
+    GROUP BY l.category""")
+bf_cat["list_margin"] = 1 - bf_cat.cogs / bf_cat.list_value
+bf_cat["margin_after"] = 1 - bf_cat.cogs / bf_cat.revenue
+bf_cat["gp_lost"] = 1 - (bf_cat.revenue - bf_cat.cogs) / (bf_cat.list_value - bf_cat.cogs)
+bf_cat.sort_values("gp_lost", ascending=False)[["category", "units", "list_margin",
+                                                  "margin_after", "gp_lost"]]
+```
+
+Tents keep about 54% at list price and about 38% after the discount.
+The 25% off takes almost half of their gross profit per unit. Sunscreen
+and bug spray keep 70% at list price, so the same discount takes about
+a third of their profit. The rule is simple: **a discount takes away a
+share $d/m$ of the gross profit per unit**, where $d$ is the discount
+and $m$ the margin. The thinner the margin, the bigger the bite.
+
+## Did Black Friday steal from December?
+
+Pull-forward shows up after the event. If shoppers bought in November
+what they would have bought in December, the weeks after Black Friday
+should dip below their normal level.
+
+What is "normal"? A real store uses the same weeks last year, or a
+forecast (Chapter 24). Our calendar table stores the simulator's own
+`demand_multiplier` for each day. Together with the weekday and month factors, it gives the
+planned level of each day. We divide the orders placed by that planned
+level, and get an index where 1.0 means "as planned".
+
+```{python}
+placed = query(engine, """
+    SELECT substr(CAST(order_date AS TEXT), 1, 10) AS day, COUNT(*) AS placed,
+           SUM(CASE WHEN status = 'cancelled' THEN 0 ELSE 1 END) AS kept
+    FROM order_header WHERE channel = 'web'
+    GROUP BY substr(CAST(order_date AS TEXT), 1, 10)""")
+cal = query(engine, "SELECT date, demand_multiplier FROM calendar")
+placed["day"], cal["date"] = pd.to_datetime(placed.day), pd.to_datetime(cal.date)
+p = placed.set_index("day").join(cal.set_index("date"))
+p["planned"] = [WEEKDAY[d.weekday()] * MONTH[d.month - 1] for d in p.index] * p.demand_multiplier
+
+weeks = []
+for year in (2023, 2024, 2025):
+    tg = pd.Timestamp(thanksgiving(year))
+    w = p.loc[tg - timedelta(days=28): tg + timedelta(days=34)].copy()
+    w["week"] = (w.index - tg).days // 7
+    pre = w[w.week < 0]
+    for col in ("placed", "kept"):
+        w[col + "_idx"] = (w[col] / w.planned) / (pre[col] / pre.planned).mean()
+    weeks.append(w.groupby("week")[["placed_idx", "kept_idx"]].mean().assign(year=year))
+halo = pd.concat(weeks).groupby(level=0)[["placed_idx", "kept_idx"]].mean()
+halo.round(2).T
+```
+
+```{python}
+#| label: fig-ch22-halo
+#| fig-cap: "Web orders against the planned level, by week around Thanksgiving (week 0), averaged over 2023 to 2025. 1.0 means as planned. Orders placed stay flat after the event. Orders kept dip, because some are cancelled for lack of stock."
+fig, ax = plt.subplots(figsize=(7, 3.4))
+ax.plot(halo.index, halo.placed_idx, marker="o", color=PLUM, label="orders placed")
+ax.plot(halo.index, halo.kept_idx, marker="o", color=CORAL, label="orders kept (not cancelled)")
+ax.axhline(1.0, color=GREY, linewidth=1, linestyle="--")
+ax.axvline(0, color=GOLD, linewidth=1)
+ax.set_xlabel("Weeks from Thanksgiving week")
+ax.set_ylabel("Index (1.0 = planned)")
+ax.set_title("No pull-forward in demand, a small dip in kept orders")
+ax.legend()
+plt.show()
+```
+
+The orders placed stay close to 1.0 after Black Friday. The simulator
+has no rule for pull-forward, so we find none. The orders kept dip by
+about 8% in the three weeks after the event. That dip is real, but it
+is not pull-forward. Black Friday empties shelves, and some December
+shoppers cancel when an item is out of stock (@sec-ch17). A store that
+looks only at kept orders would blame the wrong thing.
+
+In real stores, pull-forward is common after sitewide sales,
+especially for planned purchases such as a tent for a summer trip. The
+same index, built on a forecast, shows it.
+
+## The break-even uplift
+
+The CFO's question has a clean form on paper. If we cut the price by a
+share $d$, how many more units must we sell to earn the same gross
+profit as before?
+
+Before the discount, each unit earns $P - C$, the price minus the cost.
+Write the margin as $m = (P - C)/P$. With $Q$ units, gross profit is
+$Q \cdot P \cdot m$. After the discount, each unit earns
+$P(1-d) - C = P(m - d)$, and we sell $Q(1+u)$ units. Setting the two
+gross profits equal and solving for $u$ gives
+
+$$
+u = \frac{d}{m - d}
+$$
+
+- $u$ is the **break-even uplift**: the extra units needed, as a share
+  of normal units. $u = 0.5$ means 50% more units.
+- $d$ is the discount as a share of the list price, for example 0.25.
+- $m$ is the gross margin at list price, for example 0.60.
+- When $d \ge m$, every unit loses money, and no uplift is enough.
+
+In Python:
+
+```{python}
+def break_even_uplift(d, m):
+    """Extra units (share of normal) needed to keep gross profit when the price drops by d."""
+    return np.where(d < m, d / (m - d), np.inf)
+
+print(f"{break_even_uplift(0.25, 0.60):.0%}")
+```
+
+At a 60% margin, 25% off needs 71% more units just to stand still.
+Here is the table for Pinecrest's categories, with the margin of each
+category at list price, weighted by what sold in 2025.
+
+```{python}
+cat_m = query(engine, """
+    SELECT l.category, SUM(l.unit_cost * l.qty) AS cost, SUM(l.list_price * l.qty) AS list_value
+    FROM order_header h JOIN order_line l ON l.order_id = h.order_id
+    WHERE h.channel = 'web' AND substr(CAST(h.order_date AS TEXT), 1, 4) = '2025'
+    GROUP BY l.category""")
+cat_m["margin"] = 1 - cat_m.cost / cat_m.list_value
+table = cat_m.set_index("category")[["margin"]].sort_values("margin")
+for d in (0.10, 0.15, 0.20, 0.25):
+    table[f"{d:.0%} off"] = break_even_uplift(d, table.margin)
+(table * 100).round(0)
+```
+
+The numbers are percentages. Tents, with the thinnest margin, need 87%
+more units at 25% off. Sun and bug products need 56%. At 10% off, every
+category needs between 17% and 23% more units. The required uplift
+grows much faster than the discount: going from 10% off to 25% off is
+two and a half times the discount, but three to four times the uplift.
+
+```{python}
+#| label: fig-ch22-break-even
+#| fig-cap: "Break-even uplift by discount for three margins. Points: the measured Black Friday uplift against the baseline, at the effective discount of each year."
+d = np.linspace(0.01, 0.40, 100)
+fig, ax = plt.subplots(figsize=(7, 3.8))
+for m, color in ((0.54, CORAL), (0.60, PLUM), (0.70, SAGE)):
+    ax.plot(d * 100, break_even_uplift(d, m) * 100, color=color, label=f"margin {m:.0%}")
+ax.scatter(bf.eff_discount * 100, bf.uplift * 100, color=GOLD, zorder=3, label="Black Friday, measured")
+ax.set_ylim(0, 300)
+ax.set_xlabel("Discount (% of list price)")
+ax.set_ylabel("Extra units needed (%)")
+ax.set_title("The break-even uplift grows fast with the discount")
+ax.legend()
+plt.show()
+```
+
+The measured Black Friday uplift, about 260% to 270% in 2024 and 2025,
+sits far above the curve. On paper, Black Friday passes the test easily.
+But the curve assumes the uplift comes from the discount. As we saw,
+in our data it comes from the date. The break-even uplift is the right
+bar. The baseline uplift is the wrong thing to hold against it, unless
+a holdout test shows how much of it the discount caused.
+
+::: {.callout-warning title="Common mistakes"}
+- **Measuring orders or revenue instead of gross margin.** A sale can
+  double revenue and still earn less. Always subtract the cost.
+- **Comparing code orders with non-code orders.** People who type a
+  code are different from people who do not. The difference is not the
+  effect of the code.
+- **Using the headline discount.** If 30% of orders pay full price, the
+  effective discount is lower than the banner says. Use the real one.
+- **Stopping at the last day of the sale.** Look at the weeks after, for
+  pull-forward and for stockouts.
+- **Forgetting the quiet codes.** An all-year code can cost more than
+  the big sale.
+:::
+
+## WELCOME10: a gift or an investment?
+
+A welcome code is an **acquisition cost**: money spent to win a new
+customer. It is worth it if it brings customers who would not have come,
+or if those customers come back more often. We test the second idea. For
+every web customer, we number the orders with `ROW_NUMBER()`, a window
+function from @sec-ch19. Then one `GROUP BY` picks the date and code of
+order 1 and the date of order 2. We leave out fraud orders.
+
+```{python}
+firsts = query(engine, """
+    WITH web AS (
+        SELECT customer_id, order_date, promo_code, discount,
+               ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_ts, order_id) AS n
+        FROM order_header
+        WHERE channel = 'web' AND status <> 'cancelled' AND CAST(is_fraud AS INTEGER) = 0)
+    SELECT customer_id,
+           MIN(CASE WHEN n = 1 THEN order_date END) AS first_date,
+           MAX(CASE WHEN n = 1 THEN promo_code END) AS first_code,
+           MAX(CASE WHEN n = 1 THEN discount END) AS first_discount,
+           MIN(CASE WHEN n = 2 THEN order_date END) AS second_date
+    FROM web WHERE n <= 2
+    GROUP BY customer_id""")
+for c in ("first_date", "second_date"):
+    firsts[c] = pd.to_datetime(firsts[c])
+cohort = firsts[firsts.first_date < "2025-01-01"].copy()      # everyone has a full year to return
+cohort["welcome"] = cohort.first_code == "WELCOME10"
+cohort["back_365"] = (cohort.second_date - cohort.first_date).dt.days <= 365
+print(f"new customers using WELCOME10: {cohort.welcome.mean():.1%}")
+```
+
+We keep customers whose first order was in 2023 or 2024, so every one of
+them had at least a full year to come back. About a third of them used
+WELCOME10. Now the second-order rate for each group:
+
+```{python}
+welcome = cohort.groupby("welcome").agg(customers=("customer_id", "size"),
+                                        second_order_rate=("back_365", "mean"),
+                                        discount=("first_discount", "sum"))
+p1, p0 = welcome.second_order_rate[True], welcome.second_order_rate[False]
+n1, n0 = welcome.customers[True], welcome.customers[False]
+se = np.sqrt(p1 * (1 - p1) / n1 + p0 * (1 - p0) / n0)
+print(welcome)
+print(f"difference: {p1 - p0:+.1%}, give or take {1.96 * se:.1%}")
+```
+
+About 41% of each group order again within a year. The difference is a
+few tenths of a percentage point, and the margin of error (1.96 times
+the **standard error**, the usual 95% range) is about one point. So the
+difference is noise. Shoppers who used WELCOME10 come back no more
+often than shoppers who did not.
+
+What does that cost? We can count it two ways.
+
+```{python}
+cost = welcome.discount[True]
+returned = n1 * p1
+extra = n1 * (p1 - p0)
+print(f"WELCOME10 discount on first orders, 2023-2024: {cost:12,.0f}")
+print(f"cost per welcome order:                        {cost / n1:12,.2f}")
+print(f"cost per welcome customer who came back:       {cost / returned:12,.2f}")
+print(f"extra returning customers (vs. others):        {extra:12,.0f}")
+print(f"cost per extra returning customer:             {cost / extra:12,.0f}")
+```
+
+The code cost about \$191,000 in two years, about \$16 per welcome
+order. If we divide by the welcome shoppers who came back, it looks like
+\$39 per retained customer. That number sounds fine, but it is wrong.
+Most of those shoppers would have come back anyway. The honest number
+divides by the *extra* returning customers, and there are only a few
+dozen of them, inside the noise. That makes the cost thousands of
+dollars per extra customer, or simply "we cannot see any effect".
+
+The simulator explains why. A shopper's pace of coming back is a
+random number drawn when the shopper first appears, and the code does
+not change it. The number of new shoppers does not depend on the code
+either. So in our data, WELCOME10 is pure cost: about \$100,000 a year
+handed to people who would buy anyway. The CFO's guess is right, by
+design.
+
+Real welcome codes can do better: they may turn a visitor who was
+about to leave into a first order (@sec-ch21). The way to know is a
+test. Show the offer to a random half of new visitors and compare both
+groups, from first visit to second order.
+
+## Price elasticity
+
+**Price elasticity** says how strongly the quantity sold reacts to the
+price. In plain words: if the price drops by 1%, by what percent does
+the quantity rise?
+
+$$
+E = \frac{\%\Delta Q}{\%\Delta P}
+$$
+
+- $E$ is the price elasticity. It is usually negative: a lower price
+  sells more.
+- $\%\Delta Q$ is the percentage change in quantity.
+- $\%\Delta P$ is the percentage change in price.
+- $|E| > 1$ means **elastic** demand: quantity reacts more than price,
+  so a discount can raise revenue. $|E| < 1$ means **inelastic**
+  demand.
+
+With two observed points, we use the **arc elasticity**, which measures
+each change against the midpoint of the two values, so the answer is the
+same in both directions:
+
+$$
+E_{arc} = \frac{(Q_2 - Q_1) / \tfrac{1}{2}(Q_1 + Q_2)}{(P_2 - P_1) / \tfrac{1}{2}(P_1 + P_2)}
+$$
+
+- $Q_1, P_1$ are the units per day and the average price paid on normal days.
+- $Q_2, P_2$ are the same on promo days.
+
+```{python}
+def arc_elasticity(q1, q2, p1, p2):
+    return ((q2 - q1) / ((q1 + q2) / 2)) / ((p2 - p1) / ((p1 + p2) / 2))
+```
+
+We try it on the summer gear of SUMMER20: tents, sleeping gear, camp
+kitchen and sun and bug products. The promo days are 15 to 17 July. The
+nearby days are 8 to 14 and 18 to 24 July, all three years together.
+We also count the other categories, which get no discount.
+
+```{python}
+SUMMER = "('Tents', 'Sleeping', 'Camp Kitchen', 'Sun and Bug')"
+july = query(engine, f"""
+    SELECT {DAY} AS day,
+           CASE WHEN l.category IN {SUMMER} THEN 'summer gear' ELSE 'other' END AS grp,
+           SUM(l.qty - l.qty_cancelled) AS units, SUM(l.amount) AS revenue
+    FROM order_header h JOIN order_line l ON l.order_id = h.order_id
+    WHERE h.channel = 'web' AND h.status <> 'cancelled'
+      AND substr(CAST(h.order_date AS TEXT), 6, 5) BETWEEN '07-08' AND '07-24'
+    GROUP BY {DAY}, CASE WHEN l.category IN {SUMMER} THEN 'summer gear' ELSE 'other' END""")
+july["promo"] = pd.to_datetime(july.day).dt.day.between(15, 17)
+g = july.groupby(["grp", "promo"]).agg(units=("units", "sum"), revenue=("revenue", "sum"),
+                                       days=("day", "nunique"))
+g["units_per_day"] = g.units / g.days
+g["avg_price"] = g.revenue / g.units
+g
+```
+
+```{python}
+s, o = g.loc["summer gear"], g.loc["other"]
+naive = arc_elasticity(s.units_per_day[False], s.units_per_day[True],
+                       s.avg_price[False], s.avg_price[True])
+# Remove what happened to all categories: compare summer gear with the others.
+rel_q1 = s.units_per_day[False] / o.units_per_day[False]
+rel_q2 = s.units_per_day[True] / o.units_per_day[True]
+relative = arc_elasticity(rel_q1, rel_q2, s.avg_price[False], s.avg_price[True])
+print(f"naive arc elasticity:    {naive:5.1f}")
+print(f"relative to other gear:  {relative:5.1f}")
+```
+
+The naive estimate says about -5. Summer gear units double, while the
+average price paid drops by about 13% (not 20%, because many orders do
+not use the code). That would be very elastic demand.
+
+But the other categories also double on those days, with no discount at
+all. The summer sale days are busy for everyone, because
+`event_multiplier` gives them twice the orders. When we compare summer
+gear with the other gear, the extra units disappear, and the elasticity
+is close to zero. In our simulator, that is the true answer: the code
+does not change what people pick.
+
+Both numbers are weak estimates. Many things change on promo days:
+emails, ads, the weather, stock. A real elasticity study needs many
+price changes and a model that holds the other causes fixed, like the
+forecasting models of Chapter 24. Treat an elasticity from one sale as a
+rough hint, and always compare with products that were not on sale.
+
+## The \$99 free shipping line
+
+A **free shipping threshold** is an order value above which shipping is
+free: \$99 of merchandise at Pinecrest (@sec-ch08), else \$7.95. Stores
+set such a line to raise the **average order value** (AOV), the
+merchandise per order: a shopper at \$85 adds one more item instead of
+paying for shipping. If that happens, order values **bunch** just above the line.
+
+```{python}
+ship = query(engine, """
+    SELECT h.order_id, h.merchandise, h.shipping, h.shipping_method, s.carrier_cost,
+           n.units
+    FROM order_header h
+    JOIN shipments s ON s.order_id = h.order_id
+    JOIN (SELECT order_id, SUM(qty - qty_cancelled) AS units
+          FROM order_line GROUP BY order_id) n ON n.order_id = h.order_id
+    WHERE h.channel = 'web' AND h.status = 'shipped'
+      AND substr(CAST(h.order_date AS TEXT), 1, 4) = '2025'""")
+print(f"{len(ship):,} orders, AOV {ship.merchandise.mean():,.2f}, "
+      f"{(ship.merchandise >= 99).mean():.0%} at or above 99")
+```
+
+```{python}
+#| label: fig-ch22-free-shipping
+#| fig-cap: "Merchandise value of shipped web orders in 2025, in 2-dollar bins. Left: all orders. The tall bar at 99 dollars is one product, the Cascade rain jacket, bought alone. Right: orders with two or more units show no bunching above the line."
+bins = np.arange(40, 162, 2)
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.6), sharex=True)
+for ax, (title, data) in zip(axes, [("All orders", ship),
+                                    ("Orders with 2 or more units", ship[ship.units > 1])]):
+    ax.hist(data.merchandise, bins=bins, color=SKY)
+    ax.axvline(99, color=CORAL, linestyle="--", linewidth=1.2)
+    ax.set_title(title)
+    ax.set_xlabel("Merchandise per order")
+    money_axis(ax, axis="x")
+axes[0].set_ylabel("Orders")
+plt.show()
+```
+
+The left chart seems to show bunching at \$99. 1,500 of those orders are one Cascade rain jacket, and the
+jacket costs exactly \$99. That is a **price point**, not a choice by
+the shopper. On the right, with single items removed, the bars just
+above \$99 are no taller than the bars just below. Its tall bars, such
+as \$118, are price points too: two items at \$59. In the simulator,
+shoppers fill their carts without looking at the shipping line, so
+there is nothing to find. Always check what sits inside a spike before
+you explain it.
+
+What would real bunching be worth? @sec-ch10 showed that free shipping
+is not free: the carrier still charges Pinecrest. The next cell puts the
+numbers side by side for standard shipping.
+
+```{python}
+std = ship[ship.shipping_method == "standard"].copy()
+std["band"] = pd.cut(std.merchandise, [0, 50, 99, 150, 10_000], right=False,
+                     labels=["under 50", "50 to 99", "99 to 150", "150 and up"])
+std.groupby("band", observed=True).agg(orders=("order_id", "size"),
+                                       shipping_income=("shipping", "mean"),
+                                       carrier_cost=("carrier_cost", "mean"))
+```
+
+Below \$99, the shopper pays \$7.95 and the carrier charges Pinecrest
+about \$11.50 to \$12. Above \$99, Pinecrest pays all of the carrier's
+price. Now a what-if: suppose a quarter of the standard orders between
+\$80 and \$99 added a pair of merino socks (\$22, cost \$7) to reach
+free shipping.
+
+```{python}
+socks = next(p for p in catalog() if p.sku == "SOK-6002")
+near = std[(std.merchandise >= 80) & (std.merchandise < 99)]
+n_top = round(0.25 * len(near))
+gp_added = n_top * float(socks.list_price - socks.unit_cost)
+ship_lost = n_top * 7.95
+aov_new = (std.merchandise.sum() + n_top * float(socks.list_price)) / len(std)
+print(f"orders that top up:          {n_top:,}")
+print(f"gross profit from the socks: {gp_added:10,.2f}")
+print(f"shipping income lost:        {ship_lost:10,.2f}")
+print(f"net change:                  {gp_added - ship_lost:10,.2f}")
+print(f"AOV of standard orders: {std.merchandise.mean():,.2f} -> {aov_new:,.2f}")
+```
+
+Each topped-up order earns \$15 more gross profit on the socks and
+loses \$7.95 of shipping income, so it nets about \$7. The AOV rises by
+well under a dollar. A threshold pays when the added item has a good
+margin and is light to ship. Real stores test the line like a discount:
+move it for a random group and compare gross profit after shipping, not
+AOV alone.
+
+::: {.callout-tip title="In the real world"}
+Large retailers run offers from a promotion engine in their
+e-commerce platform. Each offer has a budget, a target group and a
+**control group**, and a report shows incremental gross profit per
+offer. The first edition of this book used promotions to bias product
+recommendations. Chapter 26 comes back to that idea.
+:::
+
+## Back to the CFO
+
+The CFO asked two questions. Here are the answers our data supports.
+
+| Question | What we found | How sure |
+|---|---|---|
+| Does BLACKFRIDAY25 make money? | The five days earned about \$89,000 more gross profit than the baseline. The discount itself cost about \$59,000 of it. | In the simulator, sure: the date makes the uplift. In a real store, run a holdout test. |
+| Do the weeks after dip? | No pull-forward in orders placed. A small dip in kept orders from stockouts. | Good, given a correct "planned" level. |
+| Does WELCOME10 buy loyalty? | No. 41% of both groups order again within a year. | Good: 37,000 customers, one-point margin of error. |
+| What is WELCOME10 costing? | About \$100,000 a year, for no visible effect. | Good for the cost, open for new shoppers it may bring. |
+
+The honest answer is often "test it". Past data shows what happened,
+not what would have happened without the promotion.
+
+## Summary
+
+- Measure a promotion by gross margin: line amount minus unit cost
+  times shipped quantity. Revenue and order counts hide the cost of the
+  discount.
+- A baseline window, the same weekdays two weeks earlier, gives the
+  uplift, the incremental units and the incremental gross profit. It
+  cannot say whether the date or the discount caused them.
+- A discount $d$ takes a share $d/m$ of the gross profit per unit. The
+  break-even uplift is $u = d/(m-d)$. Low-margin categories such as
+  tents need the most.
+- Pull-forward shows up as a dip after the event. Compare orders placed,
+  not kept orders, or stockouts will look like pull-forward.
+- In our data, WELCOME10 shoppers come back at the same rate as others,
+  so the code is a cost of about \$100,000 a year.
+- Price elasticity is the percentage change in quantity divided by the
+  percentage change in price. One sale gives only a weak estimate.
+  Compare with products not on sale.
+- Check a spike in order values before you call it bunching. At
+  Pinecrest, the spike at \$99 is one product's price.
+- In the simulator, promo days have more orders by design, and prices
+  never change otherwise. Real stores need holdout tests to separate
+  the discount from the day.
+
+## Try it yourself
+
+1. Repeat the baseline comparison for RAIN15, using the seven days one
+   week earlier as the baseline. Measure only rain gear units. Is the
+   incremental gross profit positive?
+2. Use `break_even_uplift` to find the largest discount that Tents can
+   take if a promotion brings 40% more units. Then do the same for Sun
+   and Bug.
+3. Change the WELCOME10 query to count the second order within 90 days
+   instead of 365. Does the difference between the two groups change?
+4. In the free shipping what-if, replace the socks with the trekking
+   umbrella (UMB-4004). Then look up its weight in `catalog()` and
+   explain why the carrier cost could change the answer.
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Promotion | A temporary offer that lowers the price to make people buy |
+| Promo code | A word typed at checkout to get a discount |
+| Discount | The amount or percentage taken off the list price |
+| Gross margin | Revenue minus the cost of the goods sold, often as a share of revenue |
+| Baseline | What a normal period of the same length looks like |
+| Uplift | The relative increase over the baseline |
+| Incremental gross profit | Gross profit earned because of the promotion, above the baseline |
+| Effective discount | The discount as a share of the list value of everything sold |
+| Pull-forward | Purchases moved earlier by a promotion, so later weeks dip |
+| Break-even uplift | The extra units needed to keep the same gross profit after a discount |
+| Holdout group | A random group that does not get the offer, to measure its true effect |
+| Acquisition cost | Money spent to win a new customer |
+| Standard error | A measure of how much a number would change in another sample |
+| Price elasticity | Percentage change in quantity divided by percentage change in price |
+| Arc elasticity | Elasticity measured against the midpoint of two observed points |
+| Free shipping threshold | The order value above which shipping is free |
+| Average order value (AOV) | Merchandise revenue divided by the number of orders |
+| Price point | A common price, such as \$99, where many orders land |

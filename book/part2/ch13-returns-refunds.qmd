@@ -1,0 +1,710 @@
+# Returns, refunds and credit memos {#sec-ch13}
+
+**In this chapter**
+
+- The steps of an online return, from the customer's request to the money back on the card.
+- How a return moves stock back to the shelf, or writes it off when it cannot be sold.
+- What a credit memo is, why the invoice balance goes below zero, and how a refund brings it back.
+- How an exchange works as a new order plus a return.
+- How to book a returns reserve at month end for goods we expect back, and how to reverse it.
+
+## The week after the holidays
+
+It is Monday, 6 January 2025, at Pinecrest Outfitters. The holiday rush
+is over, and now the boxes come back. The receiving docks in Denver and
+Reno have a new pile every morning. Most boxes hold a jacket in the
+wrong size. Some jackets are fine. Some have the tags cut off, or a
+mark on the sleeve. A tent comes back opened.
+
+Each box raises the same questions:
+
+1. Did we agree to take it back?
+2. Can we sell it again, or is it damaged?
+3. How much do we give back? The full price? The tax? The shipping?
+4. When does the money leave our bank?
+
+A return is the order to cash cycle running backwards. Every forward
+step from @sec-ch10, @sec-ch11 and @sec-ch12 has a mirror step: receive
+instead of ship, credit memo instead of invoice, refund instead of card
+capture. We follow four December items back through the system. Then we
+look at a January problem: December looked better than it was, because
+part of its sales were about to come back.
+
+## Pinecrest's return policy
+
+A **return policy** is the set of rules that says what a customer may
+send back, for how long, and what they get. The ERP must know it,
+because it decides what we credit. Here is Pinecrest's sample policy.
+
+| Rule | Pinecrest return policy (sample) |
+|------|----------------------------------|
+| Return window | 30 days from delivery. Holiday orders (1 November to 24 December) until 31 January. |
+| Condition | Unworn, unwashed, with the tags still on. |
+| Return label | Free prepaid label for a size exchange. For other returns the customer pays the postage. |
+| Restocking fee | 10% on tents that were opened and set up. |
+| What we give back | Merchandise and its sales tax, to the original card. Shipping is not refunded. |
+
+A longer holiday window lets gifts bought early be exchanged after the
+holidays. A **restocking fee** is a part of the price the store keeps
+to pay for checking and repacking a returned item, often only for
+large items like tents.
+
+## The return flow
+
+A return passes through the same steps in almost every online store:
+
+```{mermaid}
+%%| label: fig-return-flow
+%%| fig-cap: "The return flow at Pinecrest Outfitters. Only the boxes from receive and inspect onwards post to the general ledger."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+  A["Customer asks to return"] --> B["Return authorization (RMA)"]
+  B --> C["Prepaid return label"]
+  C --> D["Receive and inspect"]
+  D --> E{"Can we sell it again?"}
+  E -- "yes" --> F["Restock: back to inventory"]
+  E -- "no" --> G["Write off: shrinkage"]
+  F --> H["Credit memo"]
+  G --> H
+  H --> I["Refund to the card"]
+```
+
+- **Request.** The customer asks what they want to send back and why.
+- **Return authorization.** Customer service checks the policy. The ERP
+  creates a **return merchandise authorization** (RMA): a numbered
+  document that says which invoice lines and how many units may come
+  back. The dock refuses boxes without an RMA number.
+- **Label.** The customer gets a shipping label. If Pinecrest pays for
+  it, that is an expense.
+- **Receive and inspect.** Someone opens the box and decides what
+  happens to the item. This decision is called **disposition**.
+- **Restock or write off.** A clean item goes back on the shelf. A
+  damaged item is written off as **shrinkage**: stock we lost because it
+  was damaged, stolen or cannot be found.
+- **Credit memo.** We reduce what the customer owes. A **credit memo** is
+  a negative invoice: a document that lowers the customer's balance.
+- **Refund.** We send the money back to the card.
+
+Each money step posts a **journal entry**, a record of debits and
+credits that always balance (book 1):
+
+| Step | Debit | Credit | Function |
+|------|-------|--------|----------|
+| Return authorization | nothing | nothing | `authorize_return` |
+| Receive, resaleable | 1300 Inventory | 5000 Cost of goods sold | `receive_return` |
+| Receive, damaged | 5010 Inventory shrinkage | 5000 Cost of goods sold | `receive_return` |
+| Credit memo | 4900 Sales returns, 2200 Sales tax payable | 1100 Accounts receivable | `credit_memo` |
+| Refund by card | 1100 Accounts receivable | 1050 Card payments clearing | `refund` |
+
+The receipt undoes the cost side of the sale. The credit memo undoes the
+revenue side. The refund undoes the payment.
+
+## Setting up December
+
+We start a fresh Pinecrest with `new_pinecrest()` and load 200 made-up
+web shoppers. We met both in @sec-ch07.
+
+```{python}
+from datetime import date, timedelta
+from decimal import Decimal
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from erp_gl import JournalEntry
+from erp_o2c import to_frames, carrier_rate
+from erp_o2c.sample_data import new_pinecrest, web_customers, sample_orders
+from erp_o2c.charts import use_book_style, CORAL, GREY
+use_book_style()
+
+gl, o2c = new_pinecrest()
+shoppers = web_customers(200)
+for c in shoppers:
+    o2c.add_customer(c)
+```
+
+Three shoppers carry our story. Brian in Denver buys a down jacket in
+size M and a beanie. Roger in Sacramento buys a rain jacket in size S
+and a tent. Michele in Denver buys a fleece. The helper `sell` places a
+web order and calls `fulfill`, which ships, invoices and captures the
+card on the same day (@sec-ch12).
+
+```{python}
+def sell(order_id, day, customer_id, items, n):
+    """Place a web order, then ship, invoice and capture the card the same day."""
+    state = o2c.customers[customer_id].state
+    order = o2c.new_order(order_id, day, customer_id, items, ship_to_state=state)
+    o2c.place_order(order, o2c.choose_location(order.lines, state))
+    if any(l.qty_reserved for l in order.lines):
+        return o2c.fulfill(order_id, day, n=n)
+
+sell("SO-24010001", date(2024, 12, 12), "CUS-100004", {"DJK-5001-M": 1, "HAT-5003": 1}, 510001)
+sell("SO-24010002", date(2024, 12, 14), "CUS-100007", {"RJK-4001-S": 1, "TNT-1001": 1}, 510002)
+sell("SO-24010003", date(2024, 12, 16), "CUS-100012", {"FLC-5002-M": 1}, 510003)
+pd.DataFrame([{"invoice_id": i.invoice_id, "customer": i.customer.name, "state": i.order.ship_to_state,
+               "ship_from": i.shipment.location, "merchandise": float(i.merchandise),
+               "shipping": float(i.shipping), "tax": float(i.tax), "total": float(i.total),
+               "balance_due": float(i.balance_due)} for i in o2c.invoices.values()])
+```
+
+Brian and Roger spent more than \$99, so shipping was free. Michele's
+fleece cost \$59, so Michele paid \$7.95 for shipping. Every balance due
+is zero, because the card paid in full on the day of shipping.
+
+For a realistic month, we add 300 sample web orders from 1 to 20
+December and 150 from January. They go to other made-up shoppers, so the
+story shoppers' statements stay easy to read. On 31 December the card
+processor pays out everything it captured.
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its shoppers are not real. The orders come from
+`sample_orders()`, which draws baskets with the seasonal mix of a real
+outdoor store: in December most money goes to jackets, gloves and other
+warm clothing. The returns later in this chapter are drawn with a
+return rate per category that we chose ourselves, higher for clothing
+and boots than for stoves and headlamps, the pattern many online stores
+see. Real ERP data has the same shape, so everything you learn here
+works on real data too.
+:::
+
+```{python}
+def sell_sample(start, end, how_many, first_n, seed):
+    head, lines = sample_orders(start=start, end=end, seed=seed)
+    web = head[head.channel == "web"].sample(how_many, random_state=seed).sort_values("order_ts")
+    buyers = shoppers[20:]                      # keep our three story shoppers out
+    n = first_n
+    for k, row in enumerate(web.itertuples()):
+        items = {s: int(q) for s, q in lines[lines.order_id == row.order_id][["sku", "qty"]].values}
+        day = pd.Timestamp(row.order_date).date()
+        if sell(row.order_id, day, buyers[k % len(buyers)].customer_id, items, n):
+            n += 1
+    return n - first_n
+
+n_dec = sell_sample("2024-12-01", "2024-12-20", 300, 511001, seed=24)
+n_jan = sell_sample("2025-01-01", "2025-01-31", 150, 530001, seed=25)
+dec_payout = o2c.payout("PYO-241231", date(2024, 12, 31))
+print(f"Shipped and billed: {n_dec} sample orders in December, {n_jan} in January")
+print(f"Payout {dec_payout.payout_id}: {len(dec_payout.payments)} payments, "
+      f"gross ${dec_payout.gross:,.2f}, fees ${dec_payout.fees:,.2f}, net ${dec_payout.net:,.2f}")
+```
+
+## Return authorization
+
+On 2 January, Brian writes to customer service. The down jacket is too
+small, and Brian wants a large instead. The agent opens the invoice and
+creates an RMA, but types 2 in the quantity box by mistake.
+
+```{python}
+inv = o2c.invoices["INV-510001"]
+print([(l.order_line, l.sku, l.qty) for l in inv.lines])
+try:
+    o2c.authorize_return("RMA-7001", date(2025, 1, 2), "INV-510001", {1: 2}, reason="wrong size")
+except ValueError as err:
+    print("Refused:", err)
+```
+
+`authorize_return` counts what was invoiced on the line, minus what
+earlier RMAs already allow, and refuses anything more. This stops a
+common return fraud: returning the same unit twice on two RMAs.
+
+Now the agent enters the right quantity. The next day Roger asks to
+return the tent and the rain jacket, and Michele the fleece. Roger's two
+items get two RMAs, because our package receives each RMA in one
+condition, and the two items may arrive in different shape.
+
+```{python}
+o2c.authorize_return("RMA-7001", date(2025, 1, 2), "INV-510001", {1: 1}, reason="wrong size, exchange for L")
+o2c.authorize_return("RMA-7002", date(2025, 1, 3), "INV-510002", {2: 1}, reason="tent opened, not needed")
+o2c.authorize_return("RMA-7003", date(2025, 1, 3), "INV-510002", {1: 1}, reason="wrong size")
+o2c.authorize_return("RMA-7004", date(2025, 1, 3), "INV-510003", {1: 1}, reason="colour not as expected")
+f = to_frames(o2c)
+f["return_header"][["rma_id", "rma_date", "invoice_id", "reason", "status", "merchandise"]]
+```
+
+Nothing is posted yet. An RMA is a promise to accept goods, like a
+sales order is a promise to ship them. The `reason` column tells us why
+things come back, for example a size chart that runs small.
+
+Brian's return is a size exchange, so the policy gives a free label.
+Pinecrest buys it from the carrier. We price it with the sample rate
+card from @sec-ch10 and post it like any carrier bill.
+
+```{python}
+weight = o2c.products["DJK-5001-M"].weight_lb
+label = carrier_rate(weight, "DEN", "CO")
+gl.post(JournalEntry(date(2025, 1, 2), "Prepaid return label RMA-7001", source="OM", reference="RMA-7001")
+        .debit("6620", label, department="D300", location="DEN").credit("2000", label))
+print(f"Return label for {weight} lb, Denver to Denver: ${label}")
+```
+
+We use the outbound shipping account. Some companies keep a separate
+account for return freight, to see what returns cost them.
+
+## Receive and inspect
+
+The boxes arrive on 7 and 8 January. Brian's jacket and Michele's fleece
+reach Denver and look new. Roger's tent reaches Reno, set up once but
+complete, so it can be sold again. Roger's rain jacket has no tags and
+a mark on the sleeve. Customer service accepts it once as a goodwill
+gesture, but it cannot be sold as new, so the dock marks it damaged.
+
+```{python}
+before = o2c.on_hand("DJK-5001-M", "DEN")
+o2c.receive_return("RMA-7001", date(2025, 1, 7))                       # Denver: as new
+o2c.receive_return("RMA-7004", date(2025, 1, 7))                       # Denver: as new
+o2c.receive_return("RMA-7002", date(2025, 1, 8))                       # Reno: tent opened, complete
+o2c.receive_return("RMA-7003", date(2025, 1, 8), condition="damaged")  # Reno: no tags, a stain
+print(f"Down jackets size M on hand in Denver: {before} before, {o2c.on_hand('DJK-5001-M', 'DEN')} after")
+lines = gl.lines_frame()
+lines[lines.reference.isin(["RMA-7001", "RMA-7003"])][
+    ["reference", "account", "account_name", "location", "debit", "credit"]]
+```
+
+Look at the four lines below the label lines.
+
+- **Brian's jacket (resaleable).** Inventory goes up by \$74 and cost of
+  goods sold goes down by \$74. One more medium is available in Denver.
+  This is the opposite of the shipment entry in December.
+- **Roger's rain jacket (damaged).** Cost of goods sold also goes down
+  by \$42, but the debit goes to 5010 Inventory shrinkage. The jacket
+  does not go back into stock.
+
+Why credit cost of goods sold in both cases? Because the sale is undone.
+Cost of goods sold should hold only the cost of goods that customers
+kept. A damaged return is a loss, and shrinkage shows it as a loss.
+
+The cost we use is the **unit cost on the original shipment**, not
+today's average cost. The jacket left at \$74 and comes back at \$74, the
+exact mirror of the shipment.
+
+## Credit memo
+
+Now we owe the customers money. The credit memo lowers what each
+customer owes on the invoice.
+
+```{python}
+def invoice_state(inv_id, step):
+    i = o2c.invoices[inv_id]
+    return {"step": step, "total": float(i.total), "paid": float(i.amount_paid),
+            "credited": float(i.amount_credited), "refunded": float(i.amount_refunded),
+            "balance_due": float(i.balance_due), "status": i.status}
+
+history = [invoice_state("INV-510003", "16 Dec: billed and card captured")]
+o2c.credit_memo("CM-8001", "RMA-7001", date(2025, 1, 7))
+o2c.credit_memo("CM-8004", "RMA-7004", date(2025, 1, 7))
+o2c.credit_memo("CM-8002", "RMA-7002", date(2025, 1, 8), restocking_fee_pct="0.10")
+o2c.credit_memo("CM-8003", "RMA-7003", date(2025, 1, 8))
+history.append(invoice_state("INV-510003", "7 Jan: credit memo CM-8004"))
+f = to_frames(o2c)
+f["credit_memo"][["credit_id", "invoice_id", "merchandise", "tax", "restocking_fee", "total"]]
+```
+
+Each credit memo has three parts:
+
+- **Merchandise.** The price the customer paid for the returned units.
+- **Tax.** The sales tax on those units. We give it back to the
+  customer and owe the state less.
+- **Restocking fee.** Roger's tent was opened, so the policy keeps 10%:
+  \$27.90 of \$279.00. The credit for the tent is \$251.10 plus \$20.23
+  tax, which is \$271.33.
+
+Shipping is missing. Michele's credit memo is \$59.00 plus \$1.71 tax,
+without the \$7.95 shipping. The carrier did deliver the box, so the
+policy keeps that charge.
+
+The debit goes to 4900 **Sales returns and allowances**, a **contra
+revenue** account: a revenue account that holds debits and so reduces
+sales. If we debited 4000 directly, nobody could see how much was sold
+and how much came back. With 4900, the income statement shows gross
+sales, then returns, then net sales.
+
+Now look at what happened to Michele's invoice:
+
+```{python}
+pd.DataFrame(history).set_index("step")
+```
+
+The balance due went from zero to **minus \$60.71**. Michele had paid in
+full, and we lowered what is owed. A negative balance means we owe the
+customer. The receivables report shows it as a negative open item
+(@sec-ch15). It is still part of accounts receivable, which is why the
+credit memo credits 1100.
+
+## Refund to the card
+
+A negative balance is not money in the customer's pocket. A **refund**
+sends it back, here to the card the customer paid with. Paying back to
+the original card is the safe rule: a refund to another card is a
+classic way to turn stolen goods into money.
+
+```{python}
+for k, inv_id in enumerate(["INV-510001", "INV-510002", "INV-510003"], start=1):
+    o2c.refund(f"RF-900{k}", date(2025, 1, 8), inv_id, method="card")
+history.append(invoice_state("INV-510003", "8 Jan: refund RF-9003 to the card"))
+pd.DataFrame(history).set_index("step")
+```
+
+The refund debits 1100, which brings the balance back to zero, and
+credits 1050 Card payments clearing: the processor will send us less
+money next time. Cash does not move today. `refund` with no amount
+refunds the whole credit balance, so Roger's two credit memos go back
+in one refund.
+
+### One return, end to end
+
+Here is every journal line of Michele's fleece, from the day it shipped
+to the day the money went back.
+
+```{python}
+refs = ["SHP-510003", "INV-510003", "PMT-510003", "RMA-7004", "CM-8004", "RF-9003"]
+lines = gl.lines_frame()
+one = lines[lines.reference.isin(refs)]
+one[["date", "reference", "account", "account_name", "debit", "credit"]].assign(
+    date=one.date.dt.strftime("%d %b"))
+```
+
+Read the lines in pairs. The return receipt mirrors the shipment. The
+credit memo mirrors the invoice, except for the shipping line. The
+refund mirrors the card payment, but for a smaller amount. What is left?
+\$7.95 of shipping income and nothing else. Accounts receivable is zero,
+and the fleece is back on the shelf at its old cost.
+
+## Exchanges
+
+Brian wanted the same jacket in a large, not the money. An **exchange**
+swaps a returned item for another one. Many ERPs and store platforms do
+it as two documents: a **new order** for the item the customer wants,
+and a **return** for the item they send back. The return is RMA-7001. On
+3 January customer service places the new order for the large and ships
+it at once. The card pays for it, and the refund for the medium follows
+when the medium arrives.
+
+```{python}
+x = o2c.new_order("SO-25010001", date(2025, 1, 3), "CUS-100004", {"DJK-5001-L": 1}, ship_to_state="CO")
+o2c.place_order(x, "DEN")
+inv_x = o2c.fulfill("SO-25010001", date(2025, 1, 3), n=520001)
+print(f"New order SO-25010001 billed on {inv_x.invoice_id}: ${inv_x.total}")
+o2c.customer_statement("CUS-100004", date(2024, 12, 1), date(2025, 1, 31))
+```
+
+The statement tells the whole story: \$219.18 paid in December for the
+medium and the beanie, \$194.48 paid on 3 January for the large, and
+\$194.48 back on 8 January for the medium. Brian paid for one large
+jacket and one beanie, and owes nothing.
+
+Why two documents and not one "swap"? Each half has its own life. The
+new order reserves stock and ships like any order. The return can be
+late, never arrive, or arrive damaged. Keeping them apart also keeps the
+reports honest: the large counts as a sale, the medium as a return. Some
+stores ship the new item only after the old one arrives, so nobody gets
+two jackets and keeps both.
+
+## The refund in the next payout
+
+The card processor takes refunds out of the next **payout**, the regular
+bank deposit of the money it captured for us (@sec-ch12). Here is the
+payout of 10 January:
+
+```{python}
+jan = o2c.payout("PYO-250110", date(2025, 1, 10))
+print(f"Payments: {len(jan.payments)}, gross ${jan.gross:,.2f}, fees ${jan.fees:,.2f}")
+print(f"Refunds taken out: {len(jan.refunds)} for ${jan.deductions:,.2f}")
+print(f"Net to the bank: ${jan.net:,.2f}")
+lines = gl.lines_frame()
+lines[lines.reference == "PYO-250110"][["account", "account_name", "debit", "credit"]]
+```
+
+The three refunds add up to \$632.70: \$194.48 for Brian, \$377.51 for
+Roger and \$60.71 for Michele. The processor captured \$7,569.68 in early
+January and kept its fees and the refunds. The credit to 1050 is gross
+minus refunds, \$6,936.98, so the clearing account empties out. If a
+week has more refunds than sales, the net is negative and the processor
+takes money from the bank.
+
+One cost hides here. Many processors keep the fee of the original
+payment when you refund it, and our package does the same. So every
+return costs a processor fee, plus the label and the work at the dock,
+even when the item goes back on the shelf.
+
+## The returns reserve at month end
+
+Go back to 31 December. The accountant closes the month, and December
+looks very good. But part of December's jackets will come back in
+January. If we record those returns only in January, December's sales
+are too high and January's too low.
+
+Revenue should show only what we expect to keep. So at month end we
+estimate the returns still to come from this month's sales and book
+them now. This estimate is the **returns reserve**. The other side is a
+**refund liability**: money we expect to owe customers for goods they
+will send back.
+
+### Expected returns
+
+We estimate expected returns category by category:
+
+$$
+\hat{R} = \sum_{c} r_c \, S_c
+$$
+
+- $\hat{R}$ is the expected returns, the amount of the reserve.
+- $c$ is one product category, like Footwear or Tents.
+- $S_c$ is the merchandise sold in category $c$ this month, before tax
+  and shipping.
+- $r_c$ is the return rate we expect for category $c$: the share of the
+  sales that will come back.
+
+The rates usually come from history: what share of last December's
+sales came back in January. Pinecrest's rates are assumptions for this
+example: high for clothing and boots, low for stoves and headlamps.
+
+```{python}
+ASSUMED_RATE = {"Footwear": 0.20, "Insulation": 0.18, "Rain Gear": 0.15, "Tents": 0.08,
+                "Packs": 0.08, "Sleeping": 0.07}          # all other categories: 4%
+f = to_frames(o2c)
+il = (f["invoice_line"].merge(f["invoice_header"][["invoice_id", "invoice_date"]])
+      .merge(f["product"][["sku", "category"]]))
+dec = il[(il.invoice_date >= date(2024, 12, 1)) & (il.invoice_date <= date(2024, 12, 31))]
+reserve_calc = dec.groupby("category").amount.sum().to_frame("dec_sales")
+reserve_calc["rate"] = [ASSUMED_RATE.get(c, 0.04) for c in reserve_calc.index]
+reserve_calc["expected_returns"] = (reserve_calc.dec_sales * reserve_calc.rate).round(2)
+reserve_calc.sort_values("expected_returns", ascending=False)
+```
+
+The column `expected_returns` is $r_c \, S_c$ for each category, and its
+total is $\hat{R}$. Insulation (the down jackets, fleeces and gloves)
+sells the most and has a high rate, so it makes up half of the reserve.
+
+### Booking and reversing the reserve
+
+The reserve is an estimate, not a document, so the package has no
+helper for it. The accountant posts a manual journal entry dated 31
+December: debit 4900 Sales returns, credit 2320 Refund liability.
+
+```{python}
+reserve = Decimal(str(round(reserve_calc.expected_returns.sum(), 2)))
+res_je = gl.post(JournalEntry(date(2024, 12, 31), "Returns reserve, December web sales",
+                              source="GL", reference="RES-2412")
+                 .debit("4900", reserve, department="D100").credit("2320", reserve))
+dec_end = date(2024, 12, 31)
+sales, returns = gl.balance("4000", dec_end), gl.balance("4900", dec_end)
+print(f"Reserve booked:             ${reserve:,.2f}")
+print(f"Web product sales (4000):   ${sales:,.2f}")
+print(f"Sales returns (4900):       ${returns:,.2f}  (a debit, it lowers revenue)")
+print(f"Net product sales:          ${sales + returns:,.2f}")
+print(f"Refund liability (2320):    ${gl.balance('2320', dec_end):,.2f}")
+```
+
+`gl.balance` shows a revenue account on its credit side, so the debit
+balance of 4900 prints as a negative number.
+
+We keep this simple on purpose. A full reserve has a second entry for
+the cost side: the jackets we expect back are worth something, so a
+company also books an asset for goods expected back and lowers cost of
+goods sold. We leave that matching inventory entry out to keep the
+example short. It works the same way.
+
+On 1 January the accountant reverses the entry. A **reversing entry**
+is the mirror image of an earlier entry, posted on a later date (book 1
+built `gl.reverse` for this).
+
+```{python}
+rev = gl.reverse(res_je, date(2025, 1, 1), reason="reverse December returns reserve")
+print(f"Refund liability (2320) on 1 Jan: ${gl.balance('2320', date(2025, 1, 1)):,.2f}")
+```
+
+Why reverse? The real returns post to 4900 in January through credit
+memos. Without the reversal, December's returns would reduce revenue
+twice. With it, January starts with a credit in 4900 that the real
+returns use up. If the estimate was good, little is left. If it was
+wrong, the difference lands in January. At the end of January the
+accountant books a new reserve for January's sales, every month.
+
+## Return rates by category
+
+Was the estimate good? We let January happen. Each invoice line of the
+December sample orders comes back with a probability that depends on
+its category. About one return in ten is damaged, and returned tents
+pay the restocking fee. These "true" rates are a second set of
+assumptions, a bit different from the accountant's, as in real life.
+
+```{python}
+TRUE_RATE = {"Footwear": 0.22, "Insulation": 0.20, "Rain Gear": 0.14, "Tents": 0.06,
+             "Packs": 0.07, "Sleeping": 0.06}             # all other categories: 3%
+rng = np.random.default_rng(2025)
+k = 0
+for inv in [i for i in o2c.invoices.values() if i.invoice_id.startswith("INV-511")]:
+    for l in inv.lines:
+        if rng.random() >= TRUE_RATE.get(o2c.products[l.sku].category, 0.03):
+            continue
+        k += 1
+        asked = date(2025, 1, int(rng.integers(9, 24)))
+        back = asked + timedelta(days=int(rng.integers(3, 7)))
+        rma = o2c.authorize_return(f"RMA-{7100 + k}", asked, inv.invoice_id, {l.order_line: l.qty})
+        o2c.receive_return(rma.rma_id, back, condition="damaged" if rng.random() < 0.1 else "resaleable")
+        fee = "0.10" if o2c.products[l.sku].category == "Tents" else 0
+        o2c.credit_memo(f"CM-{8100 + k}", rma.rma_id, back, restocking_fee_pct=fee)
+        o2c.refund(f"RF-{9100 + k}", back, inv.invoice_id)
+print(f"{k} sample returns received, credited and refunded in January")
+```
+
+Now we measure the **return rate** of each category: the share of its
+December sales that came back.
+
+$$
+\text{return rate}_c = \frac{\text{returned}_c}{\text{sold}_c}
+$$
+
+- $\text{returned}_c$ is the merchandise value of December sales in category $c$ that came back.
+- $\text{sold}_c$ is the merchandise value sold in category $c$ in December ($S_c$ above).
+
+```{python}
+f = to_frames(o2c)
+rl = f["return_line"].merge(f["product"][["sku", "category"]])
+rl["amount"] = rl.qty * rl.unit_price
+rates = pd.DataFrame({"sold": dec.groupby("category").amount.sum(),
+                      "returned": rl.groupby("category").amount.sum()}).fillna(0)
+rates["actual_rate"] = (rates.returned / rates.sold).round(3)
+rates["assumed_rate"] = [ASSUMED_RATE.get(c, 0.04) for c in rates.index]
+rates.sort_values("actual_rate", ascending=False)
+```
+
+```{python}
+#| label: fig-return-rate
+#| fig-cap: "Return rate by category for Pinecrest's December 2024 web sales (sample data): the share of each category's sales that came back in January, next to the rate assumed for the returns reserve."
+rates = rates.sort_values("actual_rate", ascending=False)
+fig, ax = plt.subplots(figsize=(8, 4))
+y = np.arange(len(rates))
+ax.barh(y - 0.2, rates.actual_rate, height=0.4, color=CORAL, label="Actual (January returns)")
+ax.barh(y + 0.2, rates.assumed_rate, height=0.4, color=GREY, label="Assumed for the reserve")
+ax.set_yticks(y, rates.index)
+ax.invert_yaxis()
+ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.0%}"))
+ax.set_xlabel("Share of December sales returned")
+ax.set_title("Return rate by category, December 2024 sales")
+ax.legend(loc="lower right")
+plt.show()
+```
+
+Footwear, rain gear and insulation lead, as the accountant expected,
+but footwear, rain gear and packs came back more often than assumed. A
+few small categories had no returns at all. With only 300 sample
+orders, chance plays a big part: one extra pair of boots moves the
+footwear rate by more than two points. A real store with tens of
+thousands of orders gets steadier numbers.
+
+The pattern itself is common. Apparel and footwear usually have high
+return rates online, because shoppers cannot try them on, and some
+order two sizes on purpose. Hard goods like stoves and headlamps come
+back far less often. That is why the reserve uses a rate per category.
+
+Now compare the reserve with what really came back.
+
+```{python}
+jan_start, jan_end = date(2025, 1, 1), date(2025, 1, 31)
+jan_4900 = gl.balance("4900", jan_end) - gl.balance("4900", jan_start - timedelta(days=1))
+print(f"Reserve booked on 31 Dec:          ${reserve:,.2f}")
+print(f"Actual returns of December sales:  ${rl.amount.sum():,.2f} (before restocking fees)")
+print(f"January movement in 4900:          ${-jan_4900:,.2f} debit")
+```
+
+The reserve was too small by about \$1,170. The reversal covered most
+of January's credit memos. Only the part the estimate missed, less the
+restocking fee, is left in January's returns account. Next December the
+accountant will raise the footwear and rain gear rates.
+
+## Closing the loop
+
+The processor pays out the rest of January. Then we check that the
+receivables sub-ledger still agrees with account 1100, since credit
+memos and refunds both touched it.
+
+```{python}
+o2c.payout("PYO-250131", date(2025, 1, 31))
+o2c.reconcile(date(2025, 1, 31))
+```
+
+The difference is zero. Every credit memo lowered both the open items
+and 1100 by the same amount, and every refund raised both again.
+
+::: {.callout-tip title="In the real world"}
+- **Names differ, the steps do not.** In SAP, a return usually starts as
+  a returns order, and the credit is a credit memo request that someone
+  approves. Oracle Order Management uses RMA order lines. Store
+  platforms like Shopify start a return from the order page. All follow
+  the flow in @fig-return-flow.
+- **Return fraud.** Some shoppers use an item once and return it. This
+  is called **wardrobing**. Others put a cheaper item in the box. The
+  inspection, the check against the invoiced quantity and the refund to
+  the original card all exist because of this.
+- **Tax on restocking fees.** Our package gives back all the tax, even
+  when a restocking fee is kept. Some states tax the fee. A real tax
+  engine follows each state's rules.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- **Putting damaged returns back into available stock.** The next
+  shopper gets a stained jacket, and the inventory value is too high.
+  Inspect first, then decide: restock or shrinkage.
+- **Refunding before the goods arrive.** Wait for the receipt, unless
+  you decide otherwise on purpose, for example for low-value items.
+- **Crediting shipping by habit.** The policy decides. If shipping is
+  not refunded, the credit memo must not include it.
+- **Forgetting to reverse the reserve.** Then December's returns reduce
+  revenue twice, once as the estimate and once as real credit memos.
+:::
+
+## Summary
+
+- A return is order to cash backwards: RMA, label, receive and inspect,
+  restock or write off, credit memo, refund.
+- An **RMA** says what may come back and posts nothing.
+  `authorize_return` refuses more units than were invoiced.
+- Receiving a return credits cost of goods sold at the original
+  shipment cost. Resaleable goods go back to 1300 Inventory. Damaged
+  goods go to 5010 Inventory shrinkage.
+- A **credit memo** debits 4900 Sales returns and 2200 Sales tax and
+  credits 1100. It may keep a restocking fee. Shipping is not credited.
+  After it, the invoice balance is negative: we owe the customer.
+- A **refund** by card debits 1100 and credits 1050. The balance goes
+  back to zero, and the next payout is smaller.
+- An **exchange** is a new order plus a return.
+- At month end, a **returns reserve** estimates returns still to come,
+  $\hat{R} = \sum_c r_c S_c$, with Dr 4900 and Cr 2320 Refund
+  liability. It is reversed on the first day of the next month.
+- Return rates differ by category. Apparel and footwear usually come
+  back the most when sold online.
+
+## Try it yourself
+
+1. Brian also decides to return the beanie (order line 2 on
+   `INV-510001`). Authorize, receive, credit and refund it. What is the
+   invoice's balance due after the credit memo, and after the refund?
+2. Roger's tent arrives with a broken pole. Rebuild the example and
+   receive `RMA-7002` as `"damaged"`. Which accounts change, and by how
+   much? Should Pinecrest still charge the restocking fee?
+3. Book the December reserve again, this time with the `actual_rate`
+   column from the `rates` table. How much bigger is it? Why would an
+   accountant not do this on 31 December?
+4. Use `f["return_header"]` to count returns and returned value by
+   `location`. Which fulfillment center handled more returns in January?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Return policy | The rules for what a customer may send back, for how long, and what they get |
+| Return merchandise authorization (RMA) | A numbered permission to return certain invoice lines and quantities |
+| Disposition | The decision about what happens to a returned item after inspection |
+| Restock | Put a returned item back into inventory so it can be sold again |
+| Shrinkage | Stock lost because it was damaged, stolen or cannot be found (account 5010) |
+| Restocking fee | The part of the price a store keeps on some returns |
+| Credit memo | A negative invoice that lowers what the customer owes |
+| Sales returns and allowances | A contra revenue account (4900) that holds returns and lowers sales |
+| Contra revenue | A revenue account with a debit balance that reduces revenue |
+| Refund | Money sent back to the customer, usually to the original card |
+| Exchange | A return plus a new order for a different item |
+| Returns reserve | An estimate, booked at month end, of returns still to come from the month's sales |
+| Refund liability | What we expect to owe customers for future returns (account 2320) |
+| Return rate | The share of sales that comes back |
+| Reversing entry | The mirror image of an earlier entry, posted on a later date |
+| Wardrobing | Buying an item, using it, and returning it as if it were new |

@@ -1,0 +1,592 @@
+# The day the shop sold what it did not have {#sec-ch01}
+
+In this chapter you will learn:
+
+- what happened at Pinecrest Outfitters on Black Friday 2024, and why,
+- the difference between a **nightly stock file** and **available to promise**,
+- how to simulate a busy sales day with a few lines of numpy,
+- how to put a rough price on selling stock you do not have,
+- that one small jacket sale creates several journal entries,
+- what this book builds, and which part answers which question.
+
+## Black Friday at Pinecrest Outfitters
+
+**Black Friday** is the Friday after Thanksgiving in the United States.
+Many stores hold their biggest sale of the year on that day. Three days
+later comes **Cyber Monday**, a second big sale day that started as the
+online version of Black Friday.
+
+These days are huge for online stores. Adobe Analytics reported that
+shoppers in the United States spent \$10.8 billion online on Black
+Friday 2024, and \$13.3 billion on Cyber Monday 2024. For a small online
+store, one of these days can bring as many orders as two normal weeks.
+
+Pinecrest Outfitters is a small online store for outdoor gear. It ships
+from two warehouses, one near Denver and one near Reno. For Black Friday,
+29 November 2024, the marketing team chose one product for the top of the
+home page: the **Summit 650 down jacket**, style `DJK-5001`. It comes in
+sizes S, M, L and XL and normally sells for \$189. With the code
+`BLACKFRIDAY25`, shoppers got 25% off, so the jacket cost \$141.75.
+
+A product like this is called a **doorbuster**: a strong deal on a
+popular item, put in front of everyone, to bring shoppers into the store.
+It worked. The jacket sold all morning. It sold all afternoon. It sold
+all evening.
+
+There was one problem. The web shop did not know how many jackets were on
+the shelves.
+
+## A file that arrives once a night
+
+Pinecrest keeps its real stock numbers in its **ERP** (Enterprise
+Resource Planning) system. The ERP is the system of record for products,
+orders, stock, invoices and the books. Every unit that arrives or leaves
+a warehouse changes the stock in the ERP.
+
+The web shop is a different system. It shows products, takes orders and
+charges cards. It does not count jackets on a shelf. It needs the ERP to
+tell it what is in stock.
+
+At Pinecrest, this link was a simple file. Every night at 2 a.m., the
+ERP wrote a list of every product and its stock. The web shop read the
+file and set each product to "In stock" or "Sold out". Then it did not
+look again until the next night. This setup is very common in small
+online stores, because it is cheap and easy to build. On a normal day it
+works well enough. A few jackets sell, and the next file catches up.
+
+On Black Friday, the file said "In stock" for every size at 2 a.m. The
+web shop believed it for the next 24 hours.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    E["ERP: real stock"] -- "file at 2 a.m." --> W["Web shop: In stock"]
+    W --> S["Shoppers order all day"]
+    S -. "orders reach the ERP" .-> E
+```
+
+The dotted line is the trouble. Orders flowed into the ERP all day, and
+the ERP knew by late afternoon that the shelves were empty. But that
+knowledge only went back to the web shop with the next night's file.
+
+### The week after
+
+By the time someone in the warehouse noticed, the web shop had sold far
+more jackets than Denver and Reno had on their shelves. What followed was
+a long week:
+
+- **Cancelled orders.** The next delivery from the supplier was weeks
+  away, too late for holiday gifts. Most extra orders had to be cancelled.
+- **Apology emails.** Every cancelled customer got an email, many with a
+  coupon to say sorry.
+- **Refunds and card fees.** The web shop had charged the cards at
+  checkout. Each cancelled order needed a refund, and the card processor
+  kept its fee.
+- **Customer service calls.** Many shoppers called or wrote to ask where
+  their jacket was. Each contact took a person's time.
+- **Bad reviews.** Some shoppers posted one-star reviews. Those stay on
+  the internet for years.
+- **Wholesale shops.** Pinecrest also sells to six outdoor shops. Their
+  December reorder of the jacket had to wait, because the next delivery
+  was already promised to web customers.
+
+None of this happened because Pinecrest ran out of jackets. Running out
+is normal, and on a doorbuster it is even a good sign. It happened
+because the shop kept *promising* jackets after they were gone.
+
+## Two ways to show stock
+
+There are two common ways for a web shop to decide whether a product can
+be sold.
+
+| | Nightly stock file | Live available to promise |
+|---|---|---|
+| Where the number comes from | A file the ERP writes once a night | The ERP, asked at every order |
+| What it counts | Units on the shelf last night | Units on the shelf now, minus units already promised |
+| What happens when stock runs out | Keeps selling until the next file | Shows "Sold out", or takes a backorder with a clear date |
+| Cost to build | Low | Higher: the two systems must talk all the time |
+
+**Available to promise** (ATP) is the number of units we can still
+promise to a new customer. In its simplest form:
+
+$$
+\text{ATP} = \text{on hand} - \text{reserved}
+$$
+
+where:
+
+- **on hand** is the number of units on the shelf right now,
+- **reserved** is the number of units already set aside for orders that
+  have not shipped yet.
+
+In Python, the order to cash package we build in this book has exactly
+this method: `o2c.available(sku, location)` returns on hand minus
+reserved. Chapter 9 explains it in detail.
+
+A **backorder** is an order we accept now and fill later, when new stock
+arrives. A backorder is fine if the customer knows the date. "Ships by
+18 December" is a promise a shopper can choose to accept. A silent
+backorder, where the shopper believes the jacket is on its way, is not.
+
+## Looking at the sales data
+
+Before we simulate the jacket, let us look at the whole store. The
+package `erp_o2c` comes with a function that makes three weeks of orders
+around Black Friday.
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its customers are not real. We generate these
+orders with Python so they look like the sales data of a real online
+store: more orders in the evening than at night, more on Mondays than on
+Saturdays, a small rise on Thanksgiving, a huge spike on Black Friday and
+an even bigger one on Cyber Monday. Real ERP data has the same shape: an
+order header table and an order line table. So everything you learn here
+works on real data too.
+:::
+
+```{python}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
+
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, GREY, money_axis
+from erp_o2c.sample_data import sample_orders, thanksgiving, black_friday, cyber_monday
+
+use_book_style()
+
+order_header, order_line = sample_orders("2024-11-18", "2024-12-08")
+daily = order_header.groupby("order_date").size()
+print(f"{len(order_header):,} orders from {daily.index.min():%d %b} to {daily.index.max():%d %b}")
+daily.loc["2024-11-26":"2024-12-03"]
+```
+
+Each row of `order_header` is one order, with its date, time, customer,
+ship-to state and totals. `daily` counts the orders on each day. A normal
+day in late November has a little over 100 orders. Black Friday has more
+than five times that.
+
+```{python}
+#| label: fig-daily-orders
+#| fig-cap: "Orders per day at Pinecrest Outfitters, 18 November to 8 December 2024 (sample data)."
+special = {thanksgiving(2024): ("Thanksgiving", GOLD),
+           black_friday(2024): ("Black Friday", CORAL),
+           cyber_monday(2024): ("Cyber Monday", PLUM)}
+colors = [special.get(d.date(), ("", GREY))[1] for d in daily.index]
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.bar(daily.index, daily.values, color=colors, width=0.8)
+for day, (name, color) in special.items():
+    n = daily[pd.Timestamp(day)]
+    ax.annotate(f"{name}\n{n:,}", xy=(pd.Timestamp(day), n), xytext=(0, 6),
+                textcoords="offset points", ha="center", color=color, fontsize=9)
+ax.set_title("Orders per day around Black Friday 2024")
+ax.set_xlabel("Order date")
+ax.set_ylabel("Orders")
+ax.set_ylim(0, daily.max() * 1.2)
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
+plt.show()
+```
+
+Two things stand out. Black Friday is big, and Cyber Monday is even
+bigger. The days between them stay well above normal, because the
+`BLACKFRIDAY25` code runs from Thanksgiving to Cyber Monday.
+
+Now let us look inside Black Friday, hour by hour.
+
+```{python}
+#| label: fig-bf-hours
+#| fig-cap: "Orders by hour of the day on Black Friday, 29 November 2024 (sample data)."
+bf = order_header[order_header.order_date == pd.Timestamp(black_friday(2024))]
+by_hour = bf.order_ts.dt.hour.value_counts().reindex(range(24), fill_value=0)
+
+fig, ax = plt.subplots(figsize=(8, 3.6))
+ax.bar(by_hour.index, by_hour.values, color=CORAL)
+ax.set_title("Black Friday orders by hour")
+ax.set_xlabel("Hour of the day (0 = midnight)")
+ax.set_ylabel("Orders")
+ax.set_xticks(range(0, 24, 2))
+plt.show()
+```
+
+The night is quiet. Orders start around 7 a.m., stay high all day and
+peak in the evening, when people are home. A shop that is wrong about its
+stock is wrong for all of these hours.
+
+## Simulating the doorbuster
+
+The sample data treats the jacket like any other product. On Black
+Friday it has a few dozen jacket orders. A doorbuster on the home page
+sells far more. To see what went wrong, we build a small simulation of
+that one product on that one day.
+
+::: {.callout-note title="The demand numbers are made up"}
+The stock numbers below come from the package's sample data. The demand
+numbers are our own assumption: about 1,200 jackets wanted in one day,
+shared between sizes the way the sample data shares them (M and L sell
+most). We chose them to show the problem clearly. A real store would use
+its own history.
+:::
+
+First, the real stock. The function `opening_stock()` gives the units on
+each shelf. We use them as the stock on Black Friday morning.
+
+```{python}
+from erp_o2c.sample_data import opening_stock, HOURS
+
+stock = (opening_stock()
+         .query("sku.str.startswith('DJK-5001')")
+         .pivot(index="sku", columns="location", values="qty"))
+stock.index = stock.index.str[-2:].str.strip("-")      # "DJK-5001-M" -> "M"
+stock = stock.loc[["S", "M", "L", "XL"]]
+stock["total"] = stock.DEN + stock.RNO
+stock
+```
+
+Denver holds 60% of the jackets and Reno holds 40%. In total there are
+720 jackets on the shelves.
+
+Next, the demand. For each size and each hour, we draw a random number
+of orders. We use a **Poisson distribution**, a standard way to model
+"how many events happen in a fixed time" when events arrive one by one
+and on their own, like orders on a web shop. Its average is
+
+$$
+\lambda_{s,h} = D \times p_s \times w_h
+$$
+
+where:
+
+- $\lambda_{s,h}$ is the average number of jackets of size $s$ ordered in hour $h$,
+- $D$ is the total jackets wanted in the day (our assumption: 1,200),
+- $p_s$ is the share of size $s$ (S 15%, M 35%, L 33%, XL 17%),
+- $w_h$ is the share of the day's orders that arrive in hour $h$.
+
+For $w_h$ we use `HOURS` from the sample data, the same daily shape we
+saw in @fig-bf-hours.
+
+```{python}
+rng = np.random.default_rng(29)                     # 29 November, a fixed seed
+D = 1200                                            # jackets wanted in the day (assumption)
+size_share = pd.Series({"S": 0.15, "M": 0.35, "L": 0.33, "XL": 0.17})
+hour_share = HOURS / HOURS.sum()                    # w_h, sums to 1
+
+lam = D * np.outer(size_share, hour_share)          # 4 sizes x 24 hours
+demand = pd.DataFrame(rng.poisson(lam), index=size_share.index, columns=range(24))
+demand.sum(axis=1).rename("jackets wanted")
+```
+
+Each row of `demand` is a size. Each column is an hour. Each cell is the
+number of jackets of that size that shoppers tried to buy in that hour.
+
+Now the two shops. The nightly-file shop accepts every order. The live
+ATP shop accepts an order only while available stock is above zero. We
+assume one jacket per order, which is close to true for a doorbuster.
+
+```{python}
+def nightly_file_shop(wanted, on_hand):
+    """The file said 'In stock' at 2 a.m., so every order is accepted."""
+    return wanted.cumsum()
+
+def live_atp_shop(wanted, on_hand):
+    """Accept orders only while available to promise is above zero."""
+    return np.minimum(wanted.cumsum(), on_hand)
+
+sold_file = {s: nightly_file_shop(demand.loc[s].values, stock.total[s]) for s in demand.index}
+sold_atp = {s: live_atp_shop(demand.loc[s].values, stock.total[s]) for s in demand.index}
+sold_atp["M"][:15]                                  # size M, midnight to 2 p.m.
+```
+
+Both functions return the **cumulative** orders: the running total by
+the end of each hour. The live shop's running total can never go above
+the stock. Let us draw size M, the best seller.
+
+```{python}
+#| label: fig-size-m
+#| fig-cap: "Summit 650 down jacket, size M, on Black Friday: orders accepted by each shop against the stock on the shelves (simulation)."
+hours = np.arange(1, 25)                            # end of each hour
+m_stock = stock.total["M"]
+sold_out_hour = int(np.argmax(sold_atp["M"] >= m_stock)) + 1
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.step(hours, sold_file["M"], where="post", color=CORAL, lw=2, label="Nightly stock file")
+ax.step(hours, sold_atp["M"], where="post", color=SAGE, lw=2, label="Live available to promise")
+ax.axhline(m_stock, color=PLUM, ls="--", lw=1.2)
+ax.text(1, m_stock + 8, f"On the shelves: {m_stock} (Denver + Reno)", color=PLUM, fontsize=9)
+ax.axvline(sold_out_hour, color=GREY, ls=":", lw=1)
+ax.text(sold_out_hour + 0.3, 20, f"Sold out at {sold_out_hour}:00", color=GREY, fontsize=9)
+ax.set_title("Size M: orders accepted vs stock")
+ax.set_xlabel("Hour of the day")
+ax.set_ylabel("Jackets ordered (running total)")
+ax.set_xticks(range(0, 25, 3))
+ax.legend(loc="upper left", bbox_to_anchor=(0, 0.9))
+plt.show()
+```
+
+The two lines are the same until the stock runs out, at about 5 p.m.
+in this run. Then the green line stops at the stock line. From that hour on, the live shop
+shows "Sold out", or offers a backorder with a date. The coral line keeps
+climbing until midnight. Every jacket above the dashed line is a jacket
+that does not exist.
+
+Here is the same story for every size.
+
+```{python}
+oversold = pd.DataFrame({
+    "wanted": demand.sum(axis=1),
+    "on_shelves": stock.total,
+    "nightly_file_sold": [sold_file[s][-1] for s in demand.index],
+    "live_atp_sold": [sold_atp[s][-1] for s in demand.index],
+})
+oversold["oversold"] = oversold.nightly_file_sold - oversold.on_shelves
+oversold.loc["Total"] = oversold.sum()
+oversold
+```
+
+The live ATP shop sold exactly what was on the shelves, all 720 jackets.
+The nightly-file shop sold the same 720 jackets, plus several hundred
+more that it could not ship. Both shops sold the same number of real
+jackets. The only difference is the promises the second shop could not
+keep.
+
+## What did it cost?
+
+Let us put a rough price on the extra orders. We keep the arithmetic
+simple and every assumption visible. Change them and run the cell again.
+
+The real costs come from three places:
+
+1. **Card fees on refunds.** The web shop captured the card at checkout.
+   Many card processors keep their fee when you refund. Pinecrest pays
+   2.9% plus \$0.30 per card payment.
+2. **Customer service.** Many cancelled shoppers call or email. Each
+   contact costs staff time.
+3. **Lost future sales.** Some disappointed shoppers never come back.
+   This cost is the hardest to measure, so we treat it as an assumption.
+
+```{python}
+n_oversold = int(oversold.loc["Total", "oversold"])   # one jacket per order
+price = 189 * (1 - 0.25)                               # $141.75 with BLACKFRIDAY25
+
+card_fee = 0.029 * price + 0.30                        # kept by the processor on each refund
+contact_rate, cost_per_contact = 0.70, 6.00            # assumption: 70% get in touch, $6 each
+lost_rate, margin_lost = 0.25, 120.00                  # assumption: 25% never return, $120 margin each
+
+cost = pd.Series({
+    "Card fees kept on refunds": n_oversold * card_fee,
+    "Customer service contacts": n_oversold * contact_rate * cost_per_contact,
+    "Lost future margin": n_oversold * lost_rate * margin_lost,
+})
+cost["Total"] = cost.sum()
+cost.round(0)
+```
+
+Now compare it with what the day earned. The jacket costs Pinecrest \$74.
+At \$141.75, each real sale earns a **gross margin** (price minus the cost
+of the product) of \$67.75.
+
+```{python}
+margin_per_jacket = price - 74.00
+real_margin = 720 * margin_per_jacket
+print(f"Gross margin on the 720 real jackets: ${real_margin:,.0f}")
+print(f"Cost of the {n_oversold} extra orders:      ${cost['Total']:,.0f}")
+print(f"Share of the day's jacket margin lost: {cost['Total'] / real_margin:.0%}")
+```
+
+With these assumptions, the extra orders ate about a third of the margin
+from the jacket. And this leaves out things that are hard to count: the
+bad reviews, the time of the warehouse and finance staff, the apology
+coupons and the wholesale shops that waited.
+
+::: {.callout-important title="Common mistakes"}
+- **Counting a cancelled order as a sale.** The dashboard on Black Friday
+  night showed record jacket sales. Most of them were never real. Sales
+  are real when the goods ship.
+- **Capturing the card at checkout.** If you take the money before you
+  know you can ship, every cancellation becomes a refund with a fee.
+  In this book, the card is only authorized at checkout and captured when
+  the order ships (chapter 12).
+- **Exporting on hand instead of available.** Even a live stock number is
+  wrong if it ignores units already promised to other orders, such as a
+  wholesale shop's order.
+:::
+
+::: {.callout-tip title="In the real world"}
+Large ERP systems have a dedicated function for this question. SAP calls
+it the ATP check. Oracle calls it Global Order Promising. Most e-commerce
+platforms let the store choose, per product, whether to "continue selling
+when out of stock". For a doorbuster, that setting should almost always
+be off, or tied to a backorder with a real date.
+:::
+
+## One sale, many journal entries
+
+So far we have counted orders and jackets. Finance counts something
+else: money moving between accounts. Every money step in order to cash
+creates a **journal entry** in the **general ledger**. The general ledger
+is the book where a business keeps all its money records. A journal
+entry has at least one **debit** and one **credit**, and both sides add
+up to the same amount. Book 1 of this series, *General Ledger from
+Scratch*, tells the full story.
+
+Here is one real jacket, sold to one web shopper on Black Friday. The
+function `new_pinecrest()` gives us a fresh company with its products,
+prices, promo codes and opening stock already loaded.
+
+```{python}
+from datetime import date
+from erp_o2c import Customer
+from erp_o2c.sample_data import new_pinecrest
+
+gl, o2c = new_pinecrest()
+o2c.add_customer(Customer("CUS-100245", "Maya Chen", "web", "CA", email="maya@example.com"))
+
+order = o2c.new_order("SO-24009001", date(2024, 11, 29), "CUS-100245",
+                      {"DJK-5001-M": 1}, promo_code="BLACKFRIDAY25")
+o2c.place_order(order, "RNO")                       # reserves one jacket in Reno
+print("Available in Reno after the order:", o2c.available("DJK-5001-M", "RNO"))
+
+invoice = o2c.fulfill("SO-24009001", date(2024, 11, 30), "RNO", n=510001)
+payout = o2c.payout("PO-20241202", date(2024, 12, 2))
+print(f"Invoice {invoice.invoice_id}: ${invoice.total}")
+```
+
+Maya Chen is a made-up shopper in California, so the order ships from
+Reno. `place_order` reserves one jacket. That is the live ATP idea in one
+line: the available number drops from 98 to 97 the moment the order is
+placed. `fulfill` ships the jacket, sends the invoice and captures the
+card, all on Saturday. `payout` is the card processor paying Pinecrest on
+Monday, minus its fee.
+
+Now the general ledger. We skip the opening balances and show only the
+entries for this sale.
+
+```{python}
+lines = gl.lines_frame()
+lines = lines[lines.source != "GL"]                 # skip the opening balances
+lines[["date", "source", "account", "account_name", "debit", "credit"]]
+```
+
+One jacket, three days, four journal entries:
+
+- **Shipment** (source `OM`): the jacket leaves the shelf. Its cost moves
+  from inventory to cost of goods sold.
+- **Invoice** (source `AR`): Maya owes \$141.75 for the jacket plus
+  California sales tax. Shipping is free above \$99.
+- **Card capture** (source `AR`): the card pays the invoice. The money is
+  not in the bank yet. It waits in a card clearing account.
+- **Payout** (source `AR`): the processor sends the money to the bank,
+  minus its fee.
+
+Notice what is *not* here: the sales order. An order is a promise, not
+money, so it posts nothing. That is why a shop can promise 1,200 jackets
+and the books still look fine on Friday night. Chapter 3 walks through
+each of these entries slowly.
+
+## What this book builds
+
+The chain of work from a customer's order to money in the bank is called
+**order to cash**. It is one of the main processes in every ERP. Its
+mirror image, buying from suppliers and paying them, is **procure to
+pay**, the subject of book 2.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A["Customer places order"] --> B["Reserve stock"]
+    B --> C["Pick, pack and ship"]
+    C --> D["Invoice"]
+    D --> E["Collect payment"]
+    E --> F["Money in the bank"]
+    C --> G["General ledger"]
+    D --> G
+    E --> G
+    F --> G
+```
+
+In this book we build every box of this chain in Python, in a package
+called `erp_o2c`. Every step that moves money posts a journal entry into
+the general ledger from book 1. Then we collect three years of sample
+sales and use them for analytics and machine learning.
+
+## The questions this book answers
+
+| Part | Questions it answers |
+|---|---|
+| 1. The story and the process | Why did the shop oversell? What does sales data look like? What is order to cash, and how is its data stored? |
+| 2. Selling and collecting | How does an order reserve stock? When is a sale really revenue? How do card payments, fees, refunds, credit terms and sales tax work? |
+| 3. Demand and stock | How do weather, holidays and local events change what people buy? How much stock should each warehouse keep? |
+| 4. Analytics | Which customers come back? Where do shoppers leave the checkout? Do promotions pay off? What do live sales numbers look like? |
+| 5. ML for e-commerce | Can we forecast revenue with weather and events? Which items sell together? Who will buy again? Which orders look like fraud? |
+
+Black Friday shows up again and again. In chapter 9 we build stock
+reservation, so our own shop cannot oversell. In chapter 13 we handle the
+cancellations and refunds. In chapter 24 we forecast a day like this one
+before it happens.
+
+## From the first edition
+
+This book grows out of **eCommerce.ai**, a project written in Julia in
+2022 for a Retail 4.0 hackathon. That project had one central idea:
+follow the data through the business. A sale is not one row in one
+table. It is an order, a shipment, an invoice and a payment, each with
+its own data, and together they tell the full story of the business.
+
+The first edition added a second idea. What people buy depends on the
+world outside the store. Rain sells rain jackets. A cold week sells down
+jackets. A holiday or a local event changes what sells, and where. The
+first edition used outside data such as weather, holidays and local
+events to understand and predict sales.
+
+This edition keeps both ideas as the thread of the book, and rewrites
+everything in Python. Parts 1 and 2 follow the data through order to
+cash. Part 3 brings in weather, holidays and events. Parts 4 and 5 use
+all of it to understand customers and predict what they will buy.
+
+## Summary
+
+- On Black Friday 2024, Pinecrest Outfitters featured the Summit 650 down
+  jacket at 25% off. The web shop sold far more jackets than it had.
+- The cause was not low stock. It was a **nightly stock file** that told
+  the web shop "In stock" for a whole day.
+- **Available to promise** is on hand minus reserved. A shop that checks
+  it live stops selling, or offers a dated backorder, when it reaches zero.
+- A small Poisson simulation showed both shops selling the same 720 real
+  jackets. The nightly-file shop added several hundred orders it could
+  not ship.
+- Rough arithmetic put the cost of those extra orders at about a third of
+  the jacket's margin for the day, before reviews and goodwill.
+- One jacket sale creates four journal entries: shipment, invoice, card
+  capture and payout. The sales order itself posts nothing.
+- This book builds order to cash in Python, then uses its data, plus
+  weather, holidays and events, for analytics and machine learning.
+
+## Try it yourself
+
+1. Change `D` in the simulation from 1,200 to 600. Which sizes still
+   oversell? At what hour does size M sell out now?
+2. Make the doorbuster email go out at 8 a.m.: multiply `hour_share[8]`
+   by 3, divide by the new total so the shares sum to 1 again, and run the
+   simulation. How much earlier does the live shop sell out?
+3. The cost cell assumes 25% of disappointed shoppers never come back.
+   Try 10% and 40%. Which assumption changes the total the most?
+4. In the journal entry example, change the ship-to state of the
+   customer from `"CA"` to `"CO"` and use `"DEN"` as the location. Which
+   lines of the general ledger change, and why?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Black Friday | The Friday after US Thanksgiving, the start of the holiday sales season |
+| Cyber Monday | The Monday after Thanksgiving, a big online sales day |
+| Doorbuster | A strong deal on a popular product, used to bring shoppers in |
+| ERP | Enterprise Resource Planning: one system for orders, stock, invoices and the books |
+| Nightly stock file | A list of stock that one system sends to another once a night |
+| On hand | Units physically on the shelf |
+| Reserved | Units set aside for orders that have not shipped yet |
+| Available to promise (ATP) | Units we can still promise to a new customer: on hand minus reserved |
+| Backorder | An order accepted now and filled later, when new stock arrives |
+| Gross margin | Price minus the cost of the product |
+| Journal entry | A record in the general ledger with debits and credits of equal total |
+| Order to cash | The process from a customer's order to money in the bank |

@@ -1,0 +1,754 @@
+# The checkout funnel and abandoned carts {#sec-ch21}
+
+**In this chapter**
+
+- The five steps of the web **funnel**, from a visit to an order, and the four rates that describe it.
+- How to measure the funnel by month and device with portable SQL, and draw it.
+- How Black Friday, promo days and weekdays change the funnel, and what they do not change.
+- How to count abandoned carts and put an estimated dollar value on them.
+- How to test a reminder email with an A/B test and a two-proportion z-test.
+
+## Mobile or desktop first?
+
+It is Monday, 12 January 2026. The holiday rush is over, and the web team
+of Pinecrest Outfitters meets to plan the year. There is money for one big
+website project in the spring.
+
+The marketing manager opens with a chart. In 2025, about seven visits in
+ten came from a phone. "Our shoppers live on mobile," the manager says.
+"Fix the mobile site first."
+
+The e-commerce manager has a different chart. Desktop visits were fewer,
+but they turned into orders almost twice as often. "Desktop is where the
+orders come from. Don't break what works. Make desktop even better."
+
+Dana Whitfield, the controller, asks the question that ends most such
+meetings. "Which project brings more orders next year, and how many dollars
+is that?"
+
+Both charts are right, but neither answers Dana. A visit does not become
+an order in one jump. Each step on the way loses shoppers, and phones may
+lose more at some steps than others. We must find *where* the shoppers
+drop, on each device.
+
+In @sec-ch08 we followed one cart through checkout, and we saw that most
+carts never become orders. This chapter looks at all of them at once.
+
+## The funnel
+
+A **funnel** is the chain of steps a shopper passes through on the way to
+an order. It is wide at the top, because many people visit. It is narrow at
+the bottom, because few of them buy. Pinecrest's shop platform counts five
+steps.
+
+- A **session** is one visit to the website or app. One shopper can have
+  several sessions in a day.
+- A **product view** is a session in which the shopper opened at least one
+  product page.
+- An **add to cart** is a session in which the shopper put at least one
+  item in the cart.
+- A **checkout started** is a session that reached the checkout page, where
+  the shopper types an address and a card.
+- An **order** is a session that ended with a paid order.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+  S["Session: a visit"] --> V["Product view"]
+  V --> A["Add to cart"]
+  A --> C["Checkout started"]
+  C --> O["Order"]
+  S -.->|leaves from the home page| X1["Bounce"]
+  A -.->|leaves with items in the cart| X2["Abandoned cart"]
+  C -.->|leaves at the payment page| X3["Abandoned checkout"]
+```
+
+Each dotted arrow is a shopper who leaves. A shopper who leaves with items
+in the cart leaves an **abandoned cart**. One who leaves after starting
+checkout leaves an **abandoned checkout**, which is a special kind of
+abandoned cart. These shoppers came very close to buying.
+
+### Four rates
+
+Analysts describe the funnel with four rates. Let $S$ be the number of
+sessions, $V$ the product views, $A$ the add to carts, $C$ the checkouts
+started and $O$ the orders, all for the same days and device.
+
+$$
+\text{conversion rate} = \frac{O}{S} \qquad
+\text{add to cart rate} = \frac{A}{S}
+$$
+
+$$
+\text{cart abandonment rate} = 1 - \frac{O}{A} \qquad
+\text{checkout completion rate} = \frac{O}{C}
+$$
+
+- $O / S$, the **conversion rate**, is the share of visits that end in an
+  order. It is the headline number of every online store.
+- $A / S$, the **add to cart rate**, is the share of visits that put
+  something in the cart.
+- $1 - O / A$, the **cart abandonment rate**, is the share of carts that
+  never become orders.
+- $O / C$, the **checkout completion rate**, is the share of started
+  checkouts that end in an order.
+
+The conversion rate is also the product of the step rates:
+
+$$
+\frac{O}{S} = \frac{V}{S} \cdot \frac{A}{V} \cdot \frac{C}{A} \cdot \frac{O}{C}
+$$
+
+- Each fraction is the share of shoppers who pass one step.
+- The fractions cancel to $O / S$, so a small loss at any step lowers the
+  conversion rate.
+
+So the four rates tell more than the headline. In Python, each rate is
+one line on a table with the five counts.
+
+```{python}
+def funnel_rates(df):
+    """Add the funnel rates to a table of counts (one row per group)."""
+    out = df.copy()
+    out["conversion_rate"] = out.orders / out.sessions
+    out["add_to_cart_rate"] = out.add_to_cart / out.sessions
+    out["cart_abandonment_rate"] = 1 - out.orders / out.add_to_cart
+    out["checkout_completion_rate"] = out.orders / out.checkout_started
+    return out
+```
+
+## The funnel in the database
+
+We use the database of @sec-ch19. `get_engine()` opens SQLite, or Postgres
+when the environment variable `O2C_DATABASE_URL` is set. `ensure_loaded()`
+loads the three simulated years only if they are not there yet.
+
+```{python}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy import stats
+from erp_o2c.db import get_engine, ensure_loaded, query
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis
+
+use_book_style()
+pd.set_option("display.width", 120)
+pd.set_option("display.max_columns", 12)
+engine = get_engine()
+ensure_loaded(engine)
+print(engine.dialect.name)
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its shoppers are not real. The tables come from
+the simulator of @sec-ch18, which plays out three years of online selling,
+2023 to 2025, with seasons, weather, holidays and sale days. Real shop
+platforms such as Shopify or Adobe Commerce export the same daily funnel
+table, one row per day and device, so every query in this chapter works on
+real data too.
+:::
+
+The `web_funnel` table has one row per day and device. Postgres returns a
+date as a timestamp and SQLite as text, so our small helper turns every
+date column into a pandas datetime after the query.
+
+```{python}
+def sql(text, **params):
+    """Run a query; turn the date columns into pandas datetimes."""
+    df = query(engine, text, **params)
+    for col in ("date", "order_date"):
+        if col in df.columns:
+            df[col] = pd.to_datetime(df[col])
+    return df
+
+sql("SELECT * FROM web_funnel ORDER BY date, device").head(4)
+```
+
+### A built-in shape
+
+Before we measure anything, we must be honest about where this table comes
+from. A real shop platform counts sessions from its web logs. Our simulator
+has no web logs. It builds the funnel *backwards* from the orders. For each
+day and device, it counts the web orders. Then it divides by rates that are
+written in the code of `simulate.py`, with a little random noise:
+
+| Step | Mobile | Desktop |
+|---|---|---|
+| Conversion rate (sessions from orders) | 1.9% | 3.6% |
+| Product views per session | 62% | 62% |
+| Checkouts per cart | 38% | 47% |
+| Orders per checkout | 52% | 62% |
+| Boost to conversion on the Black Friday to Cyber Monday days | ×1.35 | ×1.35 |
+| Boost to conversion while a promo code runs | ×1.12 | ×1.12 |
+
+So the shape of the funnel is built in. When our queries "find" that
+phones lose more shoppers at checkout, they find the rule we wrote. That
+still proves that the queries and formulas work. But no chart here can
+show that more visits *cause* more orders, because the orders came first.
+
+### By month and device
+
+The first query sums the five counts by month and device. The month is the
+first seven characters of the date as text, which works on both databases.
+
+```{python}
+monthly = sql("""
+    SELECT substr(CAST(date AS TEXT), 1, 7) AS month, device,
+           SUM(sessions) AS sessions, SUM(product_views) AS product_views,
+           SUM(add_to_cart) AS add_to_cart,
+           SUM(checkout_started) AS checkout_started, SUM(orders) AS orders
+      FROM web_funnel
+     GROUP BY substr(CAST(date AS TEXT), 1, 7), device
+     ORDER BY month, device
+""")
+monthly["year"] = monthly.month.str[:4]
+counts = ["sessions", "product_views", "add_to_cart", "checkout_started", "orders"]
+yearly = funnel_rates(monthly.groupby(["year", "device"])[counts].sum().reset_index())
+y25 = yearly[yearly.year == "2025"].set_index("device")
+mobile_share = y25.sessions["mobile"] / y25.sessions.sum()
+print(f"Mobile share of 2025 sessions: {mobile_share:.1%}")
+y25.iloc[:, -4:].round(3)
+```
+
+In 2025, 70.5% of sessions came from phones, as the marketing manager said.
+But a desktop session ended in an order 3.7% of the time, and a mobile
+session only 1.9% of the time. The step rates show where the gap comes
+from. Desktop shoppers put something in the cart in 12.8% of visits, phone
+shoppers in 9.9%. Of the carts, 71% are abandoned on desktop and 80% on
+mobile. And of the shoppers who start checkout, 62% finish on desktop but
+only 52% on a phone.
+
+A picture makes the drop easier to see. We draw each device as a sideways
+bar chart, one bar per step, and write the share of the step before it
+next to each bar.
+
+```{python}
+#| label: fig-funnel-2025
+#| fig-cap: "The 2025 web funnel by device. Each bar is one step, and the label is the share of the step before it. Phones bring more than twice as many sessions, but lose more shoppers at the cart and at checkout (sample data)."
+steps = ["Sessions", "Product views", "Add to cart", "Checkout started", "Orders"]
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.6))
+for ax, dev, color in zip(axes, ["mobile", "desktop"], [CORAL, PLUM]):
+    vals = y25.loc[dev, counts].to_numpy(dtype=float)
+    ax.barh(steps[::-1], vals[::-1], color=color)
+    for i, v in enumerate(vals):
+        label = f"{v:,.0f}" if i == 0 else f"{v:,.0f}  ({v / vals[i - 1]:.0%})"
+        ax.text(v + vals[0] * 0.02, 4 - i, label, va="center", fontsize=9)
+    ax.set_xlim(0, vals[0] * 1.55)
+    ax.set_title(f"{dev.capitalize()}, 2025")
+    ax.set_xlabel("Sessions in the step")
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v / 1e6:.1f}M"))
+axes[1].set_yticklabels([])
+plt.tight_layout()
+plt.show()
+```
+
+The two charts have different scales (1.24 million mobile sessions, 0.52
+million desktop), so read the labels. Product views keep 62% on both
+devices. The big differences are at the cart and at checkout.
+
+### Conversion over time
+
+Is the gap new? We draw the monthly conversion rate for both devices, and
+the mobile share of sessions under it.
+
+```{python}
+#| label: fig-conversion-monthly
+#| fig-cap: "Top: monthly conversion rate by device, 2023 to 2025. Both lines jump in November, when Black Friday and Cyber Monday fall. Bottom: the mobile share of sessions stays near 70% (sample data)."
+m = funnel_rates(monthly)
+m["month"] = pd.to_datetime(m.month)
+wide = m.pivot(index="month", columns="device", values="conversion_rate")
+share = m.pivot(index="month", columns="device", values="sessions")
+share = share["mobile"] / share.sum(axis=1)
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 5), sharex=True,
+                               gridspec_kw={"height_ratios": [2, 1]})
+ax1.plot(wide.index, wide["desktop"] * 100, color=PLUM, label="Desktop")
+ax1.plot(wide.index, wide["mobile"] * 100, color=CORAL, label="Mobile")
+ax1.set_ylabel("Conversion rate (%)")
+ax1.set_title("Conversion rate by month and device")
+ax1.legend()
+ax2.plot(share.index, share * 100, color=GREY)
+ax2.set_ylim(60, 80)
+ax2.set_ylabel("Mobile share (%)")
+plt.tight_layout()
+plt.show()
+```
+
+The lines are flat for three years, apart from a jump every November and a
+small bump in April and July. Desktop always converts at about twice the
+mobile rate. In a real store this chart is often the first sign of trouble.
+A new checkout page that breaks on one phone brand shows up as a drop in the
+mobile line within days.
+
+## Sale days and weekdays
+
+The `calendar` table of @sec-ch16 marks the retail events. We join it to
+the funnel by date and put each day in one of three groups: the five days
+from Thanksgiving to Cyber Monday, the other two sales (Rain Ready Week and
+the Summer Trail Sale), and normal days. A `CASE` expression inside a CTE
+does the grouping.
+
+```{python}
+day_types = sql("""
+    WITH tagged AS (
+        SELECT f.*,
+               CASE WHEN c.retail_event IN ('Black Friday', 'Cyber weekend', 'Cyber Monday')
+                         OR c.holiday = 'Thanksgiving' THEN 'Thanksgiving to Cyber Monday'
+                    WHEN c.retail_event IN ('Rain Ready Week', 'Summer Trail Sale')
+                         THEN 'Spring and summer sales'
+                    ELSE 'Normal day' END AS day_type
+          FROM web_funnel f
+          JOIN calendar c ON c.date = f.date)
+    SELECT day_type, device, COUNT(*) AS days, SUM(sessions) AS sessions,
+           SUM(product_views) AS product_views, SUM(add_to_cart) AS add_to_cart,
+           SUM(checkout_started) AS checkout_started, SUM(orders) AS orders
+      FROM tagged
+     GROUP BY day_type, device
+""")
+day_types = funnel_rates(day_types)
+day_types["orders_per_day"] = day_types.orders / day_types.days
+cols = ["day_type", "device", "days", "orders_per_day", "conversion_rate", "checkout_completion_rate"]
+day_types[cols].sort_values(["device", "day_type"]).round(3)
+```
+
+```{python}
+#| label: fig-day-types
+#| fig-cap: "Conversion rate on normal days, the spring and summer sales, and the five days from Thanksgiving to Cyber Monday, 2023 to 2025. Sale days lift both devices by about the same share (sample data)."
+order = ["Normal day", "Spring and summer sales", "Thanksgiving to Cyber Monday"]
+pv = day_types.pivot(index="day_type", columns="device", values="conversion_rate").loc[order]
+x = np.arange(len(order))
+fig, ax = plt.subplots(figsize=(7.5, 3.6))
+ax.bar(x - 0.2, pv["mobile"] * 100, width=0.4, color=CORAL, label="Mobile")
+ax.bar(x + 0.2, pv["desktop"] * 100, width=0.4, color=PLUM, label="Desktop")
+for i, (mo, de) in enumerate(zip(pv["mobile"], pv["desktop"])):
+    ax.text(i - 0.2, mo * 100 + 0.1, f"{mo:.1%}", ha="center", fontsize=9)
+    ax.text(i + 0.2, de * 100 + 0.1, f"{de:.1%}", ha="center", fontsize=9)
+ax.set_xticks(x, [t.replace(" to ", " to\n").replace(" and ", " and\n") for t in order])
+ax.set_ylabel("Conversion rate (%)")
+ax.set_ylim(0, 6.3)
+ax.set_title("Conversion rate by type of day")
+ax.legend()
+plt.tight_layout()
+plt.show()
+```
+
+On the five big days, a mobile session converts at about 3.0% and a desktop
+session at about 5.5%. That is roughly 1.5 times a normal day for both, on
+top of four times as many orders per day. The spring and summer sales lift
+conversion by about 10%. These are exactly
+the boosts in the table above (1.35 times 1.12 is about 1.51), so the query
+works. The checkout completion rate does not move on sale days. A discount
+brings more shoppers to the cart, but it does not make the payment page
+easier.
+
+Many stores see a weekday pattern too. We group by the `weekday` column of
+the calendar and show traffic and conversion side by side.
+
+```{python}
+#| label: fig-weekday
+#| fig-cap: "Left: average sessions per day by weekday, both devices. Right: conversion rate by weekday. Traffic follows the day of the week. Conversion hardly moves (sample data, 2023 to 2025)."
+wk = sql("""
+    SELECT c.weekday, f.device, COUNT(*) AS days,
+           SUM(f.sessions) AS sessions, SUM(f.orders) AS orders
+      FROM web_funnel f
+      JOIN calendar c ON c.date = f.date
+     GROUP BY c.weekday, f.device
+""")
+days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+wk["per_day"] = wk.sessions / wk.days
+wk["conversion_rate"] = wk.orders / wk.sessions
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 3.4))
+for dev, color in [("mobile", CORAL), ("desktop", PLUM)]:
+    d = wk[wk.device == dev].set_index("weekday").loc[days]
+    ax1.plot(days, d.per_day, marker="o", color=color, label=dev.capitalize())
+    ax2.plot(days, d.conversion_rate * 100, marker="o", color=color)
+ax1.set_title("Sessions per day")
+ax1.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+ax1.legend()
+ax2.set_title("Conversion rate (%)")
+ax2.set_ylim(0, 4.5)
+plt.tight_layout()
+plt.show()
+```
+
+Mondays and Sundays bring the most visits, Saturdays the fewest. But the
+conversion rate is the same every day of the week. That is again the
+simulator's rule: orders follow a weekday pattern, and the funnel divides
+them by the same rate every day. In real data, conversion often moves by
+weekday too, for example when people browse on phones in the evening and
+buy on a laptop the next morning.
+
+## Abandoned carts
+
+An abandoned cart is a cart that never became an order. For each day and
+device, that is the add to carts minus the orders. These carts are not
+lost sales in the books, because they were never sales (@sec-ch08). But
+managers always ask what they are "worth".
+
+We do not know what was in each abandoned cart. Our funnel table has only
+counts. So we **estimate** the value. For each day and device, we take the
+**average order value** (AOV) of the orders that *were* placed, and assume
+that an abandoned cart was worth the same. We use the merchandise value,
+after discounts, without shipping or sales tax, because tax is not the
+store's money.
+
+$$
+\widehat{L} = \sum_{d} \left(A_d - O_d\right) \cdot \overline{M}_d
+$$
+
+- $d$ is one day and device, one row of `web_funnel`.
+- $A_d - O_d$ is the number of carts that day that never became orders.
+- $\overline{M}_d$ is the average merchandise value of that day's web
+  orders on the same device.
+- $\widehat{L}$ is the estimated value of the abandoned carts. The hat
+  says that it is an estimate.
+
+The SQL computes the daily AOV from `order_header` in a CTE and joins it to
+the funnel. Both sides turn the date into ten characters of text, so the
+join works on both databases.
+
+```{python}
+daily = sql("""
+    WITH day_orders AS (
+        SELECT substr(CAST(order_date AS TEXT), 1, 10) AS day, device,
+               COUNT(*) AS n_orders, AVG(merchandise) AS aov
+          FROM order_header
+         WHERE channel = 'web'
+         GROUP BY substr(CAST(order_date AS TEXT), 1, 10), device)
+    SELECT f.date, f.device, f.add_to_cart, f.checkout_started, f.orders, d.aov
+      FROM web_funnel f
+      LEFT JOIN day_orders d
+             ON d.day = substr(CAST(f.date AS TEXT), 1, 10) AND d.device = f.device
+     ORDER BY f.date, f.device
+""")
+daily["abandoned"] = daily.add_to_cart - daily.orders
+daily["est_value"] = daily.abandoned * daily.aov
+d25 = daily[daily.date.dt.year == 2025]
+print(d25.groupby("device")[["abandoned", "est_value"]].sum().round(0))
+print(f"2025: {d25.abandoned.sum():,} abandoned carts, "
+      f"estimated ${d25.est_value.sum():,.0f}")
+```
+
+In 2025, 145,890 carts were abandoned, two thirds of them on phones. Their
+estimated value is about \$22.3 million. Pinecrest's whole revenue in 2025
+was about \$7.2 million. So the number is three times the business.
+
+Do not put this number on a slide as "lost revenue". Most abandoned carts
+were never going to be bought. Many shoppers use the cart as a wish list,
+or to see the shipping cost. The estimate also assumes that abandoned carts
+look like paid orders. The number is a ceiling, not a loss. The useful
+question is smaller: how many of these carts can we win back?
+
+```{python}
+#| label: fig-abandoned-value
+#| fig-cap: "Estimated value of abandoned carts by month in 2025, by device, using the average order value of the same day and device. December and November are the largest months, with July close behind (sample data)."
+mv = (d25.assign(month=d25.date.dt.to_period("M").dt.to_timestamp())
+         .pivot_table(index="month", columns="device", values="est_value", aggfunc="sum"))
+fig, ax = plt.subplots(figsize=(8, 3.6))
+ax.bar(mv.index, mv["mobile"], width=20, color=CORAL, label="Mobile")
+ax.bar(mv.index, mv["desktop"], width=20, bottom=mv["mobile"], color=PLUM, label="Desktop")
+money_axis(ax)
+ax.set_title("Estimated value of abandoned carts, 2025")
+ax.set_ylabel("Estimated value")
+ax.legend()
+plt.show()
+```
+
+## Winning carts back: a reminder email
+
+The classic answer to abandoned carts is the **cart reminder email**. A few
+hours after a shopper leaves, the store sends a short email: "You left
+something in your cart." The store can only email shoppers whose address it
+knows, and in many countries only those who agreed to get such emails. At
+Pinecrest, the address is typed on the first checkout page. So the email
+can only go to **abandoned checkouts**, not to every abandoned cart.
+
+Does the email work? A shopper who comes back after the email might have
+come back anyway. The only fair way to know is an **A/B test**. We split
+the abandoned checkouts at random into two groups. The **treatment group**
+gets the email. The **control group** gets nothing. Because chance alone
+decides who is in which group, any clear difference in how many come back
+comes from the email.
+
+Our data has no emails, so we simulate the test inside this chapter. The
+test runs from March to October 2025, away from the holiday rush. One
+abandoned checkout in ten gets the email. We decide the "true" rates
+ourselves: 4.0% of shoppers come back within seven days without an email,
+and 5.5% with one. These rates are made up. The point is to see whether a
+test of this size can find a lift that we know is there.
+
+```{python}
+rng = np.random.default_rng(2125)
+window = d25[(d25.date >= "2025-03-01") & (d25.date <= "2025-10-31")].copy()
+window["left_checkout"] = window.checkout_started - window.orders
+carts = (window.loc[window.index.repeat(window.left_checkout), ["date", "device", "aov"]]
+               .reset_index(drop=True))
+carts.insert(0, "cart_id", [f"CART-25{i:06d}" for i in range(1, len(carts) + 1)])
+carts["group"] = np.where(rng.random(len(carts)) < 0.10, "email", "control")
+true_rate = np.where(carts.group == "email", 0.055, 0.040)
+carts["recovered"] = rng.random(len(carts)) < true_rate
+test = carts.groupby("group").recovered.agg(carts="size", recovered="sum")
+test["rate"] = test.recovered / test.carts
+test
+```
+
+The test has 21,977 abandoned checkouts. Of the 2,201 shoppers who got the
+email, 121 came back and paid, 5.5%. Of the 19,776 in the control group,
+775 came back on their own, 3.9%. Chance moved both rates a little away
+from the true 5.5% and 4.0%, as it always does.
+
+### Lift and the z-test
+
+The **lift** is how much better the treatment group did than the control
+group, as a share of the control rate. Let $x_1$ of $n_1$ treated carts and
+$x_0$ of $n_0$ control carts be recovered.
+
+$$
+\hat p_1 = \frac{x_1}{n_1} \qquad \hat p_0 = \frac{x_0}{n_0} \qquad
+\text{lift} = \frac{\hat p_1 - \hat p_0}{\hat p_0}
+$$
+
+- $\hat p_1$ is the recovery rate with the email.
+- $\hat p_0$ is the recovery rate without it.
+- The lift is the relative gain. A lift of 0.40 means 40% more recoveries
+  than the control group.
+
+The rates come from samples, so they wobble by chance. Could a difference
+of 1.6 points be luck? The **two-proportion z-test** answers this. It
+first assumes that the email does nothing, so both groups share one rate,
+the **pooled rate** $\hat p$. Then it asks how many standard errors apart
+the two sample rates are.
+
+$$
+\hat p = \frac{x_1 + x_0}{n_1 + n_0} \qquad
+z = \frac{\hat p_1 - \hat p_0}{\sqrt{\hat p\,(1 - \hat p)\left(\frac{1}{n_1} + \frac{1}{n_0}\right)}}
+$$
+
+- $\hat p$ is the recovery rate of both groups together.
+- The square root is the **standard error** of the difference: how much
+  the difference would wobble by chance if the email did nothing.
+- $z$ is the difference measured in standard errors.
+
+The **p-value** is the chance of a $z$ this far from zero, in either
+direction, if the email did nothing. With $\Phi$ the cumulative normal
+distribution, $p = 2\,(1 - \Phi(|z|))$. A small p-value, by a common rule
+below 0.05, says that luck alone would rarely produce such a gap. Book 1,
+chapter 31 explains p-values and their traps in full. Here is the same
+test in Python, with `scipy.stats.norm` for $\Phi$.
+
+```{python}
+def two_proportion_ztest(x1, n1, x0, n0):
+    p1, p0 = x1 / n1, x0 / n0
+    pooled = (x1 + x0) / (n1 + n0)
+    se = np.sqrt(pooled * (1 - pooled) * (1 / n1 + 1 / n0))
+    z = (p1 - p0) / se
+    p_value = 2 * stats.norm.sf(abs(z))
+    return {"p_email": p1, "p_control": p0, "lift": (p1 - p0) / p0, "z": z, "p_value": p_value}
+
+x1, n1 = test.loc["email", ["recovered", "carts"]]
+x0, n0 = test.loc["control", ["recovered", "carts"]]
+result = two_proportion_ztest(x1, n1, x0, n0)
+{k: round(float(v), 4) for k, v in result.items()}
+```
+
+The lift is about 40%, with $z$ near 3.6 and a p-value of about 0.0004.
+If the email did nothing, a gap this large would appear about four times
+in ten thousand tests. So we trust that the email works.
+
+A p-value does not say how big the effect is. For that, we draw each
+group's rate with a 95% **confidence interval**, the range in which the
+true rate most likely lies: the rate plus or minus 1.96 standard errors.
+
+```{python}
+#| label: fig-email-test
+#| fig-cap: "Recovery rate of abandoned checkouts with and without a reminder email, March to October 2025, with 95% confidence intervals. The intervals do not overlap. The email group is much smaller, so its interval is wider (simulated test)."
+se = np.sqrt(test.rate * (1 - test.rate) / test.carts)
+fig, ax = plt.subplots(figsize=(6, 3.4))
+ax.bar(["No email (control)", "Reminder email"], test.rate * 100,
+       yerr=1.96 * se * 100, capsize=8, color=[GREY, SAGE])
+for i, r in enumerate(test.rate):
+    ax.text(i, r * 100 / 2, f"{r:.1%}", ha="center", color="white", fontweight="bold")
+ax.set_ylabel("Recovered within 7 days (%)")
+ax.set_title("Cart reminder email: A/B test")
+plt.show()
+```
+
+How much is the email worth? We take the lift in points, apply it to all
+abandoned checkouts of 2025, and multiply by the average order value of
+those carts. This is again an estimate.
+
+```{python}
+left_2025 = (d25.checkout_started - d25.orders).sum()
+extra_rate = result["p_email"] - result["p_control"]
+aov_test = carts.loc[carts.recovered & (carts.group == "email"), "aov"].mean()
+extra_orders = left_2025 * extra_rate
+print(f"{left_2025:,} abandoned checkouts in 2025; extra recoveries {extra_rate:.2%}")
+print(f"About {extra_orders:,.0f} extra orders, ${extra_orders * aov_test:,.0f} merchandise")
+```
+
+Sent to every abandoned checkout, the email would win back about 540 extra
+orders a year, worth about \$86,000 of merchandise. That is useful money
+for an email that costs almost nothing to send. It is far from the
+\$22 million "value" of all abandoned carts, which is why that big number
+misleads.
+
+::: {.callout-warning title="Common mistakes"}
+- **Comparing before and after instead of testing.** Recoveries rise in
+  November with or without an email. Only a random control group tells
+  you what the email did.
+- **Peeking and stopping early.** If you check the p-value every morning
+  and stop on the first day it drops below 0.05, you will often "find" an
+  effect that is not there. Fix the size and the end date of the test
+  first.
+- **A test that is too small.** With a few hundred treated carts, a real
+  lift of 1.5 points is easy to miss. Try the exercise below.
+- **Counting the "value" of abandoned carts as lost revenue.** It is a
+  ceiling, built on the guess that every cart is worth an average order.
+- **Mixing up points and percent.** From 3.9% to 5.5% is 1.6 percentage
+  points, but a 40% lift. Say which one you mean.
+:::
+
+## Where shoppers drop, and common fixes
+
+The funnel says *where* shoppers leave. It does not say *why*. For that,
+stores use surveys, session recordings and tests like the one above. Some
+reasons come up again and again in e-commerce. The table lists them with
+the step where they hurt and the usual fix. The last column points back to
+the checkout of @sec-ch08, where we built each of these pieces.
+
+| Reason | Step that loses the shopper | Common fix | In @sec-ch08 |
+|---|---|---|---|
+| Shipping cost shown late | Cart and first checkout page | Show the shipping cost and the free shipping threshold on the product page and in the cart | `cart_totals()` already knows shipping before checkout: \$7.95, free from \$99 |
+| Forced account creation | First checkout page | Offer **guest checkout**; ask for a password after the order | The guest checkout section: a guest still gets a customer record |
+| Slow mobile pages | Every step, most on phones | Smaller images, fewer scripts, test on real phones | The double click: a slow "Pay" page invites a second press |
+| Few payment options | Payment page | Add wallets (Apple Pay, Google Pay, PayPal) and pay later options | Authorize versus capture: a wallet still ends in an authorization |
+| A surprise at the total | Payment page | Show tax and the discount early; check the promo code in the cart | Promo code rules and sales tax at checkout |
+| Long forms | Checkout pages | Address lookup, fewer fields, remember the address of a returning shopper | Customer records from @sec-ch07 |
+
+Look at the last two steps of the Pinecrest funnel again. Phones lose more
+shoppers between cart and checkout (38% go on, against 47% on desktop) and
+at the payment page (52% finish, against 62%). In real stores, those are
+exactly the steps where long forms and typing a card number on a small
+screen hurt the most. Wallets help phones the most, because the shopper
+pays with a fingerprint instead of 16 digits.
+
+::: {.callout-tip title="In the real world"}
+The funnel lives in the shop platform and the web analytics tool, not in
+the ERP. The ERP sees only the last step, the order. Many companies copy
+the daily funnel into the same data warehouse as the ERP orders, as we
+did here, so they can join a session count to revenue, returns and margin.
+Watch the definitions when you do. A "session" ends after 30 minutes
+without a click in many tools, and one shopper on two devices counts
+twice.
+:::
+
+## What is one point worth?
+
+Back to Dana's question. Suppose the spring project raises the mobile
+checkout completion rate by one **percentage point**, from 51.8% to 52.8%.
+How many more orders and dollars is that a year? We take 2025 as the base.
+
+$$
+\Delta O = C \cdot \Delta r \qquad \Delta R = \Delta O \cdot \overline{M}
+$$
+
+- $C$ is the number of checkouts started on the device in 2025.
+- $\Delta r$ is the gain in checkout completion, here $0.01$.
+- $\Delta O$ is the number of extra orders.
+- $\overline{M}$ is the average merchandise value of that device's 2025
+  orders, so $\Delta R$ is the extra merchandise revenue.
+
+```{python}
+aov25 = sql("""
+    SELECT device, COUNT(*) AS orders, AVG(merchandise) AS aov
+      FROM order_header
+     WHERE channel = 'web' AND substr(CAST(order_date AS TEXT), 1, 4) = '2025'
+     GROUP BY device
+""").set_index("device")
+what_if = pd.DataFrame({"checkouts": y25.checkout_started,
+                        "completion": y25.checkout_completion_rate,
+                        "aov": aov25.aov})
+what_if["extra_orders"] = what_if.checkouts * 0.01
+what_if["extra_revenue"] = what_if.extra_orders * what_if.aov
+what_if.round(3)
+```
+
+One point of mobile checkout completion is worth about 465 orders and
+\$71,000 of merchandise a year. The same point on desktop is worth about
+309 orders and \$47,000, because fewer shoppers reach the desktop checkout.
+Phones have more room to grow, too. Desktop already finishes 62%; mobile
+finishes 52%. Lifting mobile halfway to desktop would be five points, or
+about 2,300 orders.
+
+So the marketing manager wins, but not for the reason given. Mobile is
+first not because it has more visits, but because it has more *checkouts*
+and a weaker last step. The e-commerce manager's worry is fair too: the
+project must not slow down desktop.
+
+Two cautions go with the answer. First, \$71,000 is merchandise revenue,
+not profit; the cost of the goods and the shipping come off it
+(@sec-ch10). Second, in our data the funnel is built from the orders, so
+the data cannot prove that the project will work. Only a test on the real
+site can, like the email test above.
+
+## Summary
+
+- The web **funnel** has five steps: session, product view, add to cart,
+  checkout started and order. Each step loses shoppers.
+- Four rates describe it: **conversion rate** $O/S$, **add to cart rate**
+  $A/S$, **cart abandonment rate** $1 - O/A$ and **checkout completion
+  rate** $O/C$. The conversion rate is the product of the step rates.
+- In 2025, 70.5% of sessions came from phones. Desktop converted at 3.7%,
+  mobile at 1.9%. Phones lost more shoppers at the cart and at checkout.
+- Our `web_funnel` is built backwards from the orders with fixed rates. It
+  is good for practicing queries, not for proving cause and effect.
+- Sale days lift conversion on both devices. The weekday changes the
+  traffic, not the conversion rate, in this data.
+- Abandoned carts can be valued with the average order value of the same
+  day and device, but that value is an estimate and a ceiling, not lost
+  revenue.
+- An **A/B test** with a random control group measures a reminder email.
+  The **two-proportion z-test** gives $z$ and a **p-value**. Our simulated
+  email lifted recoveries by about 40%.
+- One point of mobile checkout completion is worth about 465 orders and
+  \$71,000 of merchandise a year, more than one point on desktop.
+
+## Try it yourself
+
+1. Change the test window to October 2025 only. How many carts get the
+   email? Run the test with ten different seeds. How often is the p-value
+   below 0.05, even though the true lift is the same?
+2. Compute the four rates for 2023 and 2025 on the five days from
+   Thanksgiving to Cyber Monday only. Did the gap between mobile and
+   desktop change?
+3. Estimate the value of abandoned *checkouts* (checkout started minus
+   orders) instead of all abandoned carts, by month. How does it compare
+   with @fig-abandoned-value?
+4. What is one point of mobile *add to cart rate* worth, if the later
+   steps keep their 2025 rates? Why is that point much harder to win than
+   one point of checkout completion?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Funnel | The chain of steps from a visit to an order; each step loses shoppers |
+| Session | One visit to the website or app |
+| Conversion rate | Orders divided by sessions |
+| Add to cart rate | Sessions with an add to cart, divided by sessions |
+| Cart abandonment rate | Share of carts that never become orders |
+| Checkout completion rate | Orders divided by checkouts started |
+| Abandoned checkout | A cart whose shopper started checkout but did not pay |
+| Average order value (AOV) | Merchandise value divided by the number of orders |
+| Estimate | A number worked out from a guess or a model, not counted directly |
+| Cart reminder email | An email that asks a shopper to come back to a cart |
+| A/B test | A test that splits people at random into groups that get different treatments |
+| Treatment group | The group that gets the change being tested |
+| Control group | The group that gets nothing new, for comparison |
+| Lift | The gain of the treatment group over the control group, as a share of the control rate |
+| Two-proportion z-test | A test of whether two rates differ by more than chance |
+| Pooled rate | The rate of both groups together, used when we assume no difference |
+| Standard error | How much a number from a sample wobbles by chance |
+| p-value | The chance of a result at least this extreme if the change did nothing |
+| Confidence interval | A range in which the true value most likely lies |
+| Percentage point | The plain difference between two percentages: 3.9% to 5.5% is 1.6 points |
+| Guest checkout | Paying without creating an account |

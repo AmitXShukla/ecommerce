@@ -1,0 +1,1772 @@
+# The same module in Julia {#sec-appendix-julia}
+
+**In this appendix**
+
+- Why this book has a Julia appendix: the first edition was written in Julia.
+- How to install Julia with juliaup and start a Julia project for order to cash.
+- How to rebuild the heart of `erp_o2c` in Julia: products, customers, sales
+  orders, shipments, invoices, card payments and payouts, all in integer cents.
+- How **multiple dispatch** gives each document its own `to_journal` method.
+- How to read the book's CSV files and database from Julia, with revenue by
+  month and a simple "same weekday last year" forecast.
+- A table that maps the Python tools in this book to their Julia twins.
+
+## Why this appendix exists
+
+The first edition of this book was called eCommerce.ai. It was written
+in **Julia** in 2022, as a project for a Retail 4.0 hackathon. Julia is
+a programming language made for fast numerical work. The preface
+explains why version 2.0 moved to Python: more developers know it, and
+it lets every sale post into the general ledger from book 1.
+
+Many readers of the first edition still use Julia. Some readers of this
+edition want to try it. This appendix is for both groups. It rebuilds
+the heart of `erp_o2c` in Julia, so you can read the two versions side
+by side:
+
+| Python chapter | What we rebuild in Julia |
+|----------------|--------------------------|
+| @sec-ch06 The product catalog and prices | `Product`, `PriceList`, `Promotion` and the GTIN check |
+| @sec-ch07 Customers | `Customer` |
+| @sec-ch09 Sales orders and stock reservation | `SalesOrder`, `OrderLine` and `place_order!` |
+| @sec-ch10 Pick, pack and ship | `Shipment` and its journal entry |
+| @sec-ch11 Invoices and revenue | `SalesInvoice`, sales tax and its journal entry |
+| @sec-ch12 Card payments, payouts and fees | `CustomerPayment`, `Payout` and their journal entries |
+| @sec-ch18 and @sec-ch19 | Revenue by month from CSV files or the database |
+| @sec-ch24 | A seasonal naive forecast: the same weekday last year |
+
+The general ledger itself has its own Julia appendix in book 1
+(General Ledger from Scratch). That appendix explains Julia's basics
+slowly: the REPL, structs, integer cents, DataFrames.jl, SQLite.jl and
+Plots.jl. Book 2 (Procure to Pay from Scratch) has one too, for buying
+from suppliers. Here we reuse book 1's idea of a short ledger in integer
+cents, keep it brief, and spend our words on order to cash.
+
+::: {.callout-note title="Run this on your own machine"}
+Julia is not installed on the machine that builds this book, so the
+Julia code here does not run during the build and shows no output. Every
+listing is complete, and you can run it on your own computer after you
+install Julia. Where we say "what you should see", the text comes from
+running the same steps with the Python package and the book's data, so
+the numbers match the Python chapters to the cent.
+:::
+
+### Back to the first edition
+
+The first edition used Julia 1.7 with DataFrames.jl, CSV.jl, Plots.jl,
+CairoMakie and OnlineStats.jl. It worked in Jupyter and Pluto notebooks,
+and its data lived in a cloud data warehouse. Its code is still on the
+`v1-julia` branch linked in the preface. This appendix connects the two
+editions. The ideas of each old notebook live on in a chapter of this
+book:
+
+| First edition notebook | What it did | Where it lives now |
+|------------------------|-------------|--------------------|
+| `SampleData-IOT` | Made sample data with weather and local events | @sec-ch16, @sec-ch18 |
+| `adhoc` | Sales by region, period, item and category | @sec-ch02, @sec-ch19 |
+| `selfservice` | Reports that business users run themselves | @sec-ch23 |
+| `Finance` | General ledger data in DataFrames | Book 1, and the short ledger below |
+| `predictive` | Items bought together, anomaly detection | @sec-ch25, @sec-ch28 |
+| `realtime` | Live numbers with OnlineStats.jl | @sec-ch23 |
+
+The first edition analyzed data, but it had no order to cash module.
+Nothing posted to a ledger. Version 2.0 added that module in Python.
+This appendix brings it back to Julia, so a Julia reader now has both
+halves: the documents that create the data, and the analysis of that data.
+
+## Julia in one page
+
+If you read book 1's or book 2's appendix, skip this section. Julia was
+first released in 2012. It has three features that matter for us:
+
+| Feature | What it means for order to cash |
+|---------|---------------------------------|
+| **Just-in-time compiler** | Each function becomes machine code on its first call. A plain loop over 100,000 orders runs about as fast as C. |
+| **Multiple dispatch** | One function name has many **methods**. Julia picks a method from the types of *all* the arguments. |
+| **Exact numbers in the base language** | A 64-bit integer holds far more cents than any store sells, and **rational numbers** like `25//100` are exact fractions. |
+
+Multiple dispatch is the big idea of this appendix. In Python, each
+document class has its own `to_journal` method: `Shipment.to_journal`,
+`SalesInvoice.to_journal`, `CustomerPayment.to_journal` and
+`Payout.to_journal`. In Julia, methods do not live inside classes.
+There is one function, `to_journal`, with four methods. Julia looks at
+the type of the document and runs the right one. @fig-julia-dispatch
+shows the idea.
+
+```{mermaid}
+%%| label: fig-julia-dispatch
+%%| fig-cap: "Multiple dispatch. One function name, to_journal, has one method per document type. Julia picks the method from the type of the document, and every method returns a balanced journal entry for the same ledger. The sales order moves no money, so it has no method."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    SO[SalesOrder] -.->|reserves stock, no entry| S
+    S[Shipment] --> TJ{{to_journal}}
+    I[SalesInvoice] --> TJ
+    P[CustomerPayment] --> TJ
+    PO[Payout] --> TJ
+    TJ -->|Shipment method| E1["Dr 5000 COGS, Cr 1300 inventory"]
+    TJ -->|SalesInvoice method| E2["Dr 1100 AR, Cr 4000 sales, 4100 shipping, 2200 tax"]
+    TJ -->|CustomerPayment method| E3["Dr 1050 card clearing, Cr 1100 AR"]
+    TJ -->|Payout method| E4["Dr 1000 cash and 6510 fees, Cr 1050"]
+    E1 --> L[("post! into the Ledger")]
+    E2 --> L
+    E3 --> L
+    E4 --> L
+```
+
+There is one cost. Because Julia compiles a function on its first call,
+that first call is slow. People call this the "time to first plot".
+Later calls are fast.
+
+## Installing Julia and starting a project
+
+**juliaup** is the official installer and version manager for Julia.
+It is like `pyenv` for Python. On macOS and Linux, run:
+
+```bash
+curl -fsSL https://install.julialang.org | sh
+```
+
+On Windows, use `winget`:
+
+```bash
+winget install --name Julia --id 9NJNWW8PVKMN -e -s msstore
+```
+
+Open a new terminal and check:
+
+```bash
+julia --version          # julia version 1.10 or newer
+juliaup status           # the versions you have
+juliaup update           # get the newest release
+```
+
+A Julia **environment** is a folder with two files. `Project.toml`
+lists the packages you use. `Manifest.toml` records the exact version
+of every package, so anyone can rebuild your setup. It is the Julia
+twin of a virtual environment plus `pyproject.toml`.
+
+We call our project `PinecrestO2C`, after the sample company:
+
+```bash
+julia -e 'using Pkg; Pkg.generate("PinecrestO2C")'
+cd PinecrestO2C
+julia --project=.
+```
+
+Now add the packages. You can also press `]` in the REPL, which switches
+to package mode, and type `add DataFrames CSV ...`.
+
+```julia
+using Pkg
+Pkg.add(["DataFrames", "CSV", "SQLite", "DBInterface", "LibPQ",
+         "Plots", "Dates", "Statistics", "Test"])
+```
+
+| Package | Python twin | Used for |
+|---------|-------------|----------|
+| DataFrames.jl | pandas | tables, `groupby`, `combine` |
+| CSV.jl | `pd.read_csv` | reading the CSV export from @sec-ch18 |
+| SQLite.jl and DBInterface.jl | `sqlite3`, SQLAlchemy | the SQLite file from @sec-ch19 |
+| LibPQ.jl | psycopg | the Postgres database from @sec-ch19 |
+| Plots.jl | matplotlib | charts |
+| Dates, Statistics, Test | `datetime`, `statistics`, pytest | built into Julia |
+
+### How we keep money exact
+
+Python's `erp_o2c` uses `Decimal`. Book 1's Julia appendix used
+**integer cents**: 74.25 dollars is stored as the integer `7425`.
+Integers add exactly and fast. We do the same here, so the Julia
+projects of the series fit together.
+
+Percentages are Julia **rationals**. The Black Friday discount is
+`25//100`, California's sales tax is `725//10000`, and the card fee is
+`29//1000`. A rational is an exact fraction, not a float. A rational
+times an integer is still exact, so we round only once, at the end, to
+whole cents. If you prefer a decimal type, `FixedPointDecimals.jl` is a
+good choice. We use no extra package.
+
+The main module file lists the source files in the order they depend
+on each other:
+
+```julia
+# src/PinecrestO2C.jl
+module PinecrestO2C
+
+using Dates
+
+include("money.jl")        # cents, round_cents, fmt
+include("ledger.jl")       # a short general ledger
+include("accounts.jl")     # chart of accounts and posting rules
+include("catalog.jl")      # Product, GTIN check, PriceList, Promotion
+include("tax.jl")          # simplified state sales tax
+include("documents.jl")    # Customer, SalesOrder, Shipment, SalesInvoice, ...
+include("postings.jl")     # to_journal, one method per document
+include("o2c.jl")          # OrderToCash: place_order!, ship!, invoice!, ...
+include("sample_data.jl")  # catalog, shops, promo codes, new_pinecrest
+
+export cents, round_cents, fmt
+export Ledger, JournalEntry, debit!, credit!, post!, balance, print_entry
+export trial_balance, print_trial_balance, PostingRules
+export Product, Customer, Promotion, SalesOrder, OrderLine, Shipment
+export SalesInvoice, CustomerPayment, Payout, add_line!
+export unit_price, amount, merchandise, total, tax_total, balance_due
+export gross, fees, net, tax_rate, line_tax, to_journal
+export OrderToCash, add!, receive_stock!, on_hand, available, average_cost
+export new_order, place_order!, ship!, invoice!, receive_payment!, fulfill!, payout!
+export new_pinecrest, thanksgiving, black_friday
+
+end # module
+```
+
+## Money and a short ledger
+
+Three small helpers handle money. `cents` turns dollars into cents.
+`round_cents` turns an exact fraction of cents into whole cents. `fmt`
+turns cents into text with thousands separators, so the output reads
+like the Python chapters.
+
+```julia
+# src/money.jl
+cents(x::Integer) = 100 * Int64(x)
+cents(x::AbstractFloat) = round(Int64, 100 * x, RoundNearestTiesAway)
+
+"Round a fraction of cents to whole cents, half up, like ROUND_HALF_UP in Python."
+round_cents(x::Rational) = round(Int64, x, RoundNearestTiesAway)
+round_cents(x::Integer) = Int64(x)
+
+"Cents as dollars with thousands separators: 122918528 becomes \"1,229,185.28\"."
+function fmt(c::Integer)
+    d, r = divrem(abs(c), 100)
+    whole = replace(string(d), r"(?<=\d)(?=(\d{3})+$)" => ",")
+    return (c < 0 ? "-" : "") * whole * "." * lpad(r, 2, '0')
+end
+```
+
+`cents` has two methods, one for whole numbers and one for decimals.
+That is multiple dispatch in its smallest form. `RoundNearestTiesAway`
+rounds a half cent up, like `ROUND_HALF_UP` in Python's `money()`
+helper. The regular expression puts a comma before every group of three
+digits at the end.
+
+Every money step in order to cash posts a **journal entry**: a record
+with equal debits and credits (book 1, chapter 4). Here is a short
+ledger. Book 1's appendix builds a fuller one, with error types and
+closed periods, line by line. Its `debit!` takes dollars and converts
+them. Ours takes cents, because every document here already holds
+cents.
+
+```julia
+# src/ledger.jl
+@enum AccountType ASSET LIABILITY EQUITY REVENUE EXPENSE
+
+struct Account
+    number::String
+    name::String
+    kind::AccountType
+end
+
+struct JournalLine
+    account::String
+    debit::Int64                        # cents
+    credit::Int64                       # cents
+    department::Union{String,Nothing}
+    location::Union{String,Nothing}
+    memo::String
+end
+
+mutable struct JournalEntry
+    entry_id::Int
+    entry_date::Date
+    description::String
+    source::String                      # OM, AR, IN or GL
+    reference::String                   # SHP-310001, INV-510001 ...
+    lines::Vector{JournalLine}
+end
+JournalEntry(d::Date, description; source = "GL", reference = "") =
+    JournalEntry(0, d, description, source, reference, JournalLine[])
+```
+
+`Union{String,Nothing}` means "a string or nothing", like `str | None`
+in Python. The entry is a `mutable struct` because we add lines to it
+and give it an id when it posts. A plain `struct` cannot change after
+it is built.
+
+```julia
+function debit!(e::JournalEntry, account, c::Integer; department = nothing,
+                location = nothing, memo = "")
+    push!(e.lines, JournalLine(account, c, 0, department, location, memo))
+    return e
+end
+
+function credit!(e::JournalEntry, account, c::Integer; department = nothing,
+                 location = nothing, memo = "")
+    push!(e.lines, JournalLine(account, 0, c, department, location, memo))
+    return e
+end
+
+struct Ledger
+    chart::Dict{String,Account}
+    entries::Vector{JournalEntry}
+end
+Ledger(chart) = Ledger(chart, JournalEntry[])
+```
+
+The `!` at the end of `debit!` is a Julia habit. It warns that the
+function changes one of its arguments. `Ledger` is an immutable struct,
+but its `entries` vector can still grow: the struct always points to the
+same vector, and `push!` changes what is inside it.
+
+Now the two functions every module needs. `post!` checks the golden
+rule of double entry, and `balance` adds up one account.
+
+```julia
+function post!(gl::Ledger, e::JournalEntry)
+    d = sum(l -> l.debit, e.lines; init = 0)
+    c = sum(l -> l.credit, e.lines; init = 0)
+    d == c || error("Entry '$(e.description)' is out of balance: $(fmt(d)) vs $(fmt(c))")
+    for l in e.lines
+        haskey(gl.chart, l.account) || error("Unknown account $(l.account)")
+    end
+    e.entry_id = length(gl.entries) + 1
+    push!(gl.entries, e)
+    return e
+end
+
+function balance(gl::Ledger, account; as_of = nothing)
+    total = 0
+    for e in gl.entries, l in e.lines
+        (as_of === nothing || e.entry_date <= as_of) || continue
+        l.account == account && (total += l.debit - l.credit)
+    end
+    return gl.chart[account].kind in (ASSET, EXPENSE) ? total : -total
+end
+```
+
+`cond || action` runs the action only when the condition is false.
+`balance` shows debit-normal accounts (assets and expenses) as positive
+and flips the sign for the others, the same rule as `Ledger.balance` in
+Python.
+
+A **trial balance** lists every account with its net debit or credit.
+If the two columns have the same total, the books balance (book 1,
+chapter 4). We need it at the end of our walk-through, together with a
+helper that prints one entry:
+
+```julia
+function print_entry(gl::Ledger, e::JournalEntry)
+    println("Entry $(e.entry_id) | $(e.entry_date) | $(e.source) | $(e.reference)")
+    for l in e.lines
+        dr = l.debit > 0 ? fmt(l.debit) : ""
+        cr = l.credit > 0 ? fmt(l.credit) : ""
+        println("  ", l.account, "  ", rpad(gl.chart[l.account].name, 28),
+                lpad(dr, 12), lpad(cr, 12))
+    end
+end
+
+function trial_balance(gl::Ledger)
+    net = Dict{String,Int64}()
+    for e in gl.entries, l in e.lines
+        net[l.account] = get(net, l.account, 0) + l.debit - l.credit
+    end
+    return [(account = a, name = gl.chart[a].name, debit = max(n, 0), credit = max(-n, 0))
+            for (a, n) in sort(collect(net)) if n != 0]
+end
+
+function print_trial_balance(gl::Ledger)
+    tb = trial_balance(gl)
+    for r in tb
+        println(r.account, "  ", rpad(r.name, 28), lpad(r.debit > 0 ? fmt(r.debit) : "", 15),
+                lpad(r.credit > 0 ? fmt(r.credit) : "", 15))
+    end
+    dr = sum(r -> r.debit, tb; init = 0)
+    cr = sum(r -> r.credit, tb; init = 0)
+    println(rpad("Total", 34), lpad(fmt(dr), 15), lpad(fmt(cr), 15))
+    return dr == cr
+end
+```
+
+`trial_balance` returns a vector of **named tuples**, small fixed
+records like `(account = "1000", name = "Cash - Operating Bank", ...)`.
+DataFrames.jl turns such a vector into a table with
+`DataFrame(trial_balance(gl))`. Accounts that net to zero, like card
+clearing after a payout, are left out, as in Python.
+
+## Accounts and posting rules
+
+The account numbers must be the same as in the Python package, or the
+two versions would not agree. `erp_o2c.accounts.PostingRules` keeps
+them in one place. The Julia twin is a struct with default values.
+`Base.@kwdef` lets us write the defaults next to the fields, like a
+Python dataclass.
+
+```julia
+# src/accounts.jl
+Base.@kwdef struct PostingRules
+    cash::String            = "1000"   # the bank account money lands in
+    card_clearing::String   = "1050"   # card money captured, not yet paid out
+    receivables::String     = "1100"   # customers owe us
+    inventory::String       = "1300"   # goods in our fulfillment centers
+    gr_ir::String           = "2010"   # goods received, supplier invoice not yet in
+    sales_tax::String       = "2200"   # tax we collect for the state
+    web_sales::String       = "4000"   # product sales on the online store
+    wholesale_sales::String = "4010"   # product sales to shops on credit
+    shipping_income::String = "4100"   # what customers pay us for delivery
+    cogs::String            = "5000"   # cost of the goods we shipped
+    card_fees::String       = "6510"   # what the card processor keeps
+end
+
+const DEPARTMENT = Dict(:web => "D100", :wholesale => "D200")
+```
+
+The Python `PostingRules` has more accounts, for gift cards, returns,
+chargebacks and bad debt. We keep only the ones this appendix uses.
+`DEPARTMENT` sends web sales to D100 Online Store and wholesale sales
+to D200 Wholesale, as in @sec-ch03.
+
+The chart of accounts holds the accounts this appendix uses, with the
+same numbers and names as `erp_o2c.sample_data.pinecrest_chart()`. The
+full chart has 38 accounts. Add the rest in the same way.
+
+```julia
+function pinecrest_chart()
+    rows = [("1000", "Cash - Operating Bank", ASSET),
+            ("1050", "Card Payments Clearing", ASSET),
+            ("1100", "Accounts Receivable - Trade", ASSET),
+            ("1300", "Inventory - Merchandise", ASSET),
+            ("1500", "Warehouse Equipment", ASSET),
+            ("2000", "Accounts Payable", LIABILITY),
+            ("2010", "GR/IR Clearing", LIABILITY),
+            ("2200", "Sales Tax Payable", LIABILITY),
+            ("3000", "Contributed Capital", EQUITY),
+            ("4000", "Product Sales - Web", REVENUE),
+            ("4010", "Product Sales - Wholesale", REVENUE),
+            ("4100", "Shipping Income", REVENUE),
+            ("5000", "Cost of Goods Sold", EXPENSE),
+            ("6510", "Card Processing Fees", EXPENSE)]
+    return Dict(n => Account(n, name, kind) for (n, name, kind) in rows)
+end
+```
+
+## Products, prices and promotions
+
+A product does not change while we sell it, so it is a plain
+(immutable) struct. It checks itself when it is created, like
+`Product.__post_init__` in Python (@sec-ch06). In Julia, this check
+lives in an **inner constructor**: a function inside the struct that
+every new product must pass. It ends with `new(...)`, which builds the
+object. First the GTIN check digit, the last digit of the barcode
+number:
+
+```julia
+# src/catalog.jl
+function gtin_check_digit(body::AbstractString)
+    total = 0
+    for (i, ch) in enumerate(reverse(body))
+        total += (ch - '0') * (isodd(i) ? 3 : 1)   # 3, 1, 3, 1 ... from the right
+    end
+    return (10 - total % 10) % 10
+end
+
+is_valid_gtin(g::AbstractString) =
+    length(g) in (8, 12, 13, 14) && all(isdigit, g) &&
+    gtin_check_digit(g[1:end-1]) == g[end] - '0'
+```
+
+`ch - '0'` turns the character `'7'` into the number 7. Julia counts
+from 1, so the rightmost digit has `i = 1`. That is why we multiply by 3
+when `i` is odd, where Python multiplies by 3 when `i` is even.
+
+```julia
+struct Product
+    sku::String                # like "RJK-4001-M"
+    name::String
+    category::String
+    unit_cost::Int64           # cents
+    list_price::Int64          # cents
+    style_id::String
+    size::String
+    gtin::String
+    tax_code::Symbol           # :general or :clothing
+    season::Symbol             # :summer, :winter, :rain or :all
+
+    function Product(sku, name, category, unit_cost, list_price; style_id = sku,
+                     size = "", gtin = "", tax_code = :general, season = :all)
+        list_price >= unit_cost || throw(ArgumentError("$sku: list price is below cost."))
+        (gtin == "" || is_valid_gtin(gtin)) ||
+            throw(ArgumentError("$sku: GTIN $gtin has a wrong check digit."))
+        return new(sku, name, category, unit_cost, list_price, style_id, size,
+                   gtin, tax_code, season)
+    end
+end
+margin(p::Product) = p.list_price - p.unit_cost
+```
+
+A **Symbol** like `:clothing` is a short fixed name. It is cheaper to
+compare than a string, and it reads well as a code or a status.
+
+A price list is a share of the list price: 100% for the web and 55%
+for the six wholesale shops (@sec-ch06). A promotion takes a
+percentage off between two dates, for some categories or for all.
+
+```julia
+struct PriceList
+    name::String
+    pct_of_list::Rational{Int}
+end
+price(pl::PriceList, p::Product) = round_cents(p.list_price * pl.pct_of_list)
+
+const WEB = PriceList("WEB", 1//1)
+const WHOLESALE = PriceList("WHOLESALE", 55//100)
+
+struct Promotion
+    code::String
+    pct_off::Rational{Int}
+    start::Date
+    end_date::Date             # "end" is a Julia keyword, so we cannot use it as a name
+    categories::Vector{String} # empty means every category
+    min_order::Int64           # cents
+    channel::Symbol
+end
+Promotion(code, pct_off, start, end_date; categories = String[], min_order = 0,
+          channel = :web) =
+    Promotion(code, pct_off, start, end_date, categories, min_order, channel)
+
+applies(pr::Promotion, p::Product, on::Date) =
+    pr.start <= on <= pr.end_date && (isempty(pr.categories) || p.category in pr.categories)
+```
+
+`start <= on <= end_date` is a chained comparison, the same as in
+Python.
+
+## Sales tax, kept simple
+
+The sales tax rules follow `erp_o2c.tax` (@sec-ch11). Each state has one
+simplified statewide base rate, with no local taxes. A few states do not
+tax clothing, New York does not tax clothing items under \$110, and
+wholesale shops that resell pay no tax at all. The rates below are a
+part of `erp_o2c.tax.STATE_RATE`, written as exact percentages. They
+are sample data for learning, not tax advice.
+
+```julia
+# src/tax.jl
+const STATE_RATE = Dict("CA" => 725//100, "CO" => 29//10, "NV" => 685//100,
+                        "WA" => 65//10, "OR" => 0//1, "UT" => 485//100,
+                        "TX" => 625//100, "NY" => 4//1, "MN" => 6875//1000,
+                        "PA" => 6//1, "VT" => 6//1, "MT" => 0//1)
+const CLOTHING_EXEMPT = Set(["MN", "NJ", "PA", "VT"])
+
+function tax_rate(state, tax_code, unit_price; exempt = false)
+    exempt && return 0//1
+    if tax_code == :clothing
+        state in CLOTHING_EXEMPT && return 0//1
+        state == "NY" && unit_price < cents(110) && return 0//1
+    end
+    return get(STATE_RATE, state, 0//1) / 100
+end
+
+line_tax(amount, state, tax_code, unit_price; exempt = false) =
+    round_cents(amount * tax_rate(state, tax_code, unit_price; exempt = exempt))
+```
+
+For California, `tax_rate` returns `29//400`, which is exactly 0.0725.
+The tax on a \$74.25 line is `7425 * 29//400`, which is
+`538.3125` cents as an exact fraction. `round_cents` makes it 538 cents,
+the same \$5.38 that Python computes.
+
+## The documents
+
+A customer does not change during an order, so `Customer` is a plain
+struct. Web shoppers pay by card at checkout (`terms_days = 0`).
+Wholesale shops buy on terms such as net 30 and are tax exempt
+(@sec-ch07).
+
+```julia
+# src/documents.jl
+struct Customer
+    customer_id::String        # like "CUS-100245" (web) or "CUS-W001" (wholesale)
+    name::String
+    channel::Symbol            # :web or :wholesale
+    state::String              # where we ship to
+    city::String
+    terms_days::Int            # 0 = pay now by card; 30 = "net 30"
+    tax_exempt::Bool           # shops that resell pay no sales tax
+end
+Customer(id, name, channel, state; city = "", terms_days = 0, tax_exempt = false) =
+    Customer(id, name, channel, state, city, terms_days, tax_exempt)
+```
+
+A sales order changes after it is created. Placing it reserves stock,
+shipping raises `qty_shipped`, and its status moves from `:open` to
+`:shipped`. So the order and its lines are `mutable struct`s.
+
+```julia
+mutable struct OrderLine
+    line_no::Int
+    sku::String
+    qty::Int
+    list_price::Int64              # cents
+    discount_pct::Rational{Int}    # from a promo code
+    qty_reserved::Int
+    qty_shipped::Int
+end
+unit_price(l::OrderLine) = round_cents(l.list_price * (1 - l.discount_pct))
+amount(l::OrderLine) = l.qty * unit_price(l)
+qty_open(l::OrderLine) = l.qty - l.qty_shipped
+qty_backordered(l::OrderLine) = max(qty_open(l) - l.qty_reserved, 0)
+
+mutable struct SalesOrder
+    order_id::String               # like "SO-24009002"
+    order_date::Date
+    customer::Customer
+    ship_to_state::String
+    lines::Vector{OrderLine}
+    promo_code::String
+    status::Symbol                 # :open, :partially_shipped, :shipped
+    location::String               # the fulfillment center: "DEN" or "RNO"
+end
+SalesOrder(order_id, order_date, c::Customer; ship_to_state = c.state, promo_code = "") =
+    SalesOrder(order_id, order_date, c, ship_to_state, OrderLine[], promo_code, :open, "")
+
+function add_line!(o::SalesOrder, sku, qty, list_price; discount_pct = 0//1)
+    push!(o.lines, OrderLine(length(o.lines) + 1, sku, qty, list_price, discount_pct, 0, 0))
+    return o
+end
+merchandise(o::SalesOrder) = sum(amount, o.lines; init = 0)
+```
+
+`unit_price` matches the Python property: list price times one minus
+the discount, rounded to cents. With `BLACKFRIDAY25`, a \$99.00 rain
+jacket costs `9900 * 3//4`, exactly 7,425 cents. The keyword default
+`ship_to_state = c.state` refers to an earlier argument, which Julia
+allows.
+
+A shipment records what left the fulfillment center and at what cost
+(@sec-ch10). The cost is the **average cost** of the units on the shelf
+when they left.
+
+```julia
+struct ShipmentLine
+    order_line::Int
+    sku::String
+    qty::Int
+    unit_cost::Int64               # cents, average cost when it left the shelf
+end
+cost(l::ShipmentLine) = l.qty * l.unit_cost
+
+mutable struct Shipment
+    shipment_id::String            # like "SHP-310001"
+    ship_date::Date
+    order::SalesOrder
+    location::String
+    lines::Vector{ShipmentLine}
+    entry_id::Union{Int,Nothing}
+end
+cost(s::Shipment) = sum(cost, s.lines; init = 0)
+```
+
+The invoice bills what was shipped (@sec-ch11). Each line carries its
+own sales tax, and shipping is charged on the first invoice of an order.
+
+```julia
+struct InvoiceLine
+    order_line::Int
+    sku::String
+    qty::Int
+    unit_price::Int64              # cents
+    tax::Int64                     # cents
+end
+amount(l::InvoiceLine) = l.qty * l.unit_price
+
+mutable struct SalesInvoice
+    invoice_id::String             # like "INV-510001"
+    invoice_date::Date
+    order::SalesOrder
+    shipment::Shipment
+    lines::Vector{InvoiceLine}
+    shipping::Int64
+    amount_paid::Int64
+    status::Symbol                 # :open, :partially_paid, :paid
+    entry_id::Union{Int,Nothing}
+end
+SalesInvoice(id, d, o::SalesOrder, s::Shipment) =
+    SalesInvoice(id, d, o, s, InvoiceLine[], 0, 0, :open, nothing)
+
+merchandise(inv::SalesInvoice) = sum(amount, inv.lines; init = 0)
+tax_total(inv::SalesInvoice) = sum(l -> l.tax, inv.lines; init = 0)
+total(inv::SalesInvoice) = merchandise(inv) + inv.shipping + tax_total(inv)
+balance_due(inv::SalesInvoice) = total(inv) - inv.amount_paid
+```
+
+Notice `merchandise` and `amount`. Each has methods for more than one
+type: `merchandise` works on an order and on an invoice, and `amount`
+on an order line and on an invoice line. Python needs a property on
+each class. Julia needs one function name.
+
+The last two documents are the card payment and the processor payout
+(@sec-ch12). When we ship a web order, we **capture** the card: the
+money is ours, but the processor still holds it, so it waits in 1050
+Card Payments Clearing. A day or two later, the processor sends one
+**payout** for all captured payments, minus its fee.
+
+```julia
+mutable struct CustomerPayment
+    payment_id::String             # like "PMT-610001"
+    payment_date::Date
+    invoice::SalesInvoice
+    amount::Int64                  # cents
+    method::Symbol                 # :card, :ach, :check, :wire
+    payout_id::String              # card payments: the payout that included it
+end
+
+mutable struct Payout
+    payout_id::String              # like "PYO-0001"
+    payout_date::Date
+    payments::Vector{CustomerPayment}
+    entry_id::Union{Int,Nothing}
+end
+
+const FEE_PCT = 29//1000           # 2.9% of each payment ...
+const FEE_FIXED = 30               # ... plus 30 cents
+card_fee(a::Integer) = round_cents(a * FEE_PCT + FEE_FIXED)
+
+gross(po::Payout) = sum(p -> p.amount, po.payments; init = 0)
+fees(po::Payout) = sum(p -> card_fee(p.amount), po.payments; init = 0)
+net(po::Payout) = gross(po) - fees(po)
+```
+
+The fee is computed for each payment and rounded to cents, as in
+`Payout.fees` in Python:
+
+$$
+f = \operatorname{round}\left(0.029 \cdot p + 0.30\right)
+$$
+
+- $p$ is the amount of one card payment, in dollars.
+- $0.029$ is the processor's share, 2.9%.
+- $0.30$ is the fixed fee for each payment, 30 cents.
+- $\operatorname{round}$ rounds to whole cents, half up.
+
+In Julia, with $p$ in cents, that is `round_cents(p * 29//1000 + 30)`.
+The payout's net amount is the gross of all payments minus the sum of
+their fees.
+
+## One method per document: to_journal
+
+Now the heart of the module. Four documents change the general ledger,
+and each one has its own `to_journal` method. All four return a
+`JournalEntry` and never post it themselves. Posting is the job of the
+`OrderToCash` functions in the next section.
+
+The shipment moves the cost of the goods from inventory to cost of
+goods sold (@sec-ch10):
+
+```julia
+# src/postings.jl
+function to_journal(s::Shipment, rules::PostingRules)
+    e = JournalEntry(s.ship_date, "Goods shipped $(s.shipment_id) for $(s.order.order_id)";
+                     source = "OM", reference = s.shipment_id)
+    dept = DEPARTMENT[s.order.customer.channel]
+    debit!(e, rules.cogs, cost(s); department = dept, location = s.location)
+    credit!(e, rules.inventory, cost(s); location = s.location)
+    return e
+end
+```
+
+The invoice is the moment of revenue (@sec-ch11). Accounts receivable
+gets the full total. Sales, shipping income and sales tax payable share
+the credits:
+
+```julia
+function to_journal(inv::SalesInvoice, rules::PostingRules)
+    c = inv.order.customer
+    e = JournalEntry(inv.invoice_date, "Invoice $(inv.invoice_id) to $(c.name)";
+                     source = "AR", reference = inv.invoice_id)
+    dept = DEPARTMENT[c.channel]
+    sales = c.channel == :web ? rules.web_sales : rules.wholesale_sales
+    debit!(e, rules.receivables, total(inv); department = dept)
+    credit!(e, sales, merchandise(inv); department = dept)
+    inv.shipping > 0 && credit!(e, rules.shipping_income, inv.shipping; department = dept)
+    t = tax_total(inv)
+    t > 0 && credit!(e, rules.sales_tax, t; memo = "state $(inv.order.ship_to_state)")
+    return e
+end
+```
+
+The card payment clears the receivable. The money goes to card clearing,
+not to the bank, because the processor still holds it (@sec-ch12):
+
+```julia
+function to_journal(p::CustomerPayment, rules::PostingRules)
+    e = JournalEntry(p.payment_date, "Payment $(p.payment_id) for $(p.invoice.invoice_id)";
+                     source = "AR", reference = p.payment_id)
+    debit!(e, p.method == :card ? rules.card_clearing : rules.cash, p.amount)
+    credit!(e, rules.receivables, p.amount)
+    return e
+end
+```
+
+The payout empties card clearing. The bank gets the net amount, and the
+fee is an expense of the online store:
+
+```julia
+function to_journal(po::Payout, rules::PostingRules)
+    e = JournalEntry(po.payout_date, "Card payout $(po.payout_id) ($(length(po.payments)) payments)";
+                     source = "AR", reference = po.payout_id)
+    debit!(e, rules.cash, net(po))
+    debit!(e, rules.card_fees, fees(po); department = "D100")
+    credit!(e, rules.card_clearing, gross(po))
+    return e
+end
+```
+
+The Python payout also takes out card refunds and chargebacks
+(@sec-ch12, @sec-ch13). We leave them out here to keep the listing
+short.
+
+Ask Julia which methods exist, and it lists all four. The exact layout
+depends on your Julia version; it looks like this:
+
+```julia
+methods(to_journal)
+# 4 methods for generic function "to_journal" from PinecrestO2C:
+#  to_journal(s::Shipment, rules::PostingRules)
+#  to_journal(inv::SalesInvoice, rules::PostingRules)
+#  to_journal(p::CustomerPayment, rules::PostingRules)
+#  to_journal(po::Payout, rules::PostingRules)
+```
+
+Why does this matter? Suppose you add a fifth document later, such as
+a credit memo for a return. You write one new method,
+`to_journal(cm::CreditMemo, rules)`, in its own file. You do not touch
+the other four, and code that calls `to_journal` works at once. The
+same is true for a second set of posting rules: a method
+`to_journal(s::Shipment, rules::IFRSRules)` would sit next to the first
+one, and Julia would choose between them from the type of `rules`. That
+is the "multiple" in multiple dispatch: both arguments take part in the
+choice.
+
+## The OrderToCash functions
+
+The module object holds the ledger, the rules, one dictionary per kind
+of document, and the stock in each fulfillment center, like
+`OrderToCash` in Python. Stock is kept by `(sku, location)`: the units
+on the shelf and their total value, plus the units reserved for open
+orders.
+
+```julia
+# src/o2c.jl
+mutable struct Slot
+    qty::Int
+    value::Int64                   # cents
+end
+
+struct OrderToCash
+    gl::Ledger
+    rules::PostingRules
+    products::Dict{String,Product}
+    customers::Dict{String,Customer}
+    promotions::Dict{String,Promotion}
+    orders::Dict{String,SalesOrder}
+    shipments::Dict{String,Shipment}
+    invoices::Dict{String,SalesInvoice}
+    payments::Dict{String,CustomerPayment}
+    payouts::Dict{String,Payout}
+    stock::Dict{Tuple{String,String},Slot}
+    reserved::Dict{Tuple{String,String},Int}
+end
+OrderToCash(gl; rules = PostingRules()) =
+    OrderToCash(gl, rules, Dict{String,Product}(), Dict{String,Customer}(),
+                Dict{String,Promotion}(), Dict{String,SalesOrder}(), Dict{String,Shipment}(),
+                Dict{String,SalesInvoice}(), Dict{String,CustomerPayment}(),
+                Dict{String,Payout}(), Dict{Tuple{String,String},Slot}(),
+                Dict{Tuple{String,String},Int}())
+```
+
+Python has `add_product`, `add_customer` and `add_promotion`. In Julia
+one name is enough. `add!` has three methods, and the type of the
+second argument chooses one:
+
+```julia
+add!(o2c::OrderToCash, p::Product) = (o2c.products[p.sku] = p)
+add!(o2c::OrderToCash, c::Customer) = (o2c.customers[c.customer_id] = c)
+add!(o2c::OrderToCash, pr::Promotion) = (o2c.promotions[pr.code] = pr)
+```
+
+Next, the stock functions. `available` is on hand minus reserved, the
+number a web page can promise (@sec-ch09). `receive_stock!` posts
+Dr 1300 inventory, Cr 2010 GR/IR when goods arrive from a supplier, the
+procure to pay side from book 2. With `post = false` it only loads
+opening stock that is already in the opening balance.
+
+```julia
+slot(o2c::OrderToCash, sku, location) = get!(() -> Slot(0, 0), o2c.stock, (sku, location))
+on_hand(o2c::OrderToCash, sku, location) = slot(o2c, sku, location).qty
+available(o2c::OrderToCash, sku, location) =
+    on_hand(o2c, sku, location) - get(o2c.reserved, (sku, location), 0)
+
+function average_cost(o2c::OrderToCash, sku, location)
+    s = slot(o2c, sku, location)
+    s.qty == 0 && return o2c.products[sku].unit_cost
+    return round_cents(s.value // s.qty)
+end
+
+function receive_stock!(o2c::OrderToCash, sku, location, qty;
+                        unit_cost = o2c.products[sku].unit_cost, on = today(), post = true)
+    s = slot(o2c, sku, location)
+    s.qty += qty
+    s.value += qty * unit_cost
+    post || return nothing
+    e = JournalEntry(on, "Stock received $sku x$qty at $location"; source = "IN",
+                     reference = "RCV-$sku")
+    debit!(e, o2c.rules.inventory, qty * unit_cost; location = location)
+    credit!(e, o2c.rules.gr_ir, qty * unit_cost; location = location)
+    return post!(o2c.gl, e)
+end
+```
+
+`get!(f, dict, key)` returns the value for `key`, or calls `f` to make a
+new one and stores it first. It is Python's `dict.setdefault`, but the
+default is built only when it is needed.
+
+`new_order` builds an order with prices from the right price list and
+applies the promo code, like the Python method of the same name
+(@sec-ch08, @sec-ch09). Items come as a vector of pairs,
+`["RJK-4001-M" => 1, "SOK-6002" => 1]`. A Julia `Dict` has no fixed
+order, and we want the order lines in the order the shopper added them.
+
+```julia
+function new_order(o2c::OrderToCash, order_id, order_date, customer_id, items;
+                   promo_code = "", ship_to_state = "")
+    c = o2c.customers[customer_id]
+    plist = c.channel == :wholesale ? WHOLESALE : WEB
+    promo = get(o2c.promotions, promo_code, nothing)
+    if promo !== nothing && promo.channel != c.channel
+        promo = nothing            # a web code does not work on a wholesale order
+    end
+    state = ship_to_state == "" ? c.state : ship_to_state
+    o = SalesOrder(order_id, order_date, c; ship_to_state = state)
+    for (sku, qty) in items
+        add_line!(o, sku, qty, price(plist, o2c.products[sku]))
+    end
+    if promo !== nothing && merchandise(o) >= promo.min_order   # minimum on full price
+        for l in o.lines
+            applies(promo, o2c.products[l.sku], order_date) && (l.discount_pct = promo.pct_off)
+        end
+    end
+    o.promo_code = any(l -> l.discount_pct > 0, o.lines) ? promo_code : ""
+    return o
+end
+```
+
+Placing the order reserves what is available in one fulfillment center.
+The rest of each line waits as a **backorder**. A sales order moves no
+money, so nothing is posted.
+
+```julia
+function place_order!(o2c::OrderToCash, o::SalesOrder, location)
+    o.location = location
+    for l in o.lines
+        n = min(qty_backordered(l), available(o2c, l.sku, location))
+        n > 0 || continue
+        l.qty_reserved += n
+        key = (l.sku, location)
+        o2c.reserved[key] = get(o2c.reserved, key, 0) + n
+    end
+    o2c.orders[o.order_id] = o
+    return o
+end
+```
+
+Shipping takes the reserved units off the shelf at average cost, posts
+the shipment and updates the order:
+
+```julia
+function ship!(o2c::OrderToCash, shipment_id, order_id, ship_date)
+    o = o2c.orders[order_id]
+    s = Shipment(shipment_id, ship_date, o, o.location, ShipmentLine[], nothing)
+    for l in o.lines
+        qty = min(l.qty_reserved, on_hand(o2c, l.sku, o.location))
+        qty > 0 || continue
+        unit_cost = average_cost(o2c, l.sku, o.location)
+        st = slot(o2c, l.sku, o.location)
+        st.qty -= qty
+        st.value -= qty * unit_cost
+        o2c.reserved[(l.sku, o.location)] -= qty
+        l.qty_reserved -= qty
+        l.qty_shipped += qty
+        push!(s.lines, ShipmentLine(l.line_no, l.sku, qty, unit_cost))
+    end
+    isempty(s.lines) && error("Nothing reserved to ship on $order_id.")
+    s.entry_id = post!(o2c.gl, to_journal(s, o2c.rules)).entry_id
+    o.status = all(l -> qty_open(l) == 0, o.lines) ? :shipped : :partially_shipped
+    o2c.shipments[shipment_id] = s
+    return s
+end
+```
+
+Invoicing bills each shipped line with its sales tax. Web orders ship
+free from \$99 of merchandise, else for \$7.95. Wholesale prices
+include delivery.
+
+```julia
+const FREE_SHIPPING_FROM = cents(99)
+const FLAT_SHIPPING = cents(7.95)
+
+shipping_charge(o::SalesOrder) =
+    o.customer.channel == :wholesale ? 0 :
+    merchandise(o) >= FREE_SHIPPING_FROM ? 0 : FLAT_SHIPPING
+
+function invoice!(o2c::OrderToCash, invoice_id, shipment_id; invoice_date = nothing)
+    s = o2c.shipments[shipment_id]
+    o = s.order
+    d = invoice_date === nothing ? s.ship_date : invoice_date
+    inv = SalesInvoice(invoice_id, d, o, s)
+    for sl in s.lines
+        ol = o.lines[sl.order_line]
+        p = o2c.products[sl.sku]
+        amt = sl.qty * unit_price(ol)
+        t = line_tax(amt, o.ship_to_state, p.tax_code, unit_price(ol);
+                     exempt = o.customer.tax_exempt)
+        push!(inv.lines, InvoiceLine(sl.order_line, sl.sku, sl.qty, unit_price(ol), t))
+    end
+    is_first = !any(i -> i.order === o, values(o2c.invoices))
+    inv.shipping = is_first ? shipping_charge(o) : 0
+    inv.entry_id = post!(o2c.gl, to_journal(inv, o2c.rules)).entry_id
+    o2c.invoices[invoice_id] = inv
+    return inv
+end
+```
+
+`===` asks "is this the very same object?", like `is` in Python.
+
+Receiving a payment clears the invoice. `fulfill!` is the web shortcut
+from @sec-ch12: ship, invoice and capture the card on the same day.
+`payout!` collects every card payment that is not yet paid out.
+
+```julia
+function receive_payment!(o2c::OrderToCash, payment_id, payment_date, invoice_id;
+                          amount = nothing, method = :card)
+    inv = o2c.invoices[invoice_id]
+    inv.status == :paid && error("Invoice $invoice_id is already paid.")
+    amt = amount === nothing ? balance_due(inv) : amount
+    amt <= balance_due(inv) ||
+        error("Payment $(fmt(amt)) is more than the $(fmt(balance_due(inv))) due.")
+    p = CustomerPayment(payment_id, payment_date, inv, amt, method, "")
+    post!(o2c.gl, to_journal(p, o2c.rules))
+    inv.amount_paid += amt
+    inv.status = balance_due(inv) == 0 ? :paid : :partially_paid
+    o2c.payments[payment_id] = p
+    return p
+end
+
+function fulfill!(o2c::OrderToCash, order_id, on::Date, n)
+    ship!(o2c, "SHP-$n", order_id, on)
+    inv = invoice!(o2c, "INV-$n", "SHP-$n")
+    receive_payment!(o2c, "PMT-$n", on, "INV-$n")
+    return inv
+end
+
+function payout!(o2c::OrderToCash, payout_id, payout_date; captured_through = payout_date)
+    pays = [p for p in values(o2c.payments)
+            if p.method == :card && p.payout_id == "" && p.payment_date <= captured_through]
+    isempty(pays) && error("No card payments waiting for a payout.")
+    sort!(pays; by = p -> p.payment_id)
+    po = Payout(payout_id, payout_date, pays, nothing)
+    po.entry_id = post!(o2c.gl, to_journal(po, o2c.rules)).entry_id
+    for p in pays
+        p.payout_id = payout_id
+    end
+    o2c.payouts[payout_id] = po
+    return po
+end
+```
+
+Inside `receive_payment!`, the keyword `amount` hides the function
+`amount` from the documents file. That is safe here because the body
+never calls the function. In your own code, pick another keyword name
+if you need both.
+
+These functions cover the happy path. Cancellations, credit holds,
+returns, refunds and collections are in @sec-ch09, @sec-ch13 and
+@sec-ch14. They are good exercises.
+
+## Sample data and a fresh Pinecrest Outfitters
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its customers and its wholesale shops are not
+real. The products, costs, prices, GTINs, shops, promo codes and
+opening stock below are copied from `erp_o2c.sample_data`, so the Julia
+module starts from the same master data as the Python chapters. They
+mimic a real online outdoor store: clothing and gear with margins of
+about 53% to 75%, sizes as separate SKUs, a 25% Black Friday code, and
+about eight weeks of stock split 60% in Denver and 40% in Reno. Real
+ERP data has the same shape, so everything you learn here works on real
+data too.
+:::
+
+We load five of the 42 SKUs. Add the rest from `catalog()` in the same
+way.
+
+```julia
+# src/sample_data.jl
+const CATALOG = [
+    Product("TNT-1001", "Ridgeline 2-person backpacking tent", "Tents", cents(128), cents(279);
+            gtin = "02000000050010", season = :summer),
+    Product("RJK-4001-M", "Cascade rain jacket, M", "Rain Gear", cents(42), cents(99);
+            style_id = "RJK-4001", size = "M", gtin = "02000000050102",
+            tax_code = :clothing, season = :rain),
+    Product("DJK-5001-M", "Summit 650 down jacket, M", "Insulation", cents(74), cents(189);
+            style_id = "DJK-5001", size = "M", gtin = "02000000050188",
+            tax_code = :clothing, season = :winter),
+    Product("HAT-5003", "Merino beanie", "Insulation", cents(6), cents(24);
+            gtin = "02000000050232", tax_code = :clothing, season = :winter),
+    Product("SOK-6002", "Merino hiking socks, 2 pack", "Footwear", cents(7), cents(22);
+            gtin = "02000000050300", tax_code = :clothing),
+]
+
+const WHOLESALE_CUSTOMERS = [
+    Customer("CUS-W001", "Timberline Mountain Shop", :wholesale, "MT";
+             city = "Bozeman", terms_days = 30, tax_exempt = true),
+    Customer("CUS-W002", "Wasatch Trail Supply", :wholesale, "UT";
+             city = "Salt Lake City", terms_days = 30, tax_exempt = true),
+    Customer("CUS-W003", "Front Range Climbing Co.", :wholesale, "CO";
+             city = "Boulder", terms_days = 30, tax_exempt = true),
+    Customer("CUS-W004", "Hood River Paddle and Pack", :wholesale, "OR";
+             city = "Hood River", terms_days = 30, tax_exempt = true),
+    Customer("CUS-W005", "Puget Sound Trailhead", :wholesale, "WA";
+             city = "Tacoma", terms_days = 45, tax_exempt = true),
+    Customer("CUS-W006", "Lake Champlain Outdoor", :wholesale, "VT";
+             city = "Burlington", terms_days = 30, tax_exempt = true),
+]
+
+# (sku, location, qty): the same numbers as erp_o2c.sample_data.opening_stock()
+const OPENING_STOCK = [
+    ("TNT-1001", "DEN", 204), ("TNT-1001", "RNO", 136),
+    ("RJK-4001-M", "DEN", 147), ("RJK-4001-M", "RNO", 98),
+    ("DJK-5001-M", "DEN", 147), ("DJK-5001-M", "RNO", 98),
+    ("HAT-5003", "DEN", 252), ("HAT-5003", "RNO", 168),
+    ("SOK-6002", "DEN", 396), ("SOK-6002", "RNO", 264),
+]
+```
+
+The Python shops also carry credit limits and early payment discounts
+(@sec-ch14). We leave those fields out here.
+
+Thanksgiving is the fourth Thursday of November. In Julia's `Dates`,
+`dayofweek` counts Monday as 1, so Thursday is 4. The promo codes
+follow `erp_o2c.sample_data.promotions`:
+
+```julia
+function thanksgiving(yr::Int)
+    first_day = Date(yr, 11, 1)
+    first_thursday = first_day + Day(mod(4 - dayofweek(first_day), 7))
+    return first_thursday + Week(3)
+end
+black_friday(yr::Int) = thanksgiving(yr) + Day(1)
+
+function promotions(yr::Int)
+    tg = thanksgiving(yr)
+    return [Promotion("WELCOME10", 10//100, Date(yr, 1, 1), Date(yr, 12, 31)),
+            Promotion("RAIN15", 15//100, Date(yr, 4, 8), Date(yr, 4, 14);
+                      categories = ["Rain Gear"]),
+            Promotion("SUMMER20", 20//100, Date(yr, 7, 15), Date(yr, 7, 17);
+                      categories = ["Tents", "Sleeping", "Camp Kitchen", "Sun and Bug"]),
+            Promotion("BLACKFRIDAY25", 25//100, tg, tg + Day(4))]
+end
+```
+
+`new_pinecrest` is the twin of the Python function with the same name
+(@sec-ch04). It opens the books with 750,000 in cash and 400,000 of
+warehouse equipment, loads the master data and the opening stock, and
+posts the opening entry.
+
+```julia
+function new_pinecrest(; opening_date = Date(2024, 1, 1))
+    gl = Ledger(pinecrest_chart())
+    o2c = OrderToCash(gl)
+    foreach(p -> add!(o2c, p), CATALOG)
+    foreach(c -> add!(o2c, c), WHOLESALE_CUSTOMERS)
+    foreach(pr -> add!(o2c, pr), promotions(year(opening_date)))
+    stock_value = 0
+    for (sku, location, qty) in OPENING_STOCK
+        receive_stock!(o2c, sku, location, qty; post = false)
+        stock_value += qty * o2c.products[sku].unit_cost
+    end
+    e = JournalEntry(opening_date, "Opening balances"; reference = "OPEN")
+    debit!(e, "1000", cents(750_000))
+    debit!(e, "1300", stock_value)
+    debit!(e, "1500", cents(400_000))
+    credit!(e, "3000", cents(1_150_000) + stock_value)
+    post!(gl, e)
+    return gl, o2c
+end
+```
+
+One difference from Python: the Python opening entry holds the stock of
+all 42 SKUs, 380,020.00. Our five SKUs are worth 79,080.00. So the
+inventory and capital lines of our trial balance are smaller than in
+Python. Every entry for the order itself is the same to the cent.
+
+## One Black Friday order, start to finish
+
+We now follow one order through the whole process. On Black Friday,
+29 November 2024, Maya Chen in Sacramento buys a Cascade rain jacket in
+size M and a pair of merino hiking socks with `BLACKFRIDAY25`. Maya is
+the same made-up shopper as in @sec-ch01. This time the order is small
+enough to pay for shipping, so all three credits of the invoice show up.
+California is a western state, so the order ships from Reno.
+
+```julia
+using PinecrestO2C, Dates
+
+gl, o2c = new_pinecrest()
+add!(o2c, Customer("CUS-100245", "Maya Chen", :web, "CA"; city = "Sacramento"))
+
+bf = black_friday(2024)                                     # 2024-11-29
+order = new_order(o2c, "SO-24009002", bf, "CUS-100245",
+                  ["RJK-4001-M" => 1, "SOK-6002" => 1]; promo_code = "BLACKFRIDAY25")
+place_order!(o2c, order, "RNO")
+for l in order.lines
+    println(rpad(l.sku, 12), " list ", lpad(fmt(l.list_price), 6), "  price ",
+            lpad(fmt(unit_price(l)), 6), "  reserved ", l.qty_reserved)
+end
+println("merchandise ", fmt(merchandise(order)), ", entries in the ledger: ", length(gl.entries))
+println("available in RNO: ", available(o2c, "RJK-4001-M", "RNO"), " jackets, ",
+        available(o2c, "SOK-6002", "RNO"), " socks")
+```
+
+What you should see:
+
+```text
+RJK-4001-M   list  99.00  price  74.25  reserved 1
+SOK-6002     list  22.00  price  16.50  reserved 1
+merchandise 90.75, entries in the ledger: 1
+available in RNO: 97 jackets, 263 socks
+```
+
+The promo code took 25% off both lines. Both units are reserved, so the
+web page can now promise one fewer of each. The ledger still holds only
+the opening entry, because a sales order is a promise, not money moved.
+
+On Saturday, 30 November, Reno ships the box and we send the invoice:
+
+```julia
+shp = ship!(o2c, "SHP-310001", "SO-24009002", Date(2024, 11, 30))
+print_entry(gl, gl.entries[shp.entry_id])
+inv = invoice!(o2c, "INV-510001", "SHP-310001")
+print_entry(gl, gl.entries[inv.entry_id])
+println("merchandise ", fmt(merchandise(inv)), ", shipping ", fmt(inv.shipping),
+        ", tax ", fmt(tax_total(inv)), ", total ", fmt(total(inv)))
+```
+
+What you should see:
+
+```text
+Entry 2 | 2024-11-30 | OM | SHP-310001
+  5000  Cost of Goods Sold                 49.00
+  1300  Inventory - Merchandise                        49.00
+Entry 3 | 2024-11-30 | AR | INV-510001
+  1100  Accounts Receivable - Trade       105.28
+  4000  Product Sales - Web                            90.75
+  4100  Shipping Income                                 7.95
+  2200  Sales Tax Payable                               6.58
+merchandise 90.75, shipping 7.95, tax 6.58, total 105.28
+```
+
+The shipment moved 49.00 of cost out of inventory: 42.00 for the jacket
+and 7.00 for the socks, at average cost. Merchandise is \$90.75, below
+the \$99 free shipping line, so Maya pays \$7.95 for shipping. California
+taxes clothing at 7.25%: \$5.38 on the jacket and \$1.20 on the socks.
+Each line is rounded on its own, as in Python.
+
+The same day we capture the card payment. On Monday, 2 December, the processor
+pays us:
+
+```julia
+pmt = receive_payment!(o2c, "PMT-610001", Date(2024, 11, 30), "INV-510001")
+print_entry(gl, gl.entries[end])
+po = payout!(o2c, "PYO-0001", Date(2024, 12, 2))
+print_entry(gl, gl.entries[po.entry_id])
+println("gross ", fmt(gross(po)), ", fees ", fmt(fees(po)), ", net ", fmt(net(po)))
+```
+
+What you should see:
+
+```text
+Entry 4 | 2024-11-30 | AR | PMT-610001
+  1050  Card Payments Clearing            105.28
+  1100  Accounts Receivable - Trade                   105.28
+Entry 5 | 2024-12-02 | AR | PYO-0001
+  1000  Cash - Operating Bank             101.93
+  6510  Card Processing Fees                3.35
+  1050  Card Payments Clearing                        105.28
+gross 105.28, fees 3.35, net 101.93
+```
+
+The fee is 2.9% of 105.28 plus 30 cents: 3.05312 + 0.30 = 3.35312,
+rounded to 3.35. In Julia that is `round_cents(10528 * 29//1000 + 30)`,
+an exact fraction rounded once. The bank receives 101.93.
+
+Finally, the trial balance:
+
+```julia
+print_trial_balance(gl)
+```
+
+What you should see:
+
+```text
+1000  Cash - Operating Bank            750,101.93
+1300  Inventory - Merchandise           79,031.00
+1500  Warehouse Equipment              400,000.00
+2200  Sales Tax Payable                                     6.58
+3000  Contributed Capital                           1,229,080.00
+4000  Product Sales - Web                                  90.75
+4100  Shipping Income                                       7.95
+5000  Cost of Goods Sold                    49.00
+6510  Card Processing Fees                   3.35
+Total                                1,229,185.28   1,229,185.28
+```
+
+In the REPL, the function also returns `true`, because the two totals
+are equal. Read the balances as a story:
+
+- Cash went up by the net payout, 101.93.
+- Inventory went down by the cost of the two units, 49.00.
+- Sales tax payable holds 6.58 that belongs to California. It is not
+  our money.
+- Revenue is 90.75 of web sales and 7.95 of shipping income.
+- Cost of goods sold (49.00) and card fees (3.35) are the costs of the
+  sale. The order earned 98.70 of revenue for 52.35 of cost.
+- 1100 accounts receivable and 1050 card clearing are back to zero, so
+  they are not listed. Every invoice is paid, and every captured
+  payment is paid out.
+
+The four entries are the same as the Python package posts for the same
+steps, number for number. Only the opening lines differ, because we
+loaded five SKUs instead of 42.
+
+## Reading the book's data from Julia
+
+The Julia module above is small. For analytics we do not need it at
+all. We need the three years of simulated data from @sec-ch18, and
+Julia can read it in two ways: from CSV files or from the database.
+
+::: {.callout-note title="This is sample data"}
+The files and tables below come from the simulator of @sec-ch18 with
+seed 2023, the same data as Parts 3 to 5. They mimic three years of a
+real online outdoor store, from January 2023 to December 2025: growth
+from year to year, busy summers, a Black Friday spike, a December peak,
+weather and local events that change what people buy, and a few
+wholesale orders on credit. Real ERP data has the same tables: orders,
+order lines, shipments, payments and returns. So everything you learn
+here works on real data too.
+:::
+
+### From the CSV export
+
+Write the files once in Python. The second line is the only one that
+matters: `save_csv` writes one CSV file per table (@sec-ch18).
+
+```python
+from erp_o2c.simulate import cached_simulation
+sim = cached_simulation()          # seed 2023, the data of Parts 3 to 5
+sim.save_csv("pinecrest_csv")      # order_header.csv, order_line.csv, ...
+```
+
+Then read them in Julia with CSV.jl. `CSV.read` returns a DataFrame and
+turns `2023-01-01` into a real `Date` without being asked.
+
+```julia
+using CSV, DataFrames, Dates, Statistics
+using PinecrestO2C: fmt
+
+folder = "pinecrest_csv"
+oh = CSV.read(joinpath(folder, "order_header.csv"), DataFrame)
+println(nrow(oh), " orders, ", minimum(oh.order_date), " to ", maximum(oh.order_date))
+
+sold = filter(:status => !=("cancelled"), oh)
+sold.year = year.(sold.order_date)
+yearly = sort(combine(groupby(sold, :year), :merchandise => sum => :revenue,
+                      nrow => :orders), :year)
+for r in eachrow(yearly)
+    println(r.year, lpad(r.orders, 8), lpad(fmt(round(Int64, 100 * r.revenue)), 16))
+end
+```
+
+What you should see:
+
+```text
+113757 orders, 2023-01-01 to 2025-12-31
+2023   32165    5,762,041.96
+2024   37338    6,626,408.35
+2025   42664    7,355,998.92
+```
+
+`using PinecrestO2C: fmt` brings in only the `fmt` helper. `!=("cancelled")`
+is a function that asks "is this not cancelled?". `groupby` then
+`combine` is pandas' `groupby().agg()`. The pair
+`:merchandise => sum => :revenue` reads "take column merchandise, apply
+sum, call the result revenue". `nrow => :orders` counts the rows. The
+dot in `year.(...)` is **broadcasting**: apply `year` to every date in
+the column.
+
+These are merchandise totals by order date for orders that were not
+cancelled, both channels together. They are the numbers of Question 1
+in @sec-ch19, added up by year. Revenue grew by about 15% in 2024 and
+11% in 2025. Now the same by month, with the five largest months:
+
+```julia
+sold.month = firstdayofmonth.(sold.order_date)
+monthly = sort(combine(groupby(sold, :month), :merchandise => sum => :revenue), :month)
+for r in eachrow(first(sort(monthly, :revenue; rev = true), 5))
+    println(Dates.format(r.month, "yyyy-mm"), lpad(fmt(round(Int64, 100 * r.revenue)), 14))
+end
+```
+
+What you should see:
+
+```text
+2025-12    856,230.46
+2024-12    849,677.87
+2025-07    752,185.69
+2025-11    740,957.38
+2024-07    727,391.97
+```
+
+December is the biggest month every year, and July comes next, when
+tents and camp kitchens sell. `firstdayofmonth` turns every date into
+the first day of its month, so all the days of a month land in one
+group. `Dates.yearmonth` would also work: it returns a tuple like
+`(2025, 12)`. Plots.jl draws the whole series:
+
+```julia
+using Plots
+p = plot(monthly.month, monthly.revenue ./ 1000; marker = :circle, legend = false,
+         title = "Pinecrest Outfitters revenue by month (sample data)",
+         xlabel = "Month", ylabel = "Revenue (thousand USD)", size = (800, 400))
+savefig(p, "revenue_by_month.png")
+```
+
+Expect three yearly waves, each a little higher than the one before: a quiet February, a
+summer peak in July, a dip in September, and the highest point in
+December. It is the same shape as the web line in @sec-ch19.
+
+### From the database
+
+@sec-ch19 loads the same tables into SQLite or Postgres. Julia reads
+both. The SQL is Question 1 of @sec-ch19, without the split by channel.
+It uses the portable kind of SQL from that chapter: `substr` and `CAST`
+work on both databases.
+
+```julia
+using SQLite, DBInterface, DataFrames
+
+sql = """
+    SELECT substr(CAST(order_date AS TEXT), 1, 7) AS month,
+           COUNT(*) AS orders, SUM(merchandise) AS revenue
+    FROM order_header
+    WHERE status <> 'cancelled'
+    GROUP BY substr(CAST(order_date AS TEXT), 1, 7)
+    ORDER BY month"""
+
+db = SQLite.DB("pinecrest.db")             # the file from chapter 19
+monthly_sqlite = DataFrame(DBInterface.execute(db, sql))
+```
+
+For Postgres, LibPQ.jl does the same job. The connection string uses
+the local test server from @sec-ch19. Use your own user and password.
+
+```julia
+using LibPQ, DataFrames
+
+conn = LibPQ.Connection("host=localhost port=5432 dbname=pinecrest user=o2c password=o2c")
+monthly_pg = DataFrame(LibPQ.execute(conn, sql))
+close(conn)
+```
+
+Both queries return 36 rows, one per month from 2023-01 to 2025-12.
+The row for 2024-11 has 3,971 orders and revenue of 662,982.16, the
+same as the CSV route. Both results are DataFrames, so every
+DataFrames.jl function works on them. In Postgres, `order_date` is a
+timestamp, so `CAST(order_date AS TEXT)` gives `2024-11-29 00:00:00`.
+The first seven characters are still the month.
+
+## A simple forecast in Julia
+
+@sec-ch24 forecasts revenue with weather and events, and it measures
+every model against simple baselines. Here we build the simplest
+seasonal baseline in Julia: **the same weekday last year**. For each
+day of 2025, the forecast is the revenue of the day exactly 52 weeks
+(364 days) earlier. Using 364 days instead of 365 keeps the weekday:
+a Saturday is compared with a Saturday. Forecasters call this a
+**seasonal naive** forecast.
+
+We compare it with two other rules. Each one uses only days before the
+day it forecasts:
+
+| Forecast | Rule |
+|----------|------|
+| Last week | Today is the same as the same weekday last week (7 days back). |
+| Same weekday last year | Today is the same as the day 364 days back. |
+| Last year, grown | The day 364 days back, times the growth of the last 52 weeks over the 52 weeks before them. |
+
+We train nothing, so there is nothing to fit. But we still test only on
+the last year, 2025, as Part 5 does: a forecast is judged on days it has
+not seen. The metric is the **mean absolute error** (MAE), the average
+size of the miss in dollars:
+
+$$
+\text{MAE} = \frac{1}{n} \sum_{t=1}^{n} \left| y_t - \hat{y}_t \right|
+$$
+
+- $y_t$ is the real revenue on day $t$.
+- $\hat{y}_t$ is the forecast for day $t$.
+- $n$ is the number of test days, here the 365 days of 2025.
+
+```julia
+daily = sort(combine(groupby(sold, :order_date), :merchandise => sum => :revenue),
+             :order_date)
+@assert daily.order_date == collect(Date(2023, 1, 1):Day(1):Date(2025, 12, 31))
+y = daily.revenue
+n = length(y)
+last_week = [t > 7 ? y[t-7] : NaN for t in 1:n]
+last_year = [t > 364 ? y[t-364] : NaN for t in 1:n]
+grown = [t > 728 ? y[t-364] * sum(y[t-364:t-1]) / sum(y[t-728:t-365]) : NaN for t in 1:n]
+
+test = daily.order_date .>= Date(2025, 1, 1)
+mae(f) = mean(abs.(y[test] .- f[test]))
+println("test days: ", sum(test), ", average day ", fmt(round(Int64, 100 * mean(y[test]))))
+for (name, f) in ["last week" => last_week, "same weekday last year" => last_year,
+                  "last year, grown" => grown]
+    m = mae(f)
+    println(rpad(name, 24), lpad(fmt(round(Int64, 100 * m)), 10),
+            lpad(round(100 * m / mean(y[test]); digits = 1), 7), "%")
+end
+```
+
+What you should see:
+
+```text
+test days: 365, average day 20,153.42
+last week                 5,698.08   28.3%
+same weekday last year    4,926.48   24.4%
+last year, grown          4,868.15   24.2%
+```
+
+The `@assert` line checks that every day from 2023 to 2025 has orders.
+If a day were missing, `y[t-364]` would point to the wrong date. The
+comprehensions like `[t > 364 ? y[t-364] : NaN for t in 1:n]` read like
+the rules in the table. They are also fast: Julia compiles them to a
+plain loop. Julia counts from 1, so the first day is `y[1]`, and the
+first day with a value 364 days back is `y[365]`.
+
+Now look at Black Friday and at the whole year:
+
+```julia
+i = findfirst(==(Date(2025, 11, 28)), daily.order_date)
+println(daily.order_date[i], " ", fmt(round(Int64, 100 * y[i])), "  forecast from ",
+        daily.order_date[i-364], " ", fmt(round(Int64, 100 * y[i-364])),
+        ", last week ", fmt(round(Int64, 100 * last_week[i])))
+println("2025 actual ", fmt(round(Int64, 100 * sum(y[test]))),
+        ", same weekday last year ", fmt(round(Int64, 100 * sum(last_year[test]))),
+        ", grown ", fmt(round(Int64, 100 * sum(grown[test]))))
+```
+
+What you should see:
+
+```text
+2025-11-28 101,351.81  forecast from 2024-11-29 76,817.66, last week 29,595.01
+2025 actual 7,355,998.92, same weekday last year 6,602,460.45, grown 7,498,312.45
+```
+
+Three lessons hide in these numbers:
+
+1. **The season matters more than last week.** "Last week" misses by
+   28% of an average day. "Same weekday last year" misses by 24%. The
+   year has a strong shape, and last year's date knows it. Last week
+   does not. Black Friday 2025 shows it best: last week's forecast is
+   29,595.01, less than a third of the real day.
+2. **364 days keeps the holidays in line.** Thanksgiving is always a
+   Thursday, so Black Friday 2025 (28 November) is exactly 364 days
+   after Black Friday 2024 (29 November). The forecast lands on the
+   right day. Holidays on a fixed date, such as Christmas, move by one
+   weekday each year, so they do not line up this way.
+3. **Growth fools the plain baseline.** The store grew by about 11%, so
+   "same weekday last year" forecasts 2025 about 10% too low in total.
+   Adding growth fixes the yearly total (now about 2% too high), but it
+   barely helps the daily error. Most of the daily miss is random:
+   how many shoppers came that day, and what they put in their
+   baskets. @sec-ch24 tests how much of it weather and events explain.
+
+What the simulator put in (@sec-ch18): the number of web orders each
+day is a random draw around a base level that grows about 14% a year,
+times a weekday factor, a month factor and an event factor. The event
+factor is tied to Thanksgiving for Black Friday week, and to fixed dates
+for the summer and rain sales and for December. Weather, local events
+and each product's season change what shoppers buy, and so the size of
+each order. So a forecast that knows the calendar does well, and nothing
+can predict the random draw. Real store data has the
+same parts, and also surprises the simulator does not make, such as a
+site outage or a viral product. Expect larger errors on real data.
+
+For real models, StateSpaceModels.jl fits exponential smoothing and
+SARIMA, the model the first edition named for its revenue forecast, and
+MLJ.jl plays the role of scikit-learn, as the next section shows.
+
+## Python tools and their Julia twins
+
+The table maps the main Python tools in this book to Julia packages.
+All of them are registered Julia packages or part of Julia itself.
+
+| Python (this book) | Julia twin | Note |
+|--------------------|-----------|------|
+| `dataclass`, frozen `dataclass` | `mutable struct`, `struct` | `Base.@kwdef` adds default values |
+| `Decimal` | integer cents, FixedPointDecimals.jl | rationals like `25//100` for percentages |
+| methods on a class | functions with multiple dispatch | `to_journal(doc, rules)`, `add!(o2c, thing)` |
+| `dict` (keeps order) | `Dict` (no fixed order), `OrderedDict` from OrderedCollections.jl | use a vector of pairs for order lines |
+| numpy | built-in arrays, Statistics, LinearAlgebra | add a dot to broadcast: `x .* 2` |
+| pandas | DataFrames.jl | `groupby` then `combine`, `innerjoin` |
+| `pd.read_csv` | CSV.jl | `CSV.read(file, DataFrame)` |
+| matplotlib | Plots.jl, or Makie (CairoMakie) | the first edition used both |
+| SQLAlchemy and `sqlite3` | SQLite.jl with DBInterface.jl | plain SQL; Julia has no ORM as widely used as SQLAlchemy |
+| psycopg (Postgres) | LibPQ.jl | `LibPQ.execute(conn, sql)` |
+| live numbers (@sec-ch23) | OnlineStats.jl | running sums and means; the first edition's real-time notebook used it |
+| networkx | Graphs.jl | nodes are numbered 1 to n; keep a dict from SKUs to numbers |
+| scikit-learn (Part 5) | MLJ.jl | one interface over many model packages, like scikit-learn |
+| decision trees and random forests | DecisionTree.jl | also usable through MLJ.jl |
+| k-means clustering | Clustering.jl | |
+| statsmodels regression | GLM.jl | formulas like `@formula(revenue ~ temp_f + weekend)` |
+| statsmodels time series (@sec-ch24) | StateSpaceModels.jl | SARIMA and exponential smoothing |
+| scipy.stats | Distributions.jl, HypothesisTests.jl | |
+| FastAPI (@sec-ch30) | Oxygen.jl or Genie.jl | Oxygen.jl is small and close to FastAPI; Genie.jl is a full web framework |
+| pydantic | StructTypes.jl with JSON3.jl | turn structs into JSON and back |
+| httpx | HTTP.jl | client and server in one package |
+| pytest | Test (built in) | `@test`, `@testset`, `@test_throws` |
+| Jupyter | Pluto.jl, or Jupyter with IJulia | the first edition shipped both kinds of notebook |
+| venv and `pyproject.toml` | `Project.toml` and `Manifest.toml` | built into Julia's Pkg |
+
+A test file for the module follows book 1's pattern. These tests check
+the rules this appendix cares about most: the promo price, free
+shipping, sales tax and a balanced ledger.
+
+```julia
+# test/runtests.jl
+using Test, Dates, PinecrestO2C
+
+@testset "order to cash" begin
+    gl, o2c = new_pinecrest()
+    add!(o2c, Customer("CUS-100245", "Maya Chen", :web, "CA"; city = "Sacramento"))
+    o = new_order(o2c, "SO-T1", Date(2024, 11, 29), "CUS-100245", ["DJK-5001-M" => 1];
+                  promo_code = "BLACKFRIDAY25")
+    @test unit_price(o.lines[1]) == cents(141.75)     # 189.00 less 25%
+    place_order!(o2c, o, "RNO")
+    inv = fulfill!(o2c, "SO-T1", Date(2024, 11, 30), 1)
+    @test inv.shipping == 0                           # 141.75 is over the 99.00 line
+    @test tax_total(inv) == cents(10.28)              # 7.25% of 141.75 = 10.276875
+    @test balance(gl, "1050") == total(inv)           # captured, not yet paid out
+    tb = trial_balance(gl)
+    @test sum(r -> r.debit, tb) == sum(r -> r.credit, tb)
+    @test_throws ErrorException ship!(o2c, "SHP-T2", "SO-T1", Date(2024, 12, 1))
+end
+```
+
+```bash
+julia --project=. test/runtests.jl
+```
+
+The last test ships the same order again. Nothing is reserved any more,
+so `ship!` raises an error instead of posting an empty entry.
+
+::: {.callout-warning title="Common mistakes"}
+- **Counting from zero.** Julia counts from 1. Order line 1 is
+  `o.lines[1]`, and the day 364 days before `y[t]` is `y[t-364]`.
+- **Floats for money.** `0.029 * 105.28 + 0.30` in floats is close to
+  3.35312 but not exact. Convert to cents with `cents` once, at the
+  edge, use rationals for percentages, and round once with
+  `round_cents`.
+- **Rounding the total instead of each line.** Python rounds the tax of
+  each invoice line, and the fee of each card payment. Round the same
+  way in Julia, or a large payout drifts by a few cents.
+- **Forgetting the dot.** `year(sold.order_date)` fails on a column.
+  Write `year.(sold.order_date)`.
+- **Changing an immutable struct.** `p.unit_cost = 4500` fails on a
+  `struct`. Use `mutable struct` for documents that change, like orders
+  and invoices.
+- **Different random numbers.** Julia's random generator is not numpy's.
+  Do not simulate the data again in Julia and expect the same totals.
+  Read the CSV files or the database instead, as we did above.
+- **Dict order.** A Julia `Dict` has no fixed order. Sort before you
+  print a report, and use a vector of pairs where order matters.
+:::
+
+## Closing
+
+The first edition asked its questions in Julia: what do shoppers buy,
+where, and when, and how do weather and events change it? This edition
+asked them again in Python, with a full order to cash module and a
+general ledger under every sale. The answers do not depend on the
+language. They depend on the data model: products, customers, orders,
+shipments, invoices, payments and payouts, each one posting a balanced
+entry into one ledger.
+
+In Julia, that model fits in a few hundred lines. Structs hold the
+documents. Integer cents and rationals keep every amount exact.
+Multiple dispatch gives each document its own `to_journal` method, and
+adding a new document never touches the old ones. DataFrames.jl,
+CSV.jl, SQLite.jl and LibPQ.jl read the same data as pandas and
+SQLAlchemy. So you can choose the language that suits your team, and
+keep the same accounts, the same prices and the same numbers.
+
+## Summary
+
+- The first edition, eCommerce.ai, was written in Julia in 2022 for a
+  Retail 4.0 hackathon. This appendix rebuilds the heart of `erp_o2c`
+  in Julia with the same account numbers.
+- juliaup installs Julia. `Project.toml` and `Manifest.toml` describe
+  the project, like a virtual environment and `pyproject.toml`.
+- Money is integer cents. The promo discount, the tax rate and the card
+  fee are exact rationals such as `25//100`, rounded once to cents.
+- `to_journal` has one method per document: the shipment posts Dr 5000,
+  Cr 1300; the invoice posts Dr 1100, Cr 4000, 4100 and 2200; the card
+  payment posts Dr 1050, Cr 1100; the payout posts Dr 1000 and 6510,
+  Cr 1050 with a fee of 2.9% plus 30 cents.
+- One Black Friday order of \$105.28 produced four entries that match
+  the Python package to the cent, and the trial balance balanced.
+- CSV.jl, SQLite.jl and LibPQ.jl read the book's data into DataFrames.
+  A few lines give revenue by month and a "same weekday last year"
+  forecast that beats "last week" on 2025.
+
+## Try it yourself
+
+1. Place a wholesale order for Front Range Climbing Co. (`CUS-W003`):
+   20 Merino beanies from Denver. Ship and invoice it. Check that the
+   invoice credits 4010 instead of 4000, charges no shipping and no
+   sales tax, and that the unit price is 55% of \$24.00.
+2. Maya's down jacket order from @sec-ch01 has merchandise of
+   \$141.75. Run it through `fulfill!` and `payout!`. Which account
+   from the walk-through does not appear in the invoice entry, and why?
+3. Add a `cancel_order!` function that releases the reserved units of
+   an order that has not shipped, as in @sec-ch09. Test that
+   `available` goes back up.
+4. In the forecast section, add a fourth forecast: the average of the
+   same weekday over the last four weeks. Does it beat "last week"?
+   Does it beat "same weekday last year"? Explain why, using the shape
+   of the year.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Julia | A programming language made for fast numerical work; the language of the first edition |
+| juliaup | The official tool to install, update and switch Julia versions |
+| Environment | A folder with `Project.toml` and `Manifest.toml` that fixes package versions |
+| Multiple dispatch | Choosing which method of a function runs from the types of all its arguments |
+| Method | One version of a function for one set of argument types |
+| Inner constructor | A function inside a `struct` that checks data before `new` builds the object |
+| Rational number | An exact fraction such as `25//100`, built into Julia |
+| Symbol | A short fixed name such as `:clothing` or `:shipped`, used for codes and statuses |
+| Broadcasting | Applying a function to every element, written with a dot: `f.(v)` |
+| Named tuple | A small fixed record such as `(account = "1000", debit = 10193)` |
+| Seasonal naive forecast | A forecast that copies the value from the same point one season back, here 364 days |
+| Mean absolute error (MAE) | The average size of a forecast's miss, in the units of the data |

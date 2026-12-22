@@ -1,0 +1,162 @@
+/*-- scss:defaults --*/
+
+// Fonts: Lexend was designed to make reading easier, which suits
+// readers who use English as a second language.
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap');
+
+$font-family-sans-serif: "Source Sans 3", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+$headings-font-family: "Lexend", "Source Sans 3", sans-serif;
+$font-family-monospace: "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace;
+$font-size-root: 17px;
+$line-height-base: 1.65;
+
+// Clean white pages with coral and deep plum accents.
+// The same colours are used in the book's charts (erp_o2c.charts).
+$plum:       #5b2a6e;
+$coral:      #e8604c;
+$coral-dark: #c2452f;
+$rose-soft:  #fdf0ec;
+$plum-soft:  #f5eef7;
+$ink:        #2a2133;
+
+$primary:   $coral-dark;
+$secondary: #6b6072;
+$success:   #3f8f72;
+$info:      #4f86c6;
+$warning:   #d39b1c;
+$danger:    #c0392b;
+
+$body-bg:        #ffffff;
+$body-color:     $ink;
+$headings-color: $plum;
+$link-color:     $coral-dark;
+$link-hover-color: $plum;
+
+$code-color: #7a3b8f;
+$code-block-bg: #fbf8fc;
+$code-block-border-left-color: $coral;
+
+$table-border-color: #eadfee;
+$border-radius: 6px;
+
+$sidebar-bg: #fcf9fd;
+$sidebar-fg: #3b3042;
+
+// Diagrams (Mermaid): light plum boxes, dark readable text, coral arrows.
+// A system font keeps box sizes right even before web fonts load.
+$mermaid-font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+$mermaid-bg-color: $body-bg;
+$mermaid-node-bg-color: #f3e9f6;
+$mermaid-node-fg-color: $plum;
+$mermaid-fg-color: $body-color;
+$mermaid-fg-color--lighter: #c2452f;
+$mermaid-fg-color--lightest: #fcf8fd;
+$mermaid-label-bg-color: $body-bg;
+$mermaid-label-fg-color: $body-color;
+$mermaid-edge-color: $coral;
+
+/*-- scss:rules --*/
+
+h1, h2, h3, h4 {
+  letter-spacing: -0.01em;
+}
+
+h1.title, .quarto-title h1 {
+  font-weight: 700;
+  color: $plum;
+}
+
+// Chapter section numbers in coral
+.header-section-number {
+  color: $coral;
+}
+
+h2 {
+  border-bottom: 2px solid #efe4f2;
+  padding-bottom: 0.25rem;
+  margin-top: 2.2rem;
+}
+
+main p, main li {
+  max-width: 46rem;
+}
+
+// Tables: light plum header, soft rows
+table.table, .table {
+  font-size: 0.95rem;
+}
+.table > thead > tr > th, table thead th {
+  background: $plum-soft;
+  color: $plum;
+  border-bottom: 2px solid $coral;
+}
+.table-striped > tbody > tr:nth-of-type(odd) > * {
+  --bs-table-accent-bg: #fdfafd;
+}
+
+// Code: very light plum background, a coral bar on the left
+div.sourceCode, pre.sourceCode {
+  background-color: $code-block-bg;
+  border-left: 4px solid $coral;
+  border-radius: 6px;
+}
+.cell-output pre, .cell-output-stdout pre {
+  background: #fdfbfe;
+  border: 1px solid #efe4f2;
+  border-radius: 6px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.quarto-figure, .cell-output-display {
+  margin: 1.2rem 0 1.6rem 0;
+}
+figcaption, .figure-caption {
+  color: #5e5466;
+  font-size: 0.9rem;
+}
+
+// Diagrams: a light card so they stand out from the text
+.cell-output-display .mermaid,
+div.mermaid-js,
+pre.mermaid-js {
+  background: #fdfafd;
+  border: 1px solid #efe4f2;
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+// Quotes (used for the stories and quotes): coral bar, soft rose card
+blockquote, .blockquote {
+  border-left: 4px solid $coral;
+  background: $rose-soft;
+  color: $ink;
+  padding: 0.8rem 1.1rem;
+  border-radius: 0 8px 8px 0;
+}
+
+.callout {
+  border-radius: 8px;
+}
+.callout.callout-style-default .callout-header {
+  font-family: $headings-font-family;
+}
+
+// Sidebar: part titles stand out
+.sidebar-item-section > .sidebar-item-container .sidebar-item-text {
+  font-weight: 600;
+  color: $plum;
+}
+.sidebar-title a {
+  color: $plum;
+  font-family: $headings-font-family;
+}
+
+// Top bar: thin coral line under the title area
+#quarto-header, .navbar {
+  border-bottom: 3px solid $coral;
+}
+
+form.oi-3a86ea, .observablehq form {
+  font-family: $font-family-sans-serif;
+}

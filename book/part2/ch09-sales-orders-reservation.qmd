@@ -1,0 +1,703 @@
+# Sales orders and stock reservation {#sec-ch09}
+
+**In this chapter**
+
+- The four stock numbers that matter: on hand, reserved, available and backordered.
+- What **available to promise** means, and why the web shop must ask for it at every order.
+- How a sales order reserves stock in one fulfillment center, and how the center is chosen.
+- What happens when stock runs out: sold out, or a backorder with a date.
+- How new stock goes to waiting orders, how cancellations give stock back, and how to stop one
+  wholesale order from emptying the shelf.
+
+## Black Friday, second try
+
+In @sec-ch01 we watched Pinecrest Outfitters sell jackets it did not
+have. On Black Friday 2024 the web shop read a stock file once a night.
+It kept saying "In stock" long after the shelves were empty. The week
+after was full of cancelled orders, refunds and angry emails.
+
+This chapter replays the same morning with the fix in place. The web shop
+now asks the ERP one question before every order: "How many can I still
+promise?" The ERP answers from its sales orders. Every order that is
+placed sets units aside on the shelf, so the next shopper sees a smaller
+number.
+
+We use the Summit 650 down jacket in size M, SKU `DJK-5001-M`, the best
+seller of the doorbuster. We follow it from 6 a.m. on Black Friday,
+through the moment it runs out, to the day new stock arrives from the
+supplier. Along the way we meet backorders, cancellations and a wholesale
+order that almost empties the Denver shelf.
+
+## Four stock numbers
+
+A warehouse worker counts what is on the shelf. A shop needs more than
+that count. Some units on the shelf already belong to orders that have
+not shipped yet. Here are the four numbers, for one SKU in one
+fulfillment center.
+
+| Number | Meaning | Where it lives |
+|---|---|---|
+| **On hand** | Units physically on the shelf right now | `o2c.on_hand(sku, location)` |
+| **Reserved** | Units on the shelf that are set aside for open orders | `o2c.reserved[(sku, location)]` |
+| **Available** | Units on the shelf that no order has claimed yet | `o2c.available(sku, location)` |
+| **Backordered** | Units ordered by customers, with no stock set aside yet | `l.qty_backordered` on each order line |
+
+A **reservation** is a promise inside the ERP: "these units are for
+order SO-24300001, do not give them to anyone else." It moves no money,
+so it posts nothing to the general ledger. The units stay on the shelf
+until the order ships.
+
+The link between the first three numbers is one subtraction:
+
+$$
+A_{s,l} = H_{s,l} - R_{s,l}
+$$
+
+where:
+
+- $A_{s,l}$ is the available quantity of SKU $s$ in location $l$,
+- $H_{s,l}$ is the on hand quantity,
+- $R_{s,l}$ is the reserved quantity, the sum of `qty_reserved` over all
+  open order lines for $s$ at $l$.
+
+In Python this is exactly what `o2c.available()` does:
+
+```python
+o2c.on_hand(sku, loc) - o2c.reserved.get((sku, loc), 0)
+```
+
+Backordered units are not on the shelf at all. They live on order lines.
+In @sec-ch05 we saw that every unit on an order line sits in exactly one
+bucket:
+
+$$
+q^{\text{ord}} = q^{\text{res}} + q^{\text{shp}} + q^{\text{can}} + q^{\text{bo}}
+$$
+
+where:
+
+- $q^{\text{ord}}$ is the quantity ordered (`qty`),
+- $q^{\text{res}}$ is reserved and not yet shipped (`qty_reserved`),
+- $q^{\text{shp}}$ is shipped (`qty_shipped`),
+- $q^{\text{can}}$ is cancelled (`qty_cancelled`),
+- $q^{\text{bo}}$ is backordered (`qty_backordered`), what is left.
+
+The module never stores the backordered quantity. It works it out from
+the other three, so the four buckets always add up:
+
+```python
+l.qty_backordered == l.qty - l.qty_shipped - l.qty_cancelled - l.qty_reserved
+```
+
+## Available to promise
+
+**Available to promise** (ATP) is the number of units we can still
+promise to a new customer. In its simplest form it is the available
+quantity above. Large ERPs go one step further. They also count stock
+that is on its way, such as a purchase order due next week, and they
+know the date of each delivery. Then ATP can answer two questions:
+"Can I ship it now?" and "If not, by which date?"
+
+The web shop must ask for *available*, not *on hand*. Think of a shelf
+with 98 jackets and two wholesale orders for 50 of them that ship on
+Monday. On hand says 98. Only 48 can be sold today. A shop that shows
+on hand promises the same jacket twice.
+
+The second rule is about time. The number must reach the product page
+fast. @sec-ch01 showed what a once-a-night file does on a busy day. There
+are two better ways:
+
+- **Events.** Each time available changes, the ERP sends a short message
+  ("DJK-5001-M at DEN is now 12") to the web shop. The page updates within
+  seconds.
+- **Frequent sync.** The web shop asks the ERP for all available numbers
+  every minute or two. It is simpler to build and good enough for most
+  small stores.
+
+Either way, checkout makes one more live call, because the page can be a
+minute old. The ERP reserves the units and tells the web shop what it got.
+
+```{mermaid}
+sequenceDiagram
+    participant S as Shopper
+    participant W as Web shop
+    participant E as ERP
+    E-->>W: event: DJK-5001-M available 12
+    S->>W: Pay for 1 jacket
+    W->>E: checkout (reserve 1)
+    E->>E: available 12 - 1 = 11
+    E-->>W: order SO-24300150, 1 reserved
+    W-->>S: Thank you, ships Monday
+    E-->>W: event: DJK-5001-M available 11
+```
+
+The checkout call is the one that matters. Two shoppers may both see
+"1 left" on the page. Only one of them gets the reservation. The other
+gets a backorder or a "Sold out" message at checkout, before the card is
+charged.
+
+## The morning before Black Friday
+
+We start with a fresh Pinecrest from `new_pinecrest()` and add 400 web
+shoppers from `web_customers()` (@sec-ch07).
+
+```{python}
+from datetime import date, datetime, timedelta
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+from erp_o2c import to_frames
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, GREY
+from erp_o2c.sample_data import new_pinecrest, web_customers, WEST, HOURS
+
+use_book_style()
+gl, o2c = new_pinecrest()
+shoppers = web_customers(400)
+for c in shoppers:
+    o2c.add_customer(c)
+
+SKU = "DJK-5001-M"
+o2c.inventory_frame().query("sku == @SKU")
+```
+
+Denver holds 147 jackets in size M and Reno holds 98. Nothing is
+reserved yet. But on Monday 25 November two wholesale shops in the
+Northwest ordered the jacket for their own holiday sales. Their orders
+ship from Reno on 2 December. Until then the jackets stay on the Reno
+shelf, reserved.
+
+```{python}
+for order_id, customer_id, qty in [("SO-W240901", "CUS-W005", 30),    # Puget Sound Trailhead
+                                   ("SO-W240902", "CUS-W004", 20)]:   # Hood River Paddle and Pack
+    order = o2c.new_order(order_id, date(2024, 11, 25), customer_id, {SKU: qty})
+    o2c.place_order(order, "RNO")
+
+o2c.inventory_frame().query("sku == @SKU")
+```
+
+Reno still has 98 jackets on hand, but only 48 are available. This is the
+gap a nightly on hand file cannot see.
+
+## Replaying Black Friday morning
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its customers are not real. We generate the
+Black Friday orders with Python so they look like a real doorbuster
+morning: orders arrive one by one at random moments (a Poisson process),
+slowly at 6 a.m. and faster each hour, following the same daily shape
+(`HOURS`) as the rest of the sample data. Most shoppers buy one jacket,
+about one in ten buys two, and each shopper ships to their own state.
+Real web shops send the ERP orders of exactly this shape, so everything
+you learn here works on real data too.
+:::
+
+```{python}
+rng = np.random.default_rng(29)                 # 29 November, a fixed seed
+rows = []
+for hour in range(6, 12):                        # 6 a.m. to noon
+    n = rng.poisson(22 * HOURS[hour])            # more orders each hour
+    for second in sorted(rng.integers(0, 3600, n)):
+        shopper = shoppers[rng.integers(len(shoppers))]
+        qty = 2 if rng.random() < 0.10 else 1
+        rows.append((datetime(2024, 11, 29, hour) + timedelta(seconds=int(second)),
+                     shopper.customer_id, shopper.state, qty))
+arrivals = pd.DataFrame(rows, columns=["order_ts", "customer_id", "ship_to_state", "qty"])
+print(f"{len(arrivals)} shoppers want {arrivals.qty.sum()} jackets, "
+      f"we have {o2c.available(SKU)} available")
+arrivals.head()
+```
+
+More than 400 shoppers want more than 400 jackets. We can sell 195 from
+the shelf. What should the shop do with the rest?
+
+### The shop's choice when available reaches zero
+
+There are two honest answers:
+
+1. **Stop selling.** The product page shows "Sold out". Nobody gets a
+   promise we cannot keep.
+2. **Take a backorder and tell the shopper a date.** Pinecrest has a
+   purchase order with its supplier for 200 more jackets in size M, due
+   on 10 December (book 2 follows a purchase order from start to end).
+   The page says "Backorder: ships by 12 December". A shopper who
+   accepts this knows what they are buying.
+
+Pinecrest does both, in that order. The planners do not want the web shop
+to promise the whole delivery, because the wholesale shops and the rest
+of December need jackets too. So they let the web shop promise 60 of the
+120 jackets due in Denver and 40 of the 80 due in Reno. When those are
+gone too, the page says "Sold out".
+
+```{python}
+PROMISE = {"DEN": 60, "RNO": 40}            # backorders the web shop may take, per center
+PROMISE_DATE = date(2024, 12, 12)
+
+def backordered(o2c, sku, location):
+    b = o2c.backorders()
+    return int(b[(b.sku == sku) & (b.location == location)].qty_backordered.sum())
+
+def stock_message(o2c, sku, ship_to_state, qty):
+    """What the product page and checkout tell the shopper."""
+    if o2c.available(sku) >= qty:                        # any center
+        return "in stock"
+    home = o2c.preferred_location(ship_to_state)
+    if backordered(o2c, sku, home) + qty <= PROMISE[home]:
+        return "backorder"                               # ships by PROMISE_DATE
+    return "sold out"
+```
+
+`stock_message()` is a small available to promise. The first test uses
+stock on the shelf. The second uses stock on its way, minus the
+backorders already promised against it. Backorders wait in the shopper's
+**home center**, the one that normally serves their state, because that
+is where the new stock will help them.
+
+Now we replay the morning. Every shopper who gets "in stock" or
+"backorder" goes through checkout (@sec-ch08), which picks the
+fulfillment center, places the order and authorizes the card. After each
+order we write down what is left.
+
+```{python}
+log = [{"order_ts": datetime(2024, 11, 29, 6), "message": "", "order_id": "",
+        "DEN": o2c.available(SKU, "DEN"), "RNO": o2c.available(SKU, "RNO"), "backordered": 0}]
+for n, a in enumerate(arrivals.itertuples(), start=1):
+    message, order_id = stock_message(o2c, SKU, a.ship_to_state, a.qty), ""
+    if message != "sold out":
+        cart = o2c.new_cart(f"CART-{n:05d}", a.order_ts, a.customer_id, a.ship_to_state)
+        cart.add(SKU, a.qty, at=a.order_ts)
+        cart.promo_code = "BLACKFRIDAY25"
+        order_id = f"SO-24{300000 + n}"
+        o2c.checkout(cart.cart_id, order_id, a.order_ts.date())
+    log.append({"order_ts": a.order_ts, "message": message, "order_id": order_id,
+                "DEN": o2c.available(SKU, "DEN"), "RNO": o2c.available(SKU, "RNO"),
+                "backordered": backordered(o2c, SKU, "DEN") + backordered(o2c, SKU, "RNO")})
+log = pd.DataFrame(log)
+log[log.message != ""].groupby("message").order_ts.agg(["count", "min", "max"])
+```
+
+Read the rows in time order: "in stock", "backorder", then "sold out". About 180 shoppers got a jacket from
+the shelf, until a little after 9:30. Then about 90 shoppers accepted a
+backorder. From about 10:30 the page said "Sold out", and well over 100
+shoppers left without an order. Not one of them was promised a jacket
+that does not exist.
+
+```{python}
+#| label: fig-available
+#| fig-cap: "Summit 650 down jacket, size M, on Black Friday morning: available units in each fulfillment center and units on backorder (sample data)."
+sold_out_at = log.loc[log.DEN + log.RNO == 0, "order_ts"].min()
+closed_at = log.loc[log.message == "sold out", "order_ts"].min()
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.step(log.order_ts, log.DEN, where="post", color=CORAL, lw=2, label="Available in Denver (DEN)")
+ax.step(log.order_ts, log.RNO, where="post", color=SKY, lw=2, label="Available in Reno (RNO)")
+ax.step(log.order_ts, log.backordered, where="post", color=PLUM, lw=2, ls="--",
+        label="Units on backorder")
+ax.axhline(sum(PROMISE.values()), color=GREY, lw=1, ls=":")
+for t, text, side in [(sold_out_at, "shelves empty", "right"), (closed_at, "first 'Sold out'", "left")]:
+    ax.axvline(t, color=GREY, lw=1)
+    ax.text(t, 195, f" {text} {t:%H:%M} ", color=GREY, fontsize=9, va="top", ha=side)
+ax.set_title("Available falls, then backorders fill the promise")
+ax.set_xlabel("Time on 29 November 2024")
+ax.set_ylabel("Jackets, size M")
+ax.xaxis.set_major_formatter(plt.matplotlib.dates.DateFormatter("%H:%M"))
+ax.set_ylim(-5, 200)
+ax.legend(loc="upper right", bbox_to_anchor=(1, 0.86))
+plt.show()
+```
+
+The two solid lines fall as orders come in. Reno, with only 48 to sell,
+hits zero first. Denver keeps selling for a while longer, and then it
+hits zero too. At that moment the dashed line starts to climb. It stops
+near 100, the dotted line, which is the number of backorders the
+planners allowed. Compare this with the coral line in @sec-ch01 that
+climbed all day.
+
+## Which center ships the order
+
+Reno hit zero before Denver. What happened to shoppers in California
+after that? `checkout()` calls `choose_location()`, which follows three
+rules:
+
+1. Ship from the **home center**: Reno for the western states (CA, OR,
+   WA, NV, AZ, ID, AK), Denver for all others, if it can fill every line.
+2. Otherwise ship from the other center, if it can fill every line.
+3. Otherwise place the order at the home center. The lines it cannot
+   fill there become backorders.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A["New order with ship-to state"] --> B{"Home center can fill every line?"}
+    B -- "yes" --> H["Reserve at home center"]
+    B -- "no" --> C{"Other center can fill every line?"}
+    C -- "yes" --> O["Reserve at other center"]
+    C -- "no" --> K["Place at home center, rest is backordered"]
+```
+
+Let us find the first western order that shipped from Denver.
+
+```{python}
+west_from_den = [o for o in o2c.orders.values()
+                 if o.ship_to_state in WEST and o.location == "DEN"]
+first = west_from_den[0]
+print(first.order_id, first.customer.name, "ships to", first.ship_to_state,
+      "| home:", o2c.preferred_location(first.ship_to_state), "| placed at:", first.location)
+log[log.order_id == first.order_id][["order_ts", "DEN", "RNO"]]
+```
+
+This shopper lives in California, so Reno is home. At that moment Reno
+had nothing left, while Denver still had jackets. Rule 2 sent the order
+to Denver. The box travels further and costs more to ship (we price
+carrier zones in @sec-ch10), but the shopper gets the jacket on time.
+That is almost always the better trade.
+
+::: {.callout-tip title="In the real world: split shipments"}
+Rule 2 asks for one center that can fill *every* line. Many large
+retailers also allow a **split shipment**: the boots ship from Denver
+and the jacket from Reno, in two boxes. The shopper gets everything
+sooner, but the store pays for two boxes. Order management systems
+decide this with a cost rule for each order. Our module does not split
+orders. One order has one location.
+:::
+
+## Backorders
+
+Now look at the orders that are waiting. `o2c.backorders()` lists every
+open line with backordered units.
+
+```{python}
+waiting = o2c.backorders()
+print(len(waiting), "lines waiting,", waiting.qty_backordered.sum(), "jackets")
+print(waiting.groupby("location").qty_backordered.sum().to_string())
+waiting.head()
+```
+
+Each row is a promise with a date: "ships by 12 December". When stock
+comes back, who gets it first? This is a **business rule**, a decision
+the company makes, not something the software can know. Common rules:
+
+| Rule | Who gets stock first | Good for |
+|---|---|---|
+| First come, first served | The oldest order | Fairness; easy to explain to shoppers |
+| Channel priority | Web first, or wholesale first | Protecting the channel with the best margin or the biggest contracts |
+| Promise date | The order with the earliest promised date | Keeping every promise you made |
+| Customer priority | Loyalty members or big accounts first | Rewarding your best customers |
+
+Pinecrest uses first come, first served. Our order numbers grow with
+time, so sorting by order date and then order id puts the oldest order
+first. A small helper walks down the list and calls `reserve()` for each
+order. `reserve()` tries again to reserve stock for the backordered part
+of an order and returns how many units it got.
+
+```{python}
+def fill_backorders(o2c, sku, on):
+    """Reserve stock for waiting orders, oldest first (first come, first served)."""
+    queue = o2c.backorders().query("sku == @sku").sort_values(["order_date", "order_id"])
+    filled = []
+    for order_id in queue.order_id.unique():
+        if o2c.reserve(order_id, on) > 0:
+            filled.append(order_id)
+    return filled
+```
+
+We need it sooner than you might think.
+
+## Cancellations
+
+At 2 p.m. on Black Friday, the very first shopper of the morning changes
+their mind. Their jacket is still on the Denver shelf, reserved. We cancel
+the whole order with `cancel_order()`.
+
+```{python}
+early = o2c.orders["SO-24300001"]
+print("Denver available before:", o2c.available(SKU, "DEN"))
+o2c.cancel_order(early.order_id, date(2024, 11, 29), reason="changed mind", by="customer")
+print(early.order_id, early.status, "| authorization", o2c.authorizations[early.order_id].status)
+print("Denver available after: ", o2c.available(SKU, "DEN"))
+```
+
+Three things happened. The line's quantity moved to `qty_cancelled`. The
+reserved unit went back to available. And because nothing is left to
+ship, the card **authorization** was voided. An authorization is the
+bank's hold on the shopper's money from checkout (@sec-ch08). Voiding it
+lets the hold drop, so the shopper is never charged.
+
+Now Denver has one jacket available, and 60 people are waiting for
+Denver stock. If we do nothing, the next shopper on the web page gets
+it. That would break first come, first served. So we give it to the
+oldest backorder right away.
+
+```{python}
+filled = fill_backorders(o2c, SKU, date(2024, 11, 29))
+print("Filled:", filled, "| Denver available:", o2c.available(SKU, "DEN"))
+```
+
+Many ERPs run a job like this every few minutes, or each time stock
+moves. It is often called backorder rescheduling or allocation.
+
+On 3 December a shopper at the end of the Denver queue writes in. "Ships
+by 12 December" is too late for their gift. Their line has nothing
+reserved, so the cancel only removes the backorder and voids the
+authorization.
+
+```{python}
+last_in_line = o2c.backorders().query("location == 'DEN'").iloc[-1].order_id
+o2c.cancel_order(last_in_line, date(2024, 12, 3), reason="cannot wait", by="customer")
+print(last_in_line, o2c.orders[last_in_line].status,
+      "| authorization", o2c.authorizations[last_in_line].status)
+print("Denver backordered:", backordered(o2c, SKU, "DEN"), "of", PROMISE["DEN"], "promised")
+```
+
+Two slots in the promise are free again, so `stock_message()` would let
+two more shoppers take a backorder.
+
+## New stock arrives
+
+On 10 December the supplier's truck arrives: 120 jackets in Denver and 80
+in Reno. `receive_stock()` adds them to on hand and posts the receipt:
+debit 1300 Inventory, credit 2010 GR/IR. **GR/IR** (goods received,
+invoice received) is a clearing account. It holds the value of goods we
+received but have not been billed for yet. When the supplier's invoice
+arrives, accounts payable clears it. Book 2 tells that side of the story.
+
+```{python}
+for location, qty, po in [("DEN", 120, "PO-104511"), ("RNO", 80, "PO-104512")]:
+    o2c.receive_stock(SKU, location, qty, on=date(2024, 12, 10), reference=po)
+
+gl.lines_frame().tail(4)[["date", "source", "reference", "account", "account_name",
+                          "location", "debit", "credit"]]
+```
+
+Now we fill the backorders, oldest first, in both centers.
+
+```{python}
+filled = fill_backorders(o2c, SKU, date(2024, 12, 10))
+print(len(filled), "orders filled,", len(o2c.backorders()), "lines still waiting")
+o2c.inventory_frame().query("sku == @SKU")
+```
+
+Every waiting order now has its jacket reserved. @sec-ch10 picks, packs
+and ships them in time for the 12 December promise. After the backorders,
+Denver has 62 jackets available and Reno has 40, for the rest of
+December.
+
+## Wholesale orders take big blocks
+
+On 11 December Wasatch Trail Supply in Salt Lake City calls. Its jackets
+sold out over the weekend, and it wants 120 more in size M. Utah is not a
+western state in our rule, so the order goes to Denver. Wholesale orders
+have the same reservation rules as web orders, so let us place it.
+
+```{python}
+big = o2c.new_order("SO-W241201", date(2024, 12, 11), "CUS-W002", {SKU: 120})
+o2c.place_order(big, "DEN")
+line = big.lines[0]
+print(f"{big.order_id}  reserved {line.qty_reserved}, backordered {line.qty_backordered}, "
+      f"value ${big.merchandise:,}")
+print("Denver available for the web:", o2c.available(SKU, "DEN"))
+```
+
+One phone call took every jacket in Denver. The next web shopper in
+Texas still gets a jacket, but from Reno.
+
+```{python}
+probe = o2c.new_order("PREVIEW", date(2024, 12, 11), shoppers[0].customer_id, {SKU: 1})
+print("A one-jacket web order to TX would ship from:", o2c.choose_location(probe.lines, "TX"))
+```
+
+Reno has 40. When those are gone, the web shop says "Sold out" in the
+middle of the gift season, while Denver's shelf is full of jackets
+waiting for one shop. Nothing in the code is wrong. The rules simply
+treat a 120-unit order and a one-unit order the same way.
+
+### Today's fix: cut the order
+
+Pinecrest's sales team calls Wasatch back. The shop agrees to take 50
+jackets now and order again in January. We cancel 70 units of the line.
+
+```{python}
+o2c.cancel_order(big.order_id, date(2024, 12, 11), reason="agreed cut to 50",
+                 line_no=1, qty=70, by="wholesale sales")
+print(f"ordered {line.qty}, reserved {line.qty_reserved}, backordered {line.qty_backordered}, "
+      f"cancelled {line.qty_cancelled}")
+print("Denver available for the web:", o2c.available(SKU, "DEN"))
+```
+
+Look at the order of the cancel. `cancel_order()` cancels the
+backordered part first: 58 units that were only a promise. Then it
+releases 12 reserved units back to available. This is the right order. A
+customer who cuts an order would rather lose the units that were not
+coming soon anyway.
+
+### Tomorrow's fix: a rule
+
+A phone call works once. A rule works every day. Two simple rules are
+common:
+
+- **A cap per order.** No single wholesale line takes more than a set
+  number of units from the shelf. The rest waits for the next delivery.
+- **Safety stock for the web.** A wholesale order may only take stock
+  above a floor that is kept for web shoppers. **Safety stock** is a
+  buffer you keep on purpose, so a surprise does not leave you empty.
+
+Here are both, in a few lines.
+
+```{python}
+WEB_SAFETY = 25            # units per center kept for web shoppers
+WHOLESALE_CAP = 48         # most units one wholesale line may take from the shelf
+
+def wholesale_qty(o2c, sku, location, qty, safety=WEB_SAFETY, cap=WHOLESALE_CAP):
+    """How many units a wholesale line may reserve now."""
+    above_floor = max(o2c.available(sku, location) - safety, 0)
+    return min(qty, cap, above_floor)
+
+print("With 62 available, a 120-unit request may take:", min(120, WHOLESALE_CAP, 62 - WEB_SAFETY))
+print("Right now, after the cut, a new 120-unit request may take:",
+      wholesale_qty(o2c, SKU, "DEN", 120))
+```
+
+With the rule in place on 11 December, Wasatch would have been offered
+37 jackets now, and Denver would have kept 25 for the web. The sales team
+can still override it, but now it is a decision a person makes, not an
+accident.
+
+```{python}
+#| label: fig-wholesale
+#| fig-cap: "Jackets left for web shoppers in Denver after the Wasatch order, under three ways of handling it (sample data)."
+cases = pd.Series({"Full order\n(120 asked)": 0,
+                   "Order cut\nby phone (50)": o2c.available(SKU, "DEN"),
+                   "Cap and safety\nrule (37)": 62 - min(120, WHOLESALE_CAP, 62 - WEB_SAFETY)})
+fig, ax = plt.subplots(figsize=(7, 3.4))
+bars = ax.bar(cases.index, cases.values, color=[CORAL, GOLD, SAGE])
+ax.bar_label(bars, padding=3)
+ax.set_title("What is left for the web in Denver")
+ax.set_ylabel("Jackets available, size M")
+ax.set_ylim(0, 35)
+plt.show()
+```
+
+In a real store you would also look at the other side. Wholesale shops
+buy many units at once and pay on terms. Some months they matter more
+than the web. The rule should come from a conversation between sales,
+the web team and finance, and its numbers should be reviewed each season.
+
+## The order log and the life of an order
+
+Every placement, reservation and cancellation writes a row to
+`o2c.order_log`: the order, the date, the event, a detail and who did
+it. This is the **audit trail**: the record that lets anyone see later
+what happened to an order, when, and on whose request.
+
+```{python}
+order_log = to_frames(o2c)["order_log"]
+order_log[order_log.order_id.isin([early.order_id, last_in_line, filled[0], big.order_id])]
+```
+
+When a shopper asks "where is my jacket?", customer service reads these
+rows. When an auditor asks why 70 units disappeared from a wholesale
+order, the log answers: the sales team cut it on 11 December.
+
+Here are the statuses a sales order can have. Notice that "backordered"
+is not one of them. A backorder is a quantity on a line, not the state of
+the whole order. An open order can be fully reserved, fully backordered,
+or a mix.
+
+```{mermaid}
+stateDiagram-v2
+  [*] --> open : placed, stock reserved or backordered
+  [*] --> credit_hold : over the credit limit
+  credit_hold --> open : hold released
+  open --> partially_shipped : some units shipped
+  open --> shipped : everything shipped
+  partially_shipped --> shipped : last units shipped or rest cancelled
+  open --> cancelled : every open unit cancelled
+  credit_hold --> cancelled : order cancelled
+  shipped --> [*]
+  cancelled --> [*]
+```
+
+The `credit_hold` status is for customers who buy on terms. If an order
+would take a wholesale shop over its credit limit, `place_order()`
+reserves nothing and holds the order until someone in finance releases
+it. @sec-ch14 covers credit limits.
+
+Last, a check. The four buckets must add up on every line we created
+today.
+
+```{python}
+lines = to_frames(o2c)["order_line"]
+check = lines.qty == lines.qty_reserved + lines.qty_shipped + lines.qty_cancelled + lines.qty_backordered
+print(f"{len(lines)} order lines, all buckets add up: {check.all()}")
+lines[["qty", "qty_reserved", "qty_shipped", "qty_cancelled", "qty_backordered"]].sum()
+```
+
+::: {.callout-warning title="Common mistakes"}
+- **Showing on hand on the web page.** On hand includes units that are
+  already sold. Always show available.
+- **Reserving at "add to cart".** A cart is not an order (@sec-ch08). If
+  carts reserve stock, abandoned carts hide stock from real buyers. Some
+  shops hold stock for a few minutes during payment, then let it go.
+- **Silent backorders.** A backorder without a date shown to the shopper
+  is just a delayed apology.
+- **Releasing stock without checking the queue.** When a cancellation
+  frees a unit, waiting orders should get it before new shoppers do.
+:::
+
+## Summary
+
+- **On hand** is on the shelf. **Reserved** is set aside for open orders.
+  **Available** = on hand − reserved. **Backordered** units are ordered
+  but have no stock set aside.
+- On every order line, ordered = reserved + shipped + cancelled +
+  backordered.
+- **Available to promise** is what we can still promise a new customer,
+  from the shelf and, with a date, from stock on its way. The web shop
+  must ask for it, by events or frequent sync, and once more at checkout.
+- `place_order()` reserves what it can and backorders the rest. A sales
+  order posts nothing to the ledger.
+- `choose_location()` ships from the home center, then the other center,
+  else backorders at home. Our module does not split shipments.
+- When available reaches zero, the shop either says "Sold out" or takes
+  a backorder with a clear date, up to what is on its way.
+- New stock (Dr 1300, Cr 2010 GR/IR) goes to waiting orders by a business
+  rule. Pinecrest uses first come, first served with `reserve()`.
+- `cancel_order()` cancels the backordered part first, returns reserved
+  units to available and voids the card authorization when nothing is
+  left. `order_log` is the audit trail.
+- A cap per wholesale order and a safety stock for the web stop one big
+  order from emptying the shelf.
+
+## Try it yourself
+
+1. Set `PROMISE = {"DEN": 0, "RNO": 0}` and replay the morning on a fresh
+   `new_pinecrest()`. At what time does the first shopper see "Sold out"?
+   How many shoppers leave without an order?
+2. Change `fill_backorders()` to serve orders for two jackets before
+   orders for one. Who waits longer now? Would you explain this rule to a
+   shopper?
+3. Count the orders in the replay that shipped from a center other than
+   their home center. Use `carrier_rate()` from `erp_o2c.geo` with a
+   weight of 1.1 lb to estimate what those longer trips cost compared
+   with shipping from home.
+4. Change `wholesale_qty()` so that the web keeps 20% of available stock
+   instead of a fixed 25 units. What would Wasatch get on 11 December?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| On hand | Units physically on the shelf |
+| Reservation | Units on the shelf set aside for one open order |
+| Available | On hand minus reserved: units no order has claimed |
+| Backorder | Units ordered with no stock set aside yet, filled when new stock arrives |
+| Available to promise (ATP) | What we can still promise a new customer, now or by a date |
+| Home center | The fulfillment center that normally serves a state |
+| Split shipment | One order sent in boxes from more than one center |
+| First come, first served | A rule that gives new stock to the oldest waiting order |
+| Business rule | A decision the company makes and the system follows |
+| Authorization | The bank's hold on the shopper's money, voided if the order is cancelled |
+| GR/IR | A clearing account for goods received but not yet billed by the supplier |
+| Safety stock | A buffer of stock kept on purpose for surprises or for one channel |
+| Audit trail | The log that shows what happened to a document, when and by whom |

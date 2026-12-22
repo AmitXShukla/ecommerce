@@ -1,0 +1,799 @@
+# Inventory for online selling {#sec-ch17}
+
+**In this chapter**
+
+- Why Pinecrest keeps stock in two fulfillment centers, and what happens
+  when the home center runs out.
+- How to read three years of weekly stock: stock value, weeks of cover,
+  stockout weeks and lost sales.
+- How long suppliers really take, and how often they are late.
+- The reorder rule our simulator uses, next to the textbook reorder point
+  with safety stock and the economic order quantity.
+- Three inventory measures: turnover, days of inventory and fill rate.
+
+## Two kinds of trouble in 2024
+
+It is January 2025. Pinecrest Outfitters' inventory planner looks back at
+2024 and sees two problems that pull in opposite directions.
+
+The first problem is **stockouts**: times when a product has no units
+left to sell. The Summit 650 down jacket in size M sold out in Denver in
+the first week of December and stayed empty for three Sundays, in the
+middle of the holiday rush. Denver had ordered more on 18 November,
+25 November and 2 December. Down jackets take about five weeks to arrive.
+The first delivery came on 21 December and went straight to shoppers who
+were already waiting. The other two came after Christmas. In December
+alone, shoppers cancelled more than 1,700 units across the catalog
+because there was no stock.
+
+The second problem is too much stock. In January and again in October,
+Reno held about ten weeks of rain gear. In May and June it held more than
+half a year of insulation at the rate it was selling. Every jacket on a
+shelf is cash paid to a supplier that the company cannot use for anything
+else.
+
+The planner wants fewer stockouts *and* less cash on the shelves. More
+stock fixes the first problem and makes the second one worse. This
+chapter measures both, looks at the rule that placed the orders, and
+tests one change.
+
+## Stock in two places
+
+Pinecrest keeps its stock in two **fulfillment centers**, the warehouses
+that pick, pack and ship orders (@sec-ch10).
+
+| | Denver (DEN) | Reno (RNO) |
+|---|---|---|
+| Where | Commerce City, Colorado | Sparks, Nevada |
+| Home center for | Every state except the western ones | CA, OR, WA, NV, AZ, ID, AK |
+| Share of opening stock | About 60% | About 40% |
+| Orders it can ship per day (2023) | 1,200 | 800 |
+
+Two centers put the stock close to the customers. A box from Reno to
+California crosses fewer carrier **zones** than a box from Denver, so it
+is cheaper and arrives sooner (@sec-ch10). The price is **split stock**:
+sixty jackets in Denver and forty in Reno can run out in one place while
+the other still has some. The rule from @sec-ch09 handles this. Ship from
+the **home center** if it can fill every line. Otherwise ship from the
+other center if it can. Otherwise place the order at home, and the missing
+units become a **backorder**, an order line that waits for new stock. In
+the simulator, half of the shoppers with a short line wait for the
+backorder. The other half cancel that line, and the sale is lost.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A[Web and wholesale orders] --> B{Home center has every line?}
+    B -- yes --> C[Reserve at home center]
+    B -- no --> D{Other center has every line?}
+    D -- yes --> E[Reserve at other center]
+    D -- no --> F[Reserve what is there at home]
+    F --> G{Shopper waits?}
+    G -- yes --> H[Backorder]
+    G -- no --> I[Line cancelled: lost sale]
+    C --> J[Stock goes down]
+    E --> J
+    J --> K{Monday review: position below reorder point?}
+    K -- yes --> L[Purchase order to supplier]
+    L --> M[Lead time]
+    M --> N[Receipt: Dr 1300, Cr 2010]
+    N --> H
+    N --> J
+```
+
+The bottom of the diagram is a loop. Orders take stock. Every Monday a
+rule looks at each SKU in each center, and if stock is low, a purchase
+order goes to the supplier. After the **lead time**, the time between the
+order and its arrival, the goods come in. They fill waiting backorders
+first, and the rest goes on the shelf.
+
+## The data
+
+We use the three simulated years from @sec-ch18. `cached_simulation()`
+loads them from a file next to this chapter, or simulates them once.
+
+```{python}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy.stats import norm
+
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, GREY, money_axis
+from erp_o2c.geo import WEST
+from erp_o2c.sample_data import season_factor
+from erp_o2c.simulate import cached_simulation, LEAD_DAYS
+
+use_book_style()
+sim = cached_simulation()            # loads pinecrest_sim.pkl, or simulates once
+products = sim["products"].set_index("sku")
+unit_cost, category = products.unit_cost, products.category
+
+stock = sim["stock_weekly"].copy()
+stock["category"] = stock.sku.map(category)
+stock["value"] = stock.on_hand * stock.sku.map(unit_cost)
+print(f"{len(stock):,} weekly stock rows, {stock.week.min().date()} to {stock.week.max().date()}")
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its suppliers and its customers are not real. We
+generate these numbers with Python so they behave like the stock data of a
+real online store. Demand follows the season and the weather, and it jumps
+on Black Friday. Each center reviews its stock every Monday with a simple
+rule, and suppliers take a few weeks to deliver. Their lead times vary, and
+about one order in sixteen arrives one to three weeks late. Real ERP data
+has the same tables and the same shape, so everything you learn here works
+on real data too.
+:::
+
+The `stock_weekly` table has one row per Sunday, SKU and center.
+`on_hand` is the stock not yet promised to an order. The simulator takes
+units off the shelf the moment an order is placed, so this is the
+**available** number from @sec-ch09. `on_order` counts units on purchase
+orders that have not arrived yet. We value stock at standard unit cost,
+and we label each order line with its week, ending on Sunday, so it lines
+up with the stock rows.
+
+```{python}
+oh = sim["order_header"]
+lines = sim["order_line"].merge(
+    oh[["order_id", "order_date", "ship_date", "ship_from", "channel"]], on="order_id")
+lines["week"] = lines.order_date.dt.to_period("W-SUN").dt.end_time.dt.normalize()
+
+JACKET = "DJK-5001-M"
+jk = stock[(stock.sku == JACKET) & (stock.location == "DEN")].set_index("week")
+jk.loc["2024-11-10":"2024-12-29", ["on_hand", "on_order"]]
+```
+
+On 17 November Denver had 231 jackets in size M. Black Friday and Cyber
+Monday took them all. From 8 to 22 December the shelf was empty, while up
+to 672 units were still on their way.
+
+## When the home center is out
+
+How often did an order ship from the other center? We compare each web
+order's home center with the center that took it.
+
+```{python}
+web24 = oh[(oh.channel == "web") & (oh.order_date.dt.year == 2024)].copy()
+web24["home"] = np.where(web24.ship_to_state.isin(WEST), "RNO", "DEN")
+web24["from_other"] = web24.ship_from != web24.home
+print(f"{web24.from_other.sum():,} of {len(web24):,} web orders shipped from the other center")
+pct = web24.groupby(web24.order_date.dt.month).from_other.mean().mul(100).round(1)
+pct.rename("% from other center").to_frame().T
+```
+
+In a normal month, a few percent of orders travel the long way. In
+November and December, when the home center runs out of popular items,
+it is 12% and 17%. These orders still ship at once, but they cost more.
+
+```{python}
+ships = sim["shipments"].merge(web24[["order_id", "from_other"]], on="order_id")
+ships.groupby("from_other")[["zone", "carrier_cost"]].mean().round(2)
+```
+
+An order from the other center travels about one and a half zones
+further and costs about \$2.70 more per box. When neither center has the
+item, the order waits or the line is cancelled.
+
+## Stock value over time
+
+How much cash sits on the shelves? @fig-ch17-stock-value adds up the
+stock value of every SKU for each week and center.
+
+```{python}
+#| label: fig-ch17-stock-value
+#| fig-cap: "Stock value at cost by fulfillment center, every Sunday from 2023 to 2025. Stock builds in autumn and winter, then falls fast in the holiday rush."
+value = stock.pivot_table(index="week", columns="location", values="value", aggfunc="sum")
+fig, ax = plt.subplots(figsize=(8, 3.8))
+ax.stackplot(value.index, value.DEN, value.RNO, colors=[PLUM, CORAL], alpha=0.85,
+             labels=["Denver (DEN)", "Reno (RNO)"])
+money_axis(ax)
+ax.set(title="Stock value at cost, both centers", xlabel="Week", ylabel="Stock value")
+ax.legend(loc="upper left", ncol=2)
+plt.show()
+total = value.sum(axis=1).loc["2024"]
+print(f"2024: high ${total.max():,.0f} on {total.idxmax().date()}, "
+      f"low ${total.min():,.0f} on {total.idxmin().date()}, average ${total.mean():,.0f}")
+```
+
+Stock is highest in late January, when the deliveries ordered during the
+rush arrive after it is over. It is lowest in mid-December, when demand is
+highest. In 2024 the total swung from about \$429,000 to \$87,000. Those
+are the two problems of the story: too much after the season, too little
+during it.
+
+## Weeks of cover
+
+\$20,000 of rain gear is a lot in July and very little in April.
+**Weeks of cover** turns stock into time: how many weeks it would last at
+the recent rate of sales.
+
+$$
+\text{WOC} = \frac{V}{\bar{u}}
+$$
+
+where:
+
+- $\text{WOC}$ is the weeks of cover,
+- $V$ is the stock value at cost at the end of the week,
+- $\bar{u}$ is the average weekly demand at cost over the last four weeks.
+
+```python
+weeks_of_cover = stock_value / avg_weekly_demand_value
+```
+
+We use values so we can add the SKUs of a category together. Demand
+means units ordered, including units later cancelled for lack of stock,
+because that is what shoppers wanted.
+
+```{python}
+demand = (lines.groupby(["week", "sku", "ship_from"]).qty.sum().rename("demand")
+          .reset_index().rename(columns={"ship_from": "location"}))
+sd = stock.merge(demand, on=["week", "sku", "location"], how="left").fillna({"demand": 0})
+sd["demand_value"] = sd.demand * sd.sku.map(unit_cost)
+
+cw = sd.groupby(["category", "location", "week"])[["value", "demand_value"]].sum()
+cw["avg_demand"] = (cw.groupby(level=[0, 1]).demand_value
+                    .transform(lambda s: s.rolling(4, min_periods=1).mean()))
+cw["woc"] = (cw.value / cw.avg_demand).replace(np.inf, np.nan)
+woc24 = cw.xs(slice("2024-01-01", "2024-12-31"), level="week", drop_level=False)
+woc24.groupby(level=["category", "location"]).woc.median().unstack().round(1)
+```
+
+The table shows the median weeks of cover in 2024. Most categories hold
+three to six weeks, which fits a rule that orders up to eight weeks.
+Reno runs higher than Denver in almost every category, and its insulation
+sits at about three times Denver's level. Reno is the smaller center, so
+the minimum order of twelve units and the round-up to full cases weigh
+more there. And insulation hardly sells in summer, so jackets left over
+after winter count as many weeks of cover. @fig-ch17-woc-rain follows rain
+gear through the year.
+
+```{python}
+#| label: fig-ch17-woc-rain
+#| fig-cap: "Weeks of cover for rain gear at each center in 2024. Reno builds a large stock in January and again in October."
+rain = woc24.loc["Rain Gear"].woc.unstack("location")
+fig, ax = plt.subplots(figsize=(8, 3.5))
+ax.plot(rain.index, rain.DEN, color=PLUM, label="Denver (DEN)")
+ax.plot(rain.index, rain.RNO, color=CORAL, label="Reno (RNO)")
+ax.axhline(8, color=GREY, ls="--", lw=1, label="8 weeks, the rule's target")
+ax.set(title="Rain gear: weeks of cover in 2024", xlabel="Week", ylabel="Weeks of cover")
+ax.legend(loc="upper right")
+plt.show()
+print(rain.resample("ME").mean().loc[["2024-01-31", "2024-10-31"]].round(1))
+```
+
+Rain gear sells in two seasons, spring and autumn. Before each season the
+rule raises its forecast, and in October it orders up to ten weeks instead
+of eight. Then the season ends and the stock stays. Reno held about eleven
+weeks of rain gear in January and ten in October, when Denver held less
+than half as much.
+
+## Stockout weeks
+
+A **stockout week** for a SKU at a center is a week whose Sunday
+`on_hand` is zero. It is a simple measure: a SKU that runs out on
+Wednesday and is refilled on Friday does not show. Real ERPs keep a daily
+or live record.
+
+```{python}
+s24 = stock[stock.week.dt.year == 2024]
+out24 = s24[s24.on_hand == 0]
+by_cat = out24.pivot_table(index="category", columns="location", values="sku",
+                           aggfunc="size", fill_value=0)
+by_cat["SKUs"] = s24.groupby("category").sku.nunique()
+by_cat["per SKU"] = (by_cat.DEN + by_cat.RNO).div(by_cat.SKUs).round(1)
+print(f"{len(out24)} stockout weeks out of {len(s24):,} SKU-center-weeks "
+      f"({len(out24) / len(s24):.1%})")
+by_cat.sort_values("per SKU", ascending=False)
+```
+
+About one SKU-week in thirteen was a stockout. Insulation has the most
+stockout weeks, partly because it has nine SKUs. Per SKU, snow gear runs
+out most often, then footwear, insulation and packs. Snow gear and
+insulation follow the weather (@sec-ch16): a cold snap or a snowfall moves
+demand faster than a 28-day average can follow. Which SKU ran out most
+often?
+
+```{python}
+top = out24.groupby(["sku", "location"]).size().rename("weeks").reset_index()
+top["name"] = top.sku.map(products.name)
+top.sort_values("weeks", ascending=False).head(5)
+```
+
+The winner is a cheap item: the merino hiking socks in Reno, empty on ten
+Sundays. Socks sell steadily and often two or three pairs at a time. A
+cheap item that runs out still loses sales, and sometimes a customer.
+
+## Lost sales
+
+A stockout week is a warning light. The lost sale is the damage.
+`qty_cancelled` on each order line holds the units a shopper cancelled
+because neither center had stock.
+
+```{python}
+l24 = lines[lines.order_date.dt.year == 2024]
+lost_units = l24.qty_cancelled.sum()
+lost_value = (l24.qty_cancelled * l24.unit_price).sum()
+print(f"2024: {lost_units:,} units cancelled for lack of stock, "
+      f"${lost_value:,.0f} of sales at the price shoppers would have paid")
+lost = l24.pivot_table(index=l24.order_date.dt.month, columns="category",
+                       values="qty_cancelled", aggfunc="sum", fill_value=0)
+lost.sum().sort_values(ascending=False).rename("units cancelled").to_frame().T
+```
+
+```{python}
+#| label: fig-ch17-lost-sales
+#| fig-cap: "Units cancelled for lack of stock in 2024, by order month. Almost all lost sales happen in the holiday weeks."
+main = ["Insulation", "Footwear", "Rain Gear"]
+plot = lost[main].assign(Other=lost.drop(columns=main).sum(axis=1))
+fig, ax = plt.subplots(figsize=(8, 3.5))
+bottom = np.zeros(len(plot))
+for col, colour in zip(plot.columns, [PLUM, CORAL, SKY, GREY]):
+    ax.bar(plot.index, plot[col], bottom=bottom, color=colour, label=col)
+    bottom += plot[col].values
+ax.set_xticks(range(1, 13), ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                             "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
+ax.set(title="Lost sales: units cancelled for lack of stock, 2024", ylabel="Units")
+ax.legend(loc="upper left")
+plt.show()
+```
+
+The chart is almost empty for eleven months, and then December towers
+over everything: about four of every five lost units in 2024. Insulation,
+footwear and rain gear lead. The stockouts that cost money are the ones in
+the busiest weeks.
+
+## How long suppliers really take
+
+The simulator plans with a fixed lead time per category, `LEAD_DAYS`.
+Real suppliers do not deliver on a fixed day. `purchase_receipts` has the
+order date, the expected date and the receipt date of every purchase
+order.
+
+```{python}
+po = sim["purchase_receipts"].copy()
+po["category"] = po.sku.map(category)
+po["lead_days"] = (po.receipt_date - po.order_date).dt.days
+po["days_late"] = (po.receipt_date - po.expected_date).dt.days
+po24 = po[po.order_date.dt.year == 2024]
+lt = po24.groupby("category").agg(orders=("po_id", "size"), mean_days=("lead_days", "mean"),
+                                  p90_days=("lead_days", lambda s: s.quantile(0.9)),
+                                  late_7=("days_late", lambda s: (s > 7).sum()))
+lt.insert(1, "planned", lt.index.map(LEAD_DAYS))
+print(f"{(po24.days_late > 7).sum()} of {len(po24)} orders arrived more than a week late")
+lt.round(1)
+```
+
+On average, suppliers deliver within a day or two of the plan. The
+**90th percentile** (`p90_days`, the lead time that nine orders in ten
+beat) tells a different story: about 42 days for insulation and snow gear
+instead of 35. About 8% of the 2024 orders arrived more than a week late.
+In the simulator, these are the orders where the supplier added one to
+three weeks of delay. A late delivery hurts most when stock is already
+low, which is why the textbook reorder point below has a term for
+variation.
+
+## The rule that placed the orders
+
+Here is the reorder rule in our simulator. It runs every Monday for every
+SKU at each center.
+
+1. **Forecast.** Take the average daily units ordered at this center over
+   the last 28 days. Multiply it by a **season ratio**: next month's
+   season factor divided by this month's (@sec-ch06). The ratio is kept
+   between 0.6 and 1.8.
+2. **Reorder point.** The reorder point is the forecast times the lead
+   time plus ten days. The ten extra days are a simple cushion.
+3. **Position.** The **inventory position** is stock on hand plus stock on
+   order, minus units already owed to backorders.
+4. **Order.** If the position is below the reorder point, order enough to
+   reach eight weeks of forecast demand. In September and October, order
+   up to ten weeks, to build stock for winter. Round up to full cases of
+   six, and never order fewer than twelve units.
+
+Each receipt posts Dr 1300 Inventory, Cr 2010 GR/IR (@sec-ch09). We
+replay the rule for the jacket on Cyber Monday, 2 December 2024. The
+position starts from Sunday's stock, minus the units Monday's orders took.
+
+```{python}
+def reorder_rule(sku, location, monday, position):
+    """The simulator's Monday rule for one SKU at one center."""
+    lead = LEAD_DAYS[category[sku]]
+    window = lines[(lines.sku == sku) & (lines.ship_from == location)
+                   & (lines.order_date > monday - pd.Timedelta(days=28))
+                   & (lines.order_date <= monday)]
+    recent = window.qty.sum() / 28                         # units per day
+    season, m = products.loc[sku, "season"], monday.month
+    ratio = float(season_factor(season, m % 12 + 1)) / max(float(season_factor(season, m)), 0.2)
+    forecast = recent * min(max(ratio, 0.6), 1.8)
+    rop = forecast * (lead + 10)
+    weeks = 10 if m in (9, 10) else 8
+    qty = int(np.ceil(max(forecast * 7 * weeks - position, 12) / 6) * 6) if position < rop else 0
+    return {"forecast_per_day": round(forecast, 2), "reorder_point": round(rop, 1),
+            "position": position, "order_qty": qty}
+
+monday = pd.Timestamp("2024-12-02")
+sunday = jk.loc[monday - pd.Timedelta(days=1)]
+taken = lines[(lines.sku == JACKET) & (lines.ship_from == "DEN") & (lines.order_date == monday)]
+position = int(sunday.on_hand + sunday.on_order - (taken.qty - taken.qty_cancelled).sum())
+reorder_rule(JACKET, "DEN", monday, position)
+```
+
+The rule orders 276 jackets, and the simulator's purchase order from that
+Monday is for exactly 276 units.
+
+```{python}
+po[(po.sku == JACKET) & (po.location == "DEN") & (po.order_date == monday)][
+    ["po_id", "order_date", "expected_date", "receipt_date", "qty"]]
+```
+
+The rule did its job by its own logic. Its problem is timing. On Cyber
+Monday the 28-day average finally saw the holiday demand, and the forecast
+jumped to almost nine jackets a day. The jackets arrived on 27 December.
+A forecast built from the last four weeks looks backwards. It cannot see
+Black Friday five weeks ahead, which is when an insulation order has to
+go out.
+
+## The textbook formulas
+
+Most ERPs offer two classic formulas: one for *when* to order, one for
+*how much*.
+
+### Reorder point with safety stock
+
+$$
+ROP = d \, L + z \, \sigma \sqrt{L}
+$$
+
+where:
+
+- $ROP$ is the reorder point: order when the inventory position falls to
+  this level (units),
+- $d$ is the average demand per period (units per week),
+- $L$ is the lead time, in the same periods (weeks),
+- $\sigma$ is the standard deviation of demand per period, a measure of
+  how much demand moves from week to week,
+- $z$ is the **safety factor**. It comes from the **service level**, the
+  chance of not running out during one lead time. For 95%, $z \approx 1.65$.
+
+The first term, $d \, L$, is the demand we expect during the lead time.
+The second, $z \, \sigma \sqrt{L}$, is the **safety stock**, a cushion for
+busier weeks. Uncertainty over $L$ weeks grows with $\sqrt{L}$ if the weeks
+are independent.
+
+```python
+z = norm.ppf(0.95)
+rop = d * L + z * sigma * np.sqrt(L)
+```
+
+Book 2 builds these formulas in detail. Here we use the eight weeks
+before the same Monday.
+
+```{python}
+weekly = (lines[(lines.sku == JACKET) & (lines.ship_from == "DEN")]
+          .groupby("week").qty.sum().reindex(stock.week.unique(), fill_value=0))
+last8 = weekly.loc[:monday - pd.Timedelta(days=1)].tail(8)
+d, sigma = last8.mean(), last8.std()
+L = LEAD_DAYS["Insulation"] / 7                 # 35 days = 5 weeks
+z = norm.ppf(0.95)
+safety = z * sigma * np.sqrt(L)
+print(f"d = {d:.1f} per week, sigma = {sigma:.1f}, L = {L:.0f} weeks, z = {z:.3f}")
+print(f"lead time demand {d * L:.0f}, safety stock {safety:.0f}, ROP {d * L + safety:.0f} units")
+```
+
+The last eight weeks include Black Friday week, so $\sigma$ is large and
+the safety stock is large too. The textbook ROP of 274 units is lower
+than the simulator's 403. The textbook uses the average of eight weeks,
+while the simulator's forecast uses only the last four, the busiest ones,
+and adds ten days of cover. Both rules agree on the main point: the
+position of 231 units was below the reorder point, so both would order
+on 2 December. Both are five weeks too late.
+
+### Economic order quantity
+
+The **economic order quantity** (EOQ) balances two costs. Each purchase
+order has a fixed cost: writing it, shipping it, receiving it. Each unit
+on the shelf has a **holding cost**: cash tied up, storage, insurance and
+the risk that it goes out of style.
+
+$$
+EOQ = \sqrt{\frac{2 D S}{H}}
+$$
+
+where:
+
+- $D$ is the demand per year (units),
+- $S$ is the cost of placing one order (dollars per order),
+- $H$ is the cost of holding one unit for one year (dollars per unit per year).
+
+We assume the costs: \$60 per purchase order, and a yearly holding cost
+of 25% of the unit cost. Both are common rough textbook values.
+
+```{python}
+D = int(weekly.loc["2024"].sum())                # units ordered at DEN in 2024
+S = 60.0                                         # assumed cost per purchase order
+H = 0.25 * unit_cost[JACKET]                     # assumed: 25% of $74 per year
+eoq = np.sqrt(2 * D * S / H)
+
+def yearly_cost(q):
+    return D / q * S + q / 2 * H                 # ordering cost + holding cost
+
+sim_qty = po24[(po24.sku == JACKET) & (po24.location == "DEN")].qty
+print(f"D = {D:,} units, EOQ = {eoq:.0f} units, cost ${yearly_cost(eoq):,.0f} a year")
+print(f"simulator: {len(sim_qty)} orders, average {sim_qty.mean():.0f} units, "
+      f"cost ${yearly_cost(sim_qty.mean()):,.0f} a year")
+```
+
+The EOQ is about 95 jackets. The simulator placed 13 orders of about 109
+units on average, and the yearly cost is almost the same, because the cost
+curve is flat near its lowest point. You do not need exact costs to use
+EOQ. But EOQ assumes steady demand, and a down jacket sells almost nothing
+in July. For seasonal items, EOQ is a check on order size. The timing
+comes from a seasonal forecast, which Chapter 24 builds with weather and
+events.
+
+## What if Denver and Reno had kept safety stock?
+
+Can safety stock fix the jacket? We replay 2024 for `DJK-5001-M` at each
+center, week by week, with simple assumptions:
+
+- Weekly demand is the units ordered at that center in 2024, as in the data.
+- We start from the real stock on 31 December 2023 and the real purchase
+  orders that were still on their way.
+- Every Monday we apply the simulator's rule, with a weekly forecast from
+  the last four weeks and the same season ratio.
+- The new policy adds safety stock $z \sigma \sqrt{L}$ to the reorder
+  point and to the order-up-to level. $\sigma$ is the standard deviation
+  of the last eight weeks, $z = 1.65$, and $L$ is five weeks.
+- New orders arrive exactly five weeks later. Demand we cannot fill is
+  lost. There are no backorders in this replay.
+
+```{python}
+po_all = sim["purchase_receipts"]
+
+def replay(sku, loc, z, lead_days=35):
+    dem = (lines[(lines.sku == sku) & (lines.ship_from == loc)]
+           .groupby("week").qty.sum().reindex(stock.week.unique(), fill_value=0))
+    start = pd.Timestamp("2023-12-31")
+    on_hand = int(stock[(stock.sku == sku) & (stock.location == loc) & (stock.week == start)].on_hand.iloc[0])
+    open_po = po_all[(po_all.sku == sku) & (po_all.location == loc)
+                     & (po_all.order_date <= start) & (po_all.receipt_date > start)]
+    arrive = {}
+    for r in open_po.itertuples():
+        w = r.receipt_date.to_period("W-SUN").end_time.normalize()
+        arrive[w] = arrive.get(w, 0) + r.qty
+    season, rows = products.loc[sku, "season"], []
+    for week in dem.loc["2024"].index:
+        on_hand += arrive.pop(week, 0)
+        monday, m = week - pd.Timedelta(days=6), (week - pd.Timedelta(days=6)).month
+        past = dem.loc[:week - pd.Timedelta(days=7)]
+        ratio = float(season_factor(season, m % 12 + 1)) / max(float(season_factor(season, m)), 0.2)
+        fc = past.tail(4).mean() / 7 * min(max(ratio, 0.6), 1.8)
+        safety = z * past.tail(8).std() * np.sqrt(lead_days / 7)
+        position = on_hand + sum(arrive.values())
+        if position < fc * (lead_days + 10) + safety:
+            target = fc * 7 * (10 if m in (9, 10) else 8) + safety
+            qty = int(np.ceil(max(target - position, 12) / 6) * 6)
+            w = (monday + pd.Timedelta(days=lead_days)).to_period("W-SUN").end_time.normalize()
+            arrive[w] = arrive.get(w, 0) + qty
+        on_hand = max(on_hand - dem.loc[week], 0)
+        rows.append({"week": week, "on_hand": on_hand})
+    return pd.DataFrame(rows)
+```
+
+Each part of the function follows one assumption. We run it without and
+with safety stock, next to the real 2024 stockout weeks.
+
+```{python}
+rows = []
+for loc in ["DEN", "RNO"]:
+    real = s24[(s24.sku == JACKET) & (s24.location == loc)]
+    base, safe = replay(JACKET, loc, z=0), replay(JACKET, loc, z=1.65)
+    rows.append({"location": loc, "real_stockout_weeks": int((real.on_hand == 0).sum()),
+                 "replay_rule": int((base.on_hand == 0).sum()),
+                 "replay_with_safety": int((safe.on_hand == 0).sum()),
+                 "avg_units_rule": round(base.on_hand.mean()),
+                 "avg_units_safety": round(safe.on_hand.mean())})
+whatif = pd.DataFrame(rows).set_index("location")
+whatif
+```
+
+The plain-rule replay is close to the real data but not equal, because
+the small model has no backorders. So we compare the two replays with
+each other. Safety stock removes one stockout week in Denver and two in
+Reno: three of nine. In Denver it costs about 53 more jackets on the shelf
+on average, around \$3,900 at cost, all year. The weeks it does not save
+are almost all in December. Safety stock is sized from how much demand
+moved in the past eight weeks. Black Friday is not random noise. It is a
+known event on the same weekend every year, and a cushion cannot replace a
+forecast that knows the calendar.
+
+## Inventory KPIs
+
+A **key performance indicator** (KPI) is a number a team watches over
+time. Three are common for inventory.
+
+### Turnover and days of inventory
+
+**Inventory turnover** counts how many times the stock is sold and
+replaced in a year.
+
+$$
+\text{turnover} = \frac{C}{\bar{I}}
+\qquad
+\text{days of inventory} = \frac{365}{\text{turnover}}
+$$
+
+where:
+
+- $C$ is the cost of goods sold for the year (COGS, account 5000, see
+  @sec-ch10),
+- $\bar{I}$ is the average stock value at cost over the year,
+- 365 is the number of days in a year.
+
+**Days of inventory** is how many days the average stock would last.
+Fast turnover means little cash on the shelf. Too fast, and stockouts
+follow.
+
+```python
+turnover = cogs / avg_inventory
+days_of_inventory = 365 / turnover
+```
+
+```{python}
+lines["shipped_cost"] = (lines.qty - lines.qty_cancelled) * lines.unit_cost
+kpi = pd.DataFrame({
+    "cogs": lines[lines.ship_date.dt.year == 2024].groupby("category").shipped_cost.sum(),
+    "avg_inventory": s24.groupby(["category", "week"]).value.sum().groupby("category").mean()})
+kpi.loc["All"] = [kpi.cogs.sum(), s24.groupby("week").value.sum().mean()]
+kpi["turnover"] = kpi.cogs / kpi.avg_inventory
+kpi["days_of_inventory"] = 365 / kpi.turnover
+kpi.round({"cogs": 0, "avg_inventory": 0, "turnover": 1, "days_of_inventory": 0})
+```
+
+Pinecrest turned its stock about 11 times in 2024, so the average unit
+sat on the shelf about a month. Camp kitchen, sleeping gear and packs turn
+fastest, about 13 times. Insulation turns slowest, about 9 times, because
+it waits on the shelf from spring to autumn.
+
+### Fill rate
+
+**Fill rate** looks at stockouts from the customer's side: of all units
+ordered, how many did we ship from stock right away?
+
+$$
+\text{fill rate} = \frac{U_s}{U_o}
+$$
+
+where:
+
+- $U_s$ is the units shipped from stock without waiting for new stock,
+- $U_o$ is the units ordered.
+
+Our tables do not flag backordered lines, so we use a close measure.
+An order with all its stock ships on the order day, or the next day after
+a 2 pm cutoff or a Sunday. We count the units of orders that shipped
+within two days, minus cancelled units. A waiting order counts as not
+filled even if some lines were in stock, so our fill rate is a little
+lower than the true one.
+
+```python
+fill_rate = units_shipped_from_stock / units_ordered
+```
+
+```{python}
+lag = (lines.ship_date - lines.order_date).dt.days
+lines["from_stock"] = np.where(lag <= 2, lines.qty - lines.qty_cancelled, 0)
+l24 = lines[lines.order_date.dt.year == 2024]
+fill_month = l24.groupby(l24.order_date.dt.month).from_stock.sum() / \
+             l24.groupby(l24.order_date.dt.month).qty.sum()
+print(f"2024 fill rate: {l24.from_stock.sum() / l24.qty.sum():.1%}")
+(l24.groupby("category").from_stock.sum() / l24.groupby("category").qty.sum()).round(3).sort_values()
+```
+
+```{python}
+#| label: fig-ch17-fill-rate
+#| fig-cap: "Fill rate by order month in 2024: units shipped from stock within two days, divided by units ordered."
+fig, ax = plt.subplots(figsize=(8, 3.3))
+ax.bar(fill_month.index, fill_month * 100, color=SAGE)
+ax.axhline(95, color=GOLD, ls="--", lw=1.2, label="95% target")
+ax.set_xticks(range(1, 13), ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                             "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
+ax.set(title="Fill rate by month, 2024", ylabel="Fill rate (%)", ylim=(0, 105))
+ax.legend(loc="lower left")
+plt.show()
+```
+
+About 85% of the units ordered in 2024 shipped from stock right away.
+January to March and September reach a 95% target, the summer sits near
+90%, and December falls to about 55%. The three KPIs side by side show the
+planner's dilemma: Pinecrest turns its stock fast, and pays with a poor
+fill rate in the weeks that matter most.
+
+## Where the stock comes from: procure to pay
+
+Every number in this chapter starts with a purchase order. The Monday
+rule creates it, the supplier ships, and the warehouse posts a **goods
+receipt**: Dr 1300 Inventory, Cr 2010 GR/IR. GR/IR (goods received,
+invoice received) holds the value of goods we received but have not been
+billed for yet. When the supplier's invoice arrives, accounts payable
+clears it and later pays the supplier. That chain, from requisition to
+payment, is **procure to pay**, the buying side and the subject of book 2.
+The two sides meet on account 1300: procure to pay puts stock in, and
+order to cash takes it out at cost when we ship (@sec-ch10).
+
+::: {.callout-warning title="Common mistakes"}
+**Comparing on hand with the reorder point.** Use the inventory position
+(on hand plus on order minus backorders). With on hand only, the rule
+orders again every week while the first order is still on the truck.
+
+**Forecasting from shipped units.** Cancelled units are demand we failed
+to meet. A forecast from shipments learns that nobody wants the jacket in
+December, because there was none to ship.
+
+**Planning with the average lead time.** About one order in twelve here
+came more than a week late. Plan with a lead time that most orders beat.
+:::
+
+## Summary
+
+- Two centers ship closer and cheaper. When the home center is out, the
+  order ships from the other center (7.5% of 2024 web orders, 17% in
+  December), waits on a backorder, or loses the line.
+- **Stock value** is high after the holiday deliveries arrive and low in
+  the middle of the rush. **Weeks of cover**, $V / \bar{u}$, shows where
+  stock piles up, such as insulation and rain gear in Reno.
+- About one SKU-week in thirteen was a **stockout week**. Lost sales were
+  2,272 units in 2024, mostly in December.
+- Suppliers deliver close to plan on average, but about 8% of orders come
+  more than a week late.
+- The simulator's rule: a 28-day forecast times a season ratio, a reorder
+  point of forecast times (lead time + 10 days), and an order up to eight
+  weeks of cover (ten in September and October).
+- The textbook **reorder point** is $d L + z \sigma \sqrt{L}$, and the
+  **EOQ** is $\sqrt{2DS/H}$. Safety stock helps with noise, not with a
+  known peak.
+- **Turnover** $= C / \bar{I}$ (about 11), **days of inventory**
+  $= 365 /$ turnover, **fill rate** $= U_s / U_o$ (about 85%).
+- Receipts (Dr 1300, Cr 2010) belong to procure to pay, the subject of
+  book 2.
+
+## Try it yourself
+
+1. Change the definition of a stockout week to "on hand below 5 units".
+   How many stockout weeks does each category have in 2024? Which SKU
+   leads now?
+2. Run `replay` for the Cascade rain jacket in size M (`RJK-4001-M`) in
+   Reno with `z=0` and `z=1.65`, and `lead_days=21`. Does safety stock
+   help more or less than for the down jacket? Why?
+3. Compute the EOQ for the merino hiking socks (`SOK-6002`) in Reno, with
+   the same assumed \$60 per order and 25% holding cost. Compare it with
+   the simulator's average order size. What does the minimum of twelve
+   units do for a cheap item?
+4. Compute turnover and days of inventory for each center separately for
+   2023, 2024 and 2025. Is Reno leaner or heavier than Denver?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Stockout | A time when a product has no units left to sell |
+| Fulfillment center | A warehouse that picks, packs and ships customer orders |
+| Home center | The fulfillment center that normally serves a customer's state |
+| Split stock | Stock of one product kept in more than one place |
+| Backorder | An order line that waits for new stock |
+| Lost sale | Demand we could not fill, here a line cancelled for lack of stock |
+| Lead time | The time from placing a purchase order to receiving the goods |
+| Weeks of cover | Stock divided by recent weekly demand: how many weeks it would last |
+| Inventory position | On hand plus on order minus units owed to backorders |
+| Reorder point | The position at which the rule places a new order |
+| Safety stock | Extra stock kept on purpose for demand above the average |
+| Service level | The chance of not running out during one lead time |
+| Economic order quantity (EOQ) | The order size that balances ordering cost and holding cost |
+| Holding cost | The yearly cost of keeping one unit on the shelf |
+| Inventory turnover | Cost of goods sold divided by average stock value |
+| Days of inventory | 365 divided by turnover: how many days the stock lasts |
+| Fill rate | Units shipped from stock right away divided by units ordered |
+| Goods receipt | The record that goods arrived: Dr 1300 Inventory, Cr 2010 GR/IR |
+| Procure to pay | The buying process from purchase order to paying the supplier |

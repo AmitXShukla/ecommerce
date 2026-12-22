@@ -1,0 +1,766 @@
+# The order to cash data model {#sec-ch05}
+
+**In this chapter**
+
+- The difference between master data and transaction data.
+- Why every sales document is stored as a header table and a line table.
+- Primary keys, foreign keys and status columns, in plain words.
+- The order to cash data model as one entity diagram, and the life of a sales order and an invoice as state diagrams.
+- How to follow one order from the web checkout to the general ledger with a few pandas joins.
+
+## "Where is my jacket?"
+
+It is Monday, 2 December 2024, Cyber Monday, at Pinecrest Outfitters.
+The customer service team has a long queue. One message comes from a
+shopper in Colorado:
+
+> "I ordered a down jacket and a beanie on Black Friday. The beanie
+> shipped on Saturday. My card was charged. Where is my jacket?"
+
+To answer, the agent must walk through the system:
+
+1. Find the shopper's sales order. What did they order?
+2. Find the shipment. What left the fulfillment center, and when?
+3. Find the invoice. What did we bill?
+4. Find the payment. How much did we take from the card?
+5. Check the order line. Is the jacket still waiting for stock?
+
+Each step is a jump from one table to another. The jump works only if
+the tables share the right columns. That set of tables and the links
+between them is the **data model**. It decides which questions the ERP
+can answer. In this chapter we draw it, fill it with a few Black Friday
+orders, and answer the shopper's question with pandas joins.
+
+## Master data and transaction data
+
+Every ERP table belongs to one of two families. **Master data**
+describes the things the business works with, and it changes slowly. A
+product gets a new price a few times a year. **Transaction data** records
+events. Each row happens once, on a date, and these tables grow every
+day.
+
+| | Master data | Transaction data |
+|---|---|---|
+| What it holds | Things: customers, products, prices, places, accounts | Events: orders, shipments, invoices, payments |
+| How it changes | Slowly, by editing a row | Fast, by adding new rows |
+| Typical size | Hundreds to a few million rows | Millions of rows over the years |
+| Has a date of its own | No (but often an "effective date") | Yes, every row |
+| Pinecrest tables | customer, product (SKU and style), price list, promotion, location, chart of accounts | sales order header and line, shipment header and line, invoice header and line, payment, payout, journal entry |
+
+Here is what each master table holds at Pinecrest:
+
+- **customer**: web shoppers and the six wholesale shops. Chapter 7
+  covers customers.
+- **product**: the 42 SKUs. A **SKU** (stock keeping unit) is one thing
+  you can put in a box, like a rain jacket in size M. SKUs that differ
+  only by size share a **style**. @sec-ch06 builds the catalog.
+- **price list**: WEB (the list price) and WHOLESALE (55% of list).
+- **promotion**: the promo codes, such as `BLACKFRIDAY25`.
+- **location**: the head office and the two fulfillment centers, DEN
+  and RNO. A **fulfillment center** is a warehouse that packs and ships
+  online orders.
+- **chart of accounts**: the list of accounts in the general ledger,
+  from book 1.
+
+A transaction never repeats the master data. An order line does not
+store the product name or its barcode. It stores only the `sku`, and we
+look the rest up in the product table. This keeps one truth in one
+place.
+
+The journal entry is special. It lives in the general ledger (GL), the
+book of all money movements from book 1. Order to cash keeps no debits
+and credits of its own. Each money step sends a journal entry to the
+ledger and keeps its number.
+
+## Header and line tables
+
+A sales order on paper has a top part and a list. The top part says who
+the customer is, the date and where to ship. The list says which
+products, how many and at what price.
+
+ERPs store every document the same way, in two tables:
+
+- The **header** table has one row per document. It holds what is true
+  for the whole document: id, date, customer, status.
+- The **line** table has one row per line of the document. It holds what
+  differs on each line: SKU, quantity, price.
+
+Order to cash has three documents with this shape: the sales order, the
+shipment and the invoice. A payment and a payout are single tables in
+our model. One payment pays one invoice. One payout is one bank deposit
+from the card processor.
+
+The question "one row per what?" is called the **grain** of a table.
+The grain of `order_header` is one order. The grain of `order_line` is
+one line of one order. Know the grain before you add up a column.
+
+## Keys and statuses
+
+A **key** is a column, or a group of columns, that finds rows.
+
+A **primary key** names exactly one row of its own table. No two rows
+share it, and it is never empty. In `order_header` it is `order_id`,
+like `SO-24001102`. In `order_line` it is two columns together,
+`order_id` and `line_no`. A key made of two or more columns is a
+**composite key**.
+
+A **foreign key** is a column that holds the primary key of *another*
+table. It is the link between them:
+
+- `order_header.customer_id` points to `customer.customer_id`.
+- `order_line.sku` points to `product.sku`.
+- `shipment_header.order_id` points to `order_header.order_id`.
+- `invoice_header.shipment_id` points to `shipment_header.shipment_id`.
+- `payment.invoice_id` points to `invoice_header.invoice_id`.
+- `payment.payout_id` points to `payout.payout_id`.
+- `entry_id` in shipments, invoices, payments and payouts points to the
+  journal entry in the general ledger.
+
+The last link connects order to cash with the ledger. It lets us
+**drill down** from a ledger number to the document behind it, and
+**drill back** from a document to its journal lines.
+
+A document also changes over its life. An order starts open and later
+ships. We do not add a new row for each change. We keep one **status**
+column in the header and update it. Most ERP screens are a filter on a
+status column, such as "all invoices not yet paid".
+
+## The physical model
+
+Here is the whole model. Each box is a table. `PK` marks the primary key
+and `FK` a foreign key. The symbols at the ends of each line say how
+many rows can be on each side: `||` means exactly one, `o|` zero or
+one, `|{` one or more and `o{` zero or more. To keep the picture
+readable, each box shows the keys and a few main columns only.
+
+```{mermaid}
+erDiagram
+  customer {
+    string customer_id PK
+    string name
+    string channel
+    string state
+    int terms_days
+  }
+  product {
+    string sku PK
+    string style_id
+    string category
+    decimal unit_cost
+    decimal list_price
+  }
+  promotion {
+    string code PK
+    decimal pct_off
+    date start_date
+    date end_date
+  }
+  location {
+    string location PK
+    string name
+  }
+  account {
+    string account PK
+    string name
+    string type
+  }
+  order_header {
+    string order_id PK
+    date order_date
+    string customer_id FK
+    string promo_code FK
+    string channel
+    string status
+  }
+  order_line {
+    string order_id PK, FK
+    int line_no PK
+    string sku FK
+    int qty
+    decimal unit_price
+    int qty_reserved
+    int qty_shipped
+    int qty_backordered
+  }
+  shipment_header {
+    string shipment_id PK
+    date ship_date
+    string order_id FK
+    string location FK
+    int entry_id FK
+  }
+  shipment_line {
+    string shipment_id PK, FK
+    int line_no PK
+    int order_line FK
+    string sku FK
+    int qty
+    decimal unit_cost
+  }
+  invoice_header {
+    string invoice_id PK
+    date invoice_date
+    string order_id FK
+    string shipment_id FK
+    string customer_id FK
+    decimal total
+    string status
+    int entry_id FK
+  }
+  invoice_line {
+    string invoice_id PK, FK
+    int line_no PK
+    int order_line FK
+    string sku FK
+    int qty
+    decimal amount
+    decimal tax
+  }
+  payment {
+    string payment_id PK
+    date payment_date
+    string invoice_id FK
+    decimal amount
+    string method
+    string payout_id FK
+    int entry_id FK
+  }
+  payout {
+    string payout_id PK
+    date payout_date
+    decimal gross
+    decimal fees
+    decimal net
+    int entry_id FK
+  }
+  journal_line {
+    int entry_id PK
+    int line_no PK
+    string source
+    string reference
+    string account FK
+    string department
+    string location FK
+    decimal debit
+    decimal credit
+  }
+
+  customer ||--o{ order_header : "places"
+  promotion |o--o{ order_header : "discounts"
+  order_header ||--|{ order_line : "has"
+  product ||--o{ order_line : "ordered"
+  order_header ||--o{ shipment_header : "shipped by"
+  location ||--o{ shipment_header : "ships from"
+  shipment_header ||--|{ shipment_line : "has"
+  order_line ||--o{ shipment_line : "shipped on"
+  shipment_header ||--o| invoice_header : "billed by"
+  invoice_header ||--|{ invoice_line : "has"
+  order_line ||--o{ invoice_line : "billed on"
+  invoice_header ||--o{ payment : "paid by"
+  payout |o--o{ payment : "deposits"
+  account ||--o{ journal_line : "posted to"
+  shipment_header ||--|{ journal_line : "posts"
+  invoice_header ||--|{ journal_line : "posts"
+  payment ||--|{ journal_line : "posts"
+  payout ||--|{ journal_line : "posts"
+```
+
+Master tables sit at the edges, and transactions point to them. The
+chain in the middle follows the process from @sec-ch03: order, shipment,
+invoice, payment, payout. Every step that
+moves money links to `journal_line` through `entry_id`. The sales order
+does not. An order is a promise, so it posts nothing.
+
+An order can have many shipments, because stock may leave on more than
+one day. Each shipment gets one invoice, because we bill what we ship.
+The price list has no line in the picture. An order line copies its
+price from the WEB or WHOLESALE price list when we build it. If the list
+price changes next month, old orders keep the price the customer paid.
+
+The first edition of this book also started with a picture of the
+business as an entity diagram (`assets/diagrams/erd.png` in the old
+repository). It showed master tables such as item, vendor, location and account,
+transaction tables for purchase orders, payables and receivables, and
+the journal and ledger tables underneath. It was a plan for a large
+system, drawn as an image. Our model is smaller, and every box in it is
+a real table that runs in Python.
+
+## The life of a status
+
+A **state diagram** shows each status as a box and each allowed change
+as an arrow. Here is the sales order.
+
+```{mermaid}
+stateDiagram-v2
+  [*] --> open : order placed, stock reserved
+  open --> partially_shipped : some units shipped
+  open --> shipped : everything shipped at once
+  partially_shipped --> partially_shipped : another box ships
+  partially_shipped --> shipped : last open unit ships
+  open --> cancelled : customer or store cancels
+  partially_shipped --> cancelled : rest is cancelled
+  shipped --> [*]
+  cancelled --> [*]
+```
+
+`OrderToCash.ship()` sets the shipping statuses for us. After each
+shipment it checks every line. If nothing is left open, the order is
+`shipped`. Otherwise it is `partially_shipped`. Cancelling needs a
+decision by a person, and we add it when we build sales orders in
+Chapter 9.
+
+Here is the invoice.
+
+```{mermaid}
+stateDiagram-v2
+  [*] --> open : invoice posted
+  open --> partially_paid : part of the money comes in
+  open --> paid : paid in full
+  partially_paid --> partially_paid : another payment
+  partially_paid --> paid : last payment
+  open --> written_off : we give up collecting
+  partially_paid --> written_off : we give up on the rest
+  paid --> [*]
+  written_off --> [*]
+```
+
+`receive_payment()` moves an invoice to `partially_paid` or `paid`. A
+**write-off** means we accept that a customer will never pay. The
+balance goes to bad debt expense. Chapter 14 covers write-offs.
+
+### The quantities on an order line
+
+An order line has more than one quantity. Some units are set aside on
+the shelf for this order. That is a **reservation**. Some units have
+already shipped. Some were cancelled. The rest wait for new stock. That
+is a **backorder**. Every unit ordered is in exactly one of these four
+buckets:
+
+$$
+q^{\text{ord}} = q^{\text{res}} + q^{\text{shp}} + q^{\text{can}} + q^{\text{bo}}
+$$
+
+- $q^{\text{ord}}$: units ordered on the line (`qty`).
+- $q^{\text{res}}$: units reserved on the shelf, not yet shipped (`qty_reserved`).
+- $q^{\text{shp}}$: units shipped (`qty_shipped`).
+- $q^{\text{can}}$: units cancelled (`qty_cancelled`).
+- $q^{\text{bo}}$: units backordered, waiting for stock (`qty_backordered`).
+
+In Python, on one order line `l`, the same rule is:
+
+```python
+l.qty == l.qty_reserved + l.qty_shipped + l.qty_cancelled + l.qty_backordered
+```
+
+We check it on every line of our data below. If it fails, units have
+gone missing between the buckets.
+
+## Black Friday at Pinecrest
+
+Now we fill the model with data. We take a few orders from Black Friday,
+29 November 2024, and follow them through the weekend to Cyber Monday.
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its customers are not real. The four web
+shoppers have made-up names and `example.com` email addresses. We type
+in these orders by hand so that every row is easy to follow. They mimic
+a real Black Friday at an online store: shoppers use the day's promo
+code, a wholesale shop orders winter stock, one popular size runs out,
+and the card processor pays out a day or two after we ship. The
+catalog, prices, wholesale shops and opening stock come from
+`erp_o2c.sample_data`. Real ERP data has the same tables and keys, so
+every join in this chapter works on real data too.
+:::
+
+First we open Pinecrest with `new_pinecrest()` from @sec-ch04 and add
+four web customers.
+
+```{python}
+from datetime import date
+import pandas as pd
+from erp_o2c import Customer, to_frames
+from erp_o2c.sample_data import new_pinecrest
+from erp_o2c.charts import use_book_style
+
+use_book_style()
+pd.set_option("display.width", 120)
+pd.set_option("display.max_columns", 12)
+
+gl, o2c = new_pinecrest()
+shoppers = [
+    Customer("CUS-100245", "Maya Chen", "web", "CA", "Fresno", email="maya@example.com"),
+    Customer("CUS-100246", "Daniel Okafor", "web", "CO", "Golden", email="daniel@example.com"),
+    Customer("CUS-100247", "Priya Raman", "web", "NY", "Albany", email="priya@example.com"),
+    Customer("CUS-100248", "Lucas Meyer", "web", "TX", "Austin", email="lucas@example.com"),
+]
+for c in shoppers:
+    o2c.add_customer(c)
+print(f"{gl.company}: {len(o2c.customers)} customers, {len(o2c.products)} SKUs")
+```
+
+### Orders on Black Friday
+
+Front Range Climbing Co., a wholesale shop in Boulder, wants 80 down
+jackets in size S for its winter season. Before we place the order, we
+check how many the Denver fulfillment center can promise.
+
+```{python}
+sku = "DJK-5001-S"
+print(o2c.products[sku].name)
+print("Available in DEN:", o2c.available(sku, "DEN"), "  in RNO:", o2c.available(sku, "RNO"))
+```
+
+Denver has 69. The shop's order will run short by 11. An hour later,
+Daniel in Colorado orders the same jacket. Orders to western states ship
+from Reno, all others from Denver.
+
+```{python}
+plan = [  # order_id, customer_id, items, promo code, fulfillment center
+    ("SO-24001101", "CUS-W003", {"DJK-5001-S": 80, "DJK-5001-M": 40, "HAT-5003": 60}, "", "DEN"),
+    ("SO-24001102", "CUS-100245", {"TNT-1001": 1, "SLP-2003": 1}, "BLACKFRIDAY25", "RNO"),
+    ("SO-24001103", "CUS-100246", {"DJK-5001-S": 1, "HAT-5003": 1}, "BLACKFRIDAY25", "DEN"),
+    ("SO-24001104", "CUS-100247", {"RJK-4001-M": 1, "SOK-6002": 2}, "BLACKFRIDAY25", "DEN"),
+    ("SO-24001105", "CUS-100248", {"CK-8002": 2}, "", "DEN"),
+]
+black_friday = date(2024, 11, 29)
+for order_id, customer_id, items, promo, loc in plan:
+    order = o2c.new_order(order_id, black_friday, customer_id, items, promo_code=promo)
+    o2c.place_order(order, loc)
+    lines = ", ".join(f"{l.sku} {l.qty_reserved}/{l.qty}" for l in order.lines)
+    print(f"{order_id}  {order.customer.name:<26} ${order.merchandise:>9,}  reserved: {lines}")
+```
+
+The shop got 69 of its 80 small jackets. Daniel got none, because the
+shop's order took the last ones. Daniel's beanie is reserved, but the jacket
+is on backorder. This is the shopper from the start of the chapter.
+Placing an order posted nothing to the ledger, because no money moved.
+
+### Ship, bill and collect
+
+On Saturday, 30 November, the two fulfillment centers ship three of the
+shopper orders. Each shipment gets an invoice on the
+same day. For a web order the card was only held at checkout, so we
+**capture** it now: we take the money for what we shipped. On Cyber
+Monday, Denver ships the wholesale order and Lucas's fuel canisters,
+and the card processor pays out Saturday's card payments.
+
+```{python}
+saturday, cyber_monday = date(2024, 11, 30), date(2024, 12, 2)
+work = [  # order_id, ship date, fulfillment center, number
+    ("SO-24001102", saturday, "RNO", 310001),
+    ("SO-24001103", saturday, "DEN", 310002),
+    ("SO-24001104", saturday, "DEN", 310003),
+    ("SO-24001101", cyber_monday, "DEN", 310004),
+    ("SO-24001105", cyber_monday, "DEN", 310005),
+]
+for order_id, day, loc, n in work:
+    shp = o2c.ship(f"SHP-{n}", order_id, day, loc)
+    inv = o2c.invoice(f"INV-{n + 200000}", shp.shipment_id)
+    if inv.customer.channel == "web":           # web shoppers pay by card
+        o2c.receive_payment(f"PMT-{n + 300000}", day, inv.invoice_id, method="card")
+    print(f"{order_id} -> {shp.shipment_id} -> {inv.invoice_id}  ${inv.total:>9,}  "
+          f"order {o2c.orders[order_id].status}, invoice {inv.status}")
+
+payout = o2c.payout("PYO-0048", cyber_monday, captured_through=saturday)
+print(f"\n{payout.payout_id}: {len(payout.payments)} payments, gross ${payout.gross:,}, "
+      f"fees ${payout.fees:,}, net ${payout.net:,}")
+```
+
+Daniel's order is `partially_shipped`: the beanie left, the jacket did
+not. The wholesale order is also `partially_shipped`, with 11 jackets
+still to come. Its invoice is `open`, because Front Range Climbing Co.
+pays on net 30 terms. **Net 30** means the full amount is due 30 days
+after the invoice date.
+
+## The tables
+
+`to_frames(o2c)` turns every document inside the module into header and
+line tables, exactly like the boxes in the entity diagram.
+
+```{python}
+frames = to_frames(o2c)
+pd.DataFrame({name: df.shape for name, df in frames.items()}, index=["rows", "columns"]).T
+```
+
+The `customer` table has 10 rows: six wholesale shops and four shoppers.
+The `product` table has the 42 SKUs. Five orders have 11 lines. Five
+shipments have only 10 lines, because Daniel's jacket did not ship.
+
+Here are the order tables. Look for the keys: every line table starts
+with the id of its header.
+
+```{python}
+print(frames["order_header"][["order_id", "order_date", "customer_id", "channel",
+                              "promo_code", "merchandise", "status"]].to_string(index=False))
+frames["order_line"][["order_id", "line_no", "sku", "qty", "unit_price",
+                      "qty_reserved", "qty_shipped", "qty_backordered"]]
+```
+
+The shipment and invoice tables follow the same pattern. Their headers
+carry an `entry_id`, the number of the journal entry they posted.
+
+```{python}
+for name, cols in [("shipment_header", ["shipment_id", "ship_date", "order_id", "location", "entry_id"]),
+                   ("shipment_line", ["shipment_id", "line_no", "order_line", "sku", "qty", "unit_cost"]),
+                   ("invoice_header", ["invoice_id", "order_id", "shipment_id", "shipping", "tax",
+                                       "total", "due_date", "status", "entry_id"]),
+                   ("invoice_line", ["invoice_id", "line_no", "order_line", "sku", "qty", "amount", "tax"])]:
+    print(f"--- {name}")
+    print(frames[name][cols].head(5).to_string(index=False), "\n")
+```
+
+Notice `order_line` in the shipment and invoice lines. It is a foreign
+key back to the order line, so we always know which line of the order a
+box or a bill belongs to. Lucas's invoice has \$7.95 shipping, because
+the order is under the \$99 free shipping limit. Priya's invoice has no
+tax: New York does not tax clothing under \$110, and socks and a rain
+jacket are clothing. Our tax rates are simplified statewide base rates
+with no local taxes.
+
+Last come the payments and the payout.
+
+```{python}
+print(frames["payment"][["payment_id", "payment_date", "invoice_id", "amount", "method",
+                         "payout_id", "entry_id"]].to_string(index=False), "\n")
+print(frames["payout"].to_string(index=False))
+```
+
+Lucas's card payment has no `payout_id`. It was captured on Monday, so
+it waits for the next payout. Until then, its money sits in card
+clearing, an account for card money we have captured but the processor
+has not yet sent to our bank. Chapter 12 explains payouts and fees.
+
+The general ledger side is book 1's journal line table. We read it
+straight from the ledger.
+
+```{python}
+journal_line = gl.lines_frame()
+journal_line.groupby("source").agg(entries=("entry_id", "nunique"), lines=("line_no", "size"))
+```
+
+The `GL` entry is the opening balance. `OM` (order management) entries
+are the five shipments. `AR` (accounts receivable) entries are five
+invoices, four card payments and one payout.
+
+### Checking the rules
+
+First, the quantity rule from earlier in the chapter, on every order
+line.
+
+```{python}
+ol = frames["order_line"]
+total = ol.qty_reserved + ol.qty_shipped + ol.qty_cancelled + ol.qty_backordered
+print("Every line adds up:", bool((ol.qty == total).all()))
+print(ol[["qty", "qty_reserved", "qty_shipped", "qty_cancelled", "qty_backordered"]].sum().to_string())
+```
+
+Every unit ordered is in one bucket. Nothing is still reserved, because
+everything reserved has shipped. Second, the primary keys must be
+unique.
+
+```{python}
+primary_keys = {"order_header": ["order_id"], "order_line": ["order_id", "line_no"],
+                "shipment_line": ["shipment_id", "line_no"],
+                "invoice_line": ["invoice_id", "line_no"], "payment": ["payment_id"],
+                "journal_line": ["entry_id", "line_no"]}
+tables = {**frames, "journal_line": journal_line}
+for name, key in primary_keys.items():
+    print(f"{name:<14} unique on {key}: {not tables[name].duplicated(key).any()}")
+```
+
+Third, a count of each status is the quickest health check of an order
+to cash system.
+
+```{python}
+print(frames["order_header"]["status"].value_counts().to_string(), "\n")
+print(frames["invoice_header"]["status"].value_counts().to_string())
+```
+
+## Following one order: the document flow
+
+Large ERPs have a screen called the **document flow**. It shows every
+document that came from one order, in order, with links. We build the
+same thing with joins. We start from `order_header` and add each next
+document with a **left join**. A left join keeps every row of the left
+table, even when the right table has no match yet.
+
+Several tables share column names, such as `status` and `entry_id`, so
+we rename them first.
+
+```{python}
+f = frames
+oh = f["order_header"][["order_id", "customer_id", "status"]].rename(columns={"status": "order_status"})
+sh = f["shipment_header"][["shipment_id", "order_id", "ship_date", "entry_id"]].rename(
+    columns={"entry_id": "ship_entry"})
+ih = f["invoice_header"][["invoice_id", "shipment_id", "total", "status", "entry_id"]].rename(
+    columns={"status": "invoice_status", "entry_id": "invoice_entry"})
+pm = f["payment"][["payment_id", "invoice_id", "amount", "payout_id", "entry_id"]].rename(
+    columns={"entry_id": "payment_entry"})
+flow = (oh.merge(sh, on="order_id", how="left")
+          .merge(ih, on="shipment_id", how="left")
+          .merge(pm, on="invoice_id", how="left"))
+flow[["order_id", "order_status", "shipment_id", "invoice_id", "invoice_status",
+      "payment_id", "payout_id"]]
+```
+
+Every order is here, with the furthest step it has reached. The
+wholesale order has no payment yet, and Lucas's payment has no payout.
+An inner join would have dropped those rows, and they are often the
+rows you need to chase.
+
+Now we follow Maya's order all the way into the ledger. We collect the
+`entry_id` of each money step, and the payout's entry through the
+payment's `payout_id`.
+
+```{python}
+row = flow.set_index("order_id").loc["SO-24001102"]
+payout_entry = f["payout"].set_index("payout_id").loc[row.payout_id, "entry_id"]
+steps = {"shipment": row.ship_entry, "invoice": row.invoice_entry,
+         "payment": row.payment_entry, "payout": payout_entry}
+for step, entry_id in steps.items():
+    print(f"{step:<9} entry {int(entry_id)}")
+ids = [int(e) for e in steps.values()]
+(journal_line[journal_line.entry_id.isin(ids)]
+ [["entry_id", "source", "reference", "account", "account_name", "debit", "credit"]])
+```
+
+This is the full story of one order in the books:
+
+- The **shipment** moves the cost of the tent and the pad from inventory
+  to cost of goods sold.
+- The **invoice** says Maya owes us the sale plus California sales tax.
+- The **payment** clears what Maya owes into card clearing.
+- The **payout** moves money from card clearing to the bank, minus the
+  processor's fee.
+
+The payout entry covers all three Saturday payments in one deposit, not
+only Maya's. That is why the payment table keeps a `payout_id`.
+
+## Answering daily questions
+
+### Which lines are on backorder?
+
+The warehouse and customer service both need this list every morning.
+It is one filter on `order_line`, plus two joins to add the customer.
+
+```{python}
+backorders = (f["order_line"].query("qty_backordered > 0")
+              .merge(f["order_header"][["order_id", "order_date", "customer_id"]], on="order_id")
+              .merge(f["customer"][["customer_id", "name", "channel"]], on="customer_id"))
+backorders[["order_id", "order_date", "name", "channel", "sku", "qty", "qty_shipped", "qty_backordered"]]
+```
+
+Here is the answer for Daniel. His jacket is on backorder, together
+with 11 jackets for the wholesale shop. Both wait for the next delivery
+of size S jackets to Denver. Chapter 9 covers who gets the first units.
+
+### Which invoices are not paid?
+
+The receivables team works from the list of unpaid invoices. The
+balance of each one is its total minus what has been paid.
+
+```{python}
+unpaid = (f["invoice_header"].query("status != 'paid'")
+          .assign(balance=lambda d: d.total - d.amount_paid)
+          .merge(f["customer"][["customer_id", "name", "terms_days"]], on="customer_id"))
+print(unpaid[["invoice_id", "name", "invoice_date", "due_date", "total", "balance", "status"]]
+      .to_string(index=False))
+print("\nPackage report agrees:", o2c.ar_open_items(cyber_monday).open_amount.sum() == unpaid.balance.sum())
+o2c.reconcile(cyber_monday)
+```
+
+One invoice is open: the wholesale order, due on 1 January 2025. The
+package report `ar_open_items()` reads the documents directly, and our
+join agrees with it. Then `reconcile()` compares the open invoices with
+account 1100 in the general ledger. The open documents are a
+**sub-ledger**, the detail behind one ledger account. That account is
+called a **control account**. The difference is zero, so the documents
+and the ledger tell the same story.
+
+::: {.callout-warning title="Common mistakes"}
+- **Mixing grains.** Joining `order_header` to `order_line` and then
+  adding up the header's `merchandise` counts each order once per line.
+  Add up line amounts, or sum the header before the join.
+- **Inner joins in a document flow.** An inner join hides orders that
+  never shipped and invoices that were never paid. Start from the
+  earliest document and use left joins.
+- **Joining on `reference` alone.** A journal line's `reference` is the
+  document number, which is a helpful hint for people. Use `entry_id`
+  as the key.
+- **Using today's list price for an old order.** The order line keeps
+  the price the customer paid. Never look it up again from the price
+  list.
+:::
+
+::: {.callout-tip title="In the real world"}
+Large ERPs use the same header and line pattern, with more tables. The
+names differ, the idea does not.
+
+| Our table | SAP | Oracle E-Business Suite | PeopleSoft |
+|---|---|---|---|
+| `order_header` | VBAK (sales order header) | OE_ORDER_HEADERS_ALL | ORD_HEADER |
+| `order_line` | VBAP (sales order item) | OE_ORDER_LINES_ALL | ORD_LINE |
+| `shipment_header` / `shipment_line` | LIKP / LIPS (delivery) | not shown | not shown |
+| `invoice_header` / `invoice_line` | VBRK / VBRP (billing) | RA_CUSTOMER_TRX_ALL (invoices) | BI_HDR / BI_LINE |
+| `payment` | not shown | AR_CASH_RECEIPTS_ALL | not shown |
+| open receivables | not shown | not shown | PS_ITEM (AR items) |
+
+"Not shown" means we keep this list short. E-commerce platforms such as Shopify, Magento or Salesforce
+Commerce keep their own order tables for the online store. Many stores
+send each web order from the platform to the ERP. The ERP then reserves
+stock, ships, bills and posts to the ledger, just like our model.
+:::
+
+## Summary
+
+- **Master data** describes things (customers, products, price lists,
+  promotions, locations, accounts) and changes slowly. **Transaction
+  data** records events and grows every day.
+- Sales orders, shipments and invoices are stored as a **header** table
+  and a **line** table. The **grain** answers "one row per what?".
+- A **primary key** names one row of its own table. A **foreign key**
+  points to the primary key of another table. Line tables use a
+  **composite key**.
+- **Status columns** track the life of a document. State diagrams show
+  the allowed moves of a sales order and an invoice.
+- On every order line, ordered = reserved + shipped + cancelled +
+  backordered.
+- Shipments, invoices, payments and payouts store the `entry_id` of
+  their journal entry. Left joins from the order give the **document
+  flow** from checkout to the general ledger.
+
+## Try it yourself
+
+1. Twenty size S jackets arrive in Denver on 4 December:
+   `o2c.receive_stock("DJK-5001-S", "DEN", 20, on=date(2024, 12, 4))`.
+   Daniel's order already exists, so `place_order()` will not reserve
+   for it again. Write a few lines that reserve the jacket for Daniel's
+   line (hint: look at how `place_order()` updates `l.qty_reserved` and
+   `o2c.reserved`). Then ship and invoice it. What is the order status
+   now?
+2. Front Range Climbing Co. pays its invoice by ACH on 30 December.
+   Record the payment and run the unpaid invoice query and
+   `reconcile()` again.
+3. Write an orphan check: every `sku` in `order_line` must exist in
+   `product`. Use a left join with `indicator=True`.
+4. Build the document flow for Daniel's order and list its journal
+   lines. Why does the payment show only the beanie?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Data model | The set of tables and the links between them |
+| Master data | Records of things, such as customers and products, that change slowly |
+| Transaction data | Records of events, such as orders and invoices, one row per event |
+| Header table | One row per document, with what is true for the whole document |
+| Line table | One row per line of a document |
+| Grain | What one row of a table stands for |
+| Primary key | The column or columns that name exactly one row |
+| Foreign key | A column that holds the primary key of another table |
+| Status column | A column that says where a document is in its life |
+| Reservation | Units on the shelf set aside for one order |
+| Backorder | Units ordered that wait for new stock |
+| Capture | Taking the money from a card that was only held at checkout |
+| Document flow | The chain of documents that came from one order |
+| Control account | A ledger account, like accounts receivable, whose balance must equal its sub-ledger |

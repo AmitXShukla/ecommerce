@@ -1,0 +1,779 @@
+# Card payments, payouts and fees {#sec-ch12}
+
+**In this chapter**
+
+- The five parties in a card payment, and the four steps: authorize, capture, settle and pay out.
+- Why card money waits in a clearing account, and the journal entry of a payout.
+- The card fee formula, and why small orders pay a larger share in fees.
+- How refunds and chargebacks come out of payouts, and why a payout can be negative.
+- How to match payouts to the bank statement, and what "money in transit" means at month end.
+
+## "Where is the rest of the money?"
+
+It is Tuesday morning, 10 December 2024, at Pinecrest Outfitters. An
+accountant opens the bank website. There is one new deposit from the
+card processor: \$2,628.48.
+
+Then the accountant opens the sales report. The online store took 34
+orders over the weekend and on Monday. Their totals add up to
+\$5,800.57. The deposit is less than half of that.
+
+The finance manager asks a short question:
+
+> "We sold \$5,800. The bank got \$2,600. Where is the rest?"
+
+Nothing is lost. The money is on its way, and part of it was never
+meant to reach us. To explain the gap, we need to follow a card payment
+from the shopper's card to our bank account. Several companies touch it
+on the way, each on its own schedule, and one of them keeps a fee. In
+this chapter we follow that path, build a week of card sales in Python,
+and explain every dollar of the gap.
+
+## Who is involved in a card payment
+
+A web shopper types a card number and presses "Place order". It feels
+like one step. Behind it, five parties work together.
+
+| Party | Who it is | What it does |
+|---|---|---|
+| **Cardholder** | The shopper who owns the card | Pays with the card, gets a monthly card statement |
+| **Issuing bank** | The bank that gave the card to the shopper | Approves or declines each payment, and charges the shopper later |
+| **Card network** | Visa, Mastercard, American Express, Discover | Carries messages and money between banks, and sets the rules |
+| **Payment processor** | The company the store signs up with, such as Stripe, Adyen or PayPal | Talks to the networks for the store, collects the money and pays it out |
+| **Our bank** | Pinecrest's operating bank account | Receives the payouts from the processor |
+
+In many setups a separate **acquiring bank** works behind the
+processor. It is the bank that holds the merchant's card account. For
+a small online store the processor handles that part, so we treat the
+processor as one party.
+
+The payment moves through four steps. @fig-card-sequence shows them in
+time order, from top to bottom.
+
+```{mermaid}
+%%| label: fig-card-sequence
+%%| fig-cap: "One card payment from checkout to payout. Authorization holds the money, capture asks for it, settlement moves it between banks, and the payout brings it to our bank, minus fees."
+sequenceDiagram
+    participant C as Cardholder
+    participant S as Pinecrest store
+    participant P as Payment processor
+    participant N as Card network
+    participant I as Issuing bank
+    participant B as Our bank
+    C->>S: Place order, card total 143.10
+    S->>P: Authorize 143.10
+    P->>N: Authorization request
+    N->>I: Is this card good for 143.10?
+    I-->>N: Approved, hold placed
+    N-->>P: Approved
+    P-->>S: Approved, no money moved
+    Note over S: Next day the box ships
+    S->>P: Capture 143.10
+    P->>N: Capture in the nightly batch
+    N->>I: Clearing, charge the card
+    I-->>N: Settle, send the money less its share
+    N-->>P: Settle, money reaches the processor
+    P->>B: Payout two days later, minus fees
+    I->>C: Monthly card statement
+```
+
+### Authorization and capture
+
+@sec-ch08 showed the first step at checkout. An **authorization** asks
+the issuing bank: "Is this card real, and can it pay this amount?" If
+yes, the bank puts a **hold** on the amount. The shopper's available
+credit goes down, but no money moves. An authorization does not last
+forever. In our package it expires after seven days.
+
+The second step is the **capture**. When Pinecrest ships the box, the
+store tells the processor to take the money. Card network rules generally expect
+online stores to charge the card when the goods ship, not when the
+order is placed. So capture happens at the shipment, not at checkout.
+
+The third step is **settlement**: the networks pass the captures to
+the issuing banks, and the money flows back the other way.
+
+The fourth step is the **payout**: the processor sends one bank
+transfer to the store for many payments at once, minus its fees.
+Pinecrest's processor pays out every bank business day. Each payout
+holds the payments captured up to two days earlier. Many processors
+work on a schedule like this, and the number of days varies.
+
+## The waiting room: account 1050
+
+When we capture a card, the customer has paid. Accounts receivable must
+go down. But the money is not in our bank yet. So where does it go?
+
+It goes to a **clearing account**: an account that holds an amount for a
+short time and should go back to zero when the process completes
+(@sec-ch03). Account 1050 Card Payments Clearing is a waiting room. A
+captured payment walks in. It waits there until the processor pays it
+out. Then it walks out into the bank, and the processor's fee walks out
+into an expense account.
+
+| Step | Debit | Credit | What it means |
+|---|---|---|---|
+| Authorization | nothing | nothing | A hold on the card. No money moves. |
+| Capture (card payment) | 1050 Card Payments Clearing | 1100 Accounts Receivable | The customer paid. The processor owes us. |
+| Payout | 1000 Cash (net) and 6510 Card Processing Fees | 1050 Card Payments Clearing | The processor paid us, minus its fee. |
+
+A debit adds to an asset and a credit takes away from it (book 1,
+chapter 2 tells the full story). So the balance of 1050 at any moment
+is "money the processor owes us". Finance often calls it **money in
+transit**.
+
+## What the processor keeps
+
+The processor charges a fee for every captured payment. Pinecrest pays
+2.9% of the amount plus 30 cents. This is a common published rate for
+online card payments in the US. Rates vary by processor, card type,
+country and volume, and large stores often agree lower rates. A large
+share of the fee goes to the issuing bank. This share is called
+**interchange**. A smaller part goes to the card network, and the rest
+stays with the processor.
+
+The fee for one payment is:
+
+$$
+f = p \cdot a + c
+$$
+
+- $f$ is the fee in dollars.
+- $a$ is the amount of the payment.
+- $p$ is the percentage part, as a fraction ($0.029$).
+- $c$ is the fixed part per payment ($0.30$ dollars).
+
+Divide the fee by the amount, and you get the **effective fee rate**,
+the share of the order that goes to fees:
+
+$$
+r = \frac{f}{a} = p + \frac{c}{a}
+$$
+
+- $r$ is the effective fee rate.
+- $p$ and $c$ are the same as above.
+- $\frac{c}{a}$ is the fixed fee spread over the order. It is large
+  when $a$ is small, and close to zero when $a$ is large.
+
+The same formulas in Python:
+
+```{python}
+from datetime import date, timedelta
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from erp_o2c.sample_data import new_pinecrest, web_customers, popularity
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GREY, money_axis
+
+use_book_style()
+
+def card_fee(amount, pct=0.029, fixed=0.30):
+    """What the processor keeps from one card payment."""
+    return round(amount * pct + fixed, 2)
+
+for amount in [12.00, 45.00, 150.00, 450.00]:
+    fee = card_fee(amount)
+    print(f"Order ${amount:7.2f}   fee ${fee:5.2f}   effective rate {fee / amount:6.2%}")
+```
+
+A \$12 order pays 5.42% in fees. A \$450 order pays 2.97%. We plot
+this later, once we have real payments.
+
+## A week of web orders in Python
+
+We start a fresh Pinecrest with `new_pinecrest()` and add 120 made-up
+web shoppers from `web_customers()` (@sec-ch07).
+
+```{python}
+gl, o2c = new_pinecrest()
+shoppers = web_customers(120, seed=12)
+for c in shoppers:
+    o2c.add_customer(c)
+print(len(o2c.customers), "customers,", len(o2c.products), "products")
+```
+
+Next, a small function fills shopping carts. Each cart belongs to a
+random shopper and holds one to four products. Popular products are
+picked more often, using the same popularity weights as the full sample
+data.
+
+```{python}
+rng = np.random.default_rng(12)
+pop = popularity()
+skus = list(pop)
+weights = np.array([pop[s] for s in skus]) / sum(pop.values())
+
+def plan_orders(orders_per_day, first_seq):
+    """Random web carts for each day. Returns (order_id, order_date, cart_id)."""
+    plan, seq = [], first_seq
+    for day, n in orders_per_day.items():
+        for _ in range(n):
+            seq += 1
+            shopper = shoppers[rng.integers(len(shoppers))]
+            created = pd.Timestamp(day) + pd.Timedelta(hours=int(rng.integers(7, 23)))
+            cart = o2c.new_cart(f"CART-{seq}", created, shopper.customer_id, shopper.state)
+            n_items = min(int(rng.geometric(0.55)), 4)
+            for i in rng.choice(len(skus), size=n_items, replace=False, p=weights):
+                cart.add(skus[i], 1)
+            plan.append((f"SO-24{seq:06d}", day, cart.cart_id))
+    return plan
+
+week = {date(2024, 12, 7): 13, date(2024, 12, 8): 11, date(2024, 12, 9): 10,
+        date(2024, 12, 10): 9, date(2024, 12, 11): 9, date(2024, 12, 12): 10,
+        date(2024, 12, 13): 10}
+plan = plan_orders(week, first_seq=410000)
+print(len(plan), "orders from", plan[0][1], "to", plan[-1][1])
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its shoppers are not real. The names come from
+the Faker library and every email ends in `example.com`. We take a
+small slice of 72 orders, so every table fits on a page. The slice
+behaves like real card data: most orders have one or two items, popular
+products appear more often, shipping is free from \$99, sales tax
+follows the ship-to state (simplified state rates, no local taxes), the
+fee is 2.9% plus 30 cents, and payouts arrive two days after capture on
+bank business days. Real processor and ERP data have the same shape, so
+everything you learn here works on real data too.
+:::
+
+Now the daily routine. Two small functions run each day:
+
+- `morning(day)`: on a bank business day (Monday to Friday), the
+  processor pays out everything captured up to two days earlier. The
+  package's `payout()` takes a `captured_through` date for this.
+- `daytime(day, plan)`: the fulfillment center ships yesterday's orders.
+  `fulfill()` ships, invoices and captures the card in one call
+  (@sec-ch10, @sec-ch11). Then today's shoppers check out, which
+  authorizes their cards.
+
+```{python}
+def morning(day):
+    """On bank business days, pay out what was captured two days ago or earlier."""
+    if day.weekday() >= 5:                     # Saturday or Sunday: no bank transfers
+        return None
+    try:
+        return o2c.payout(f"PYO-{day:%y%m%d}", day, captured_through=day - timedelta(days=2))
+    except ValueError:                         # nothing is waiting
+        return None
+
+def daytime(day, plan):
+    """Ship and capture yesterday's orders, then check out today's carts."""
+    for order_id, order_date, cart_id in plan:
+        if order_date == day - timedelta(days=1):
+            o2c.fulfill(order_id, day, n=int(order_id[-6:]) + 200000)
+    for order_id, order_date, cart_id in plan:
+        if order_date == day:
+            o2c.checkout(cart_id, order_id, day)
+```
+
+### Tuesday morning
+
+We run Saturday, Sunday and Monday in full. On Tuesday we run only the
+morning, because that is when the accountant looks at the bank.
+
+```{python}
+for day in pd.date_range("2024-12-07", "2024-12-09").date:
+    morning(day)
+    daytime(day, plan)
+tuesday = morning(date(2024, 12, 10))
+print(f"Tuesday deposit {tuesday.payout_id}: ${tuesday.net:,.2f}")
+```
+
+Now the sales report. Each checkout created an authorization for the
+order total, with shipping and tax.
+
+```{python}
+orders = pd.DataFrame([{"order_id": a.order_id, "order_date": a.auth_date,
+                        "total": float(a.amount), "status": a.status}
+                       for a in o2c.authorizations.values()])
+orders.groupby(["order_date", "status"]).agg(orders=("order_id", "count"),
+                                             sales=("total", "sum"))
+```
+
+Saturday's and Sunday's orders are `captured`: they shipped the next
+day. Monday's orders are only `authorized`. They ship today.
+
+Now we can build a **bridge**: a small table that walks from one number
+to another and names every step in between.
+
+```{python}
+in_clearing = float(gl.balance("1050", date(2024, 12, 10)))
+not_captured = orders.loc[orders.status == "authorized", "total"].sum()
+bridge = pd.Series({
+    "Sales report, 7 to 9 December": orders.total.sum(),
+    "Less: authorized, not shipped yet": -not_captured,
+    "Less: captured, still with the processor (1050)": -in_clearing,
+    "Less: processor fees": -float(tuesday.fees),
+    "Bank deposit on Tuesday": float(tuesday.net),
+})
+bridge.map(lambda v: f"{v:,.2f}")
+```
+
+This is the answer for the finance manager:
+
+1. **\$1,375.34 is not ours to take yet.** Monday's ten orders have not
+   shipped. The cards are authorized, not captured.
+2. **\$1,714.23 is on its way.** Sunday's orders shipped on Monday. The
+   money waits in account 1050 and arrives on Wednesday.
+3. **\$82.52 is gone for good.** That is the processor's fee on
+   Saturday's 13 payments.
+4. **\$2,628.48 is the deposit.** It is Saturday's sales, minus fees.
+
+The four lines add up exactly. Every dollar is explained.
+
+### The payout entry
+
+What did the payout post to the ledger?
+
+```{python}
+lines = gl.lines_frame()
+cols = ["date", "reference", "account", "account_name", "debit", "credit"]
+lines[lines.entry_id == tuesday.entry_id][cols]
+```
+
+The entry has three lines:
+
+| Account | Debit | Credit |
+|---|---|---|
+| 1000 Cash - Operating Bank | 2,628.48 | |
+| 6510 Card Processing Fees | 82.52 | |
+| 1050 Card Payments Clearing | | 2,711.00 |
+
+The credit takes Saturday's \$2,711.00 of captures out of the waiting
+room. The bank gets the net amount. The fee goes to an expense account
+in department D100, the online store.
+
+::: {.callout-warning title="Common mistake: booking the net deposit as sales"}
+A small store without an ERP often records each bank deposit as
+"sales". That is wrong in two ways. The deposit arrives days after the
+sale, so revenue lands in the wrong period. And the deposit is net of
+fees, so both sales and card fees are too low. The fee is hidden. The
+clearing account fixes both problems: revenue is recorded at the
+invoice (@sec-ch11), and the fee shows up on its own line.
+:::
+
+## The rest of the week, and a refund
+
+We let the week run on. On Wednesday a shopper in Texas asks to send
+back a tent. It is too heavy for backpacking. The tent came on
+invoice `INV-610002`, the largest order shipped on Sunday.
+
+```{python}
+for day in pd.date_range("2024-12-10", "2024-12-11").date:
+    if day != date(2024, 12, 10):              # Tuesday's morning already ran
+        morning(day)
+    daytime(day, plan)
+
+big = max((i for i in o2c.invoices.values() if i.invoice_date == date(2024, 12, 8)),
+          key=lambda i: i.total)
+print(big.invoice_id, big.customer.name, big.customer.state, f"total ${big.total}")
+pd.DataFrame([{"line": l.order_line, "sku": l.sku, "qty": l.qty,
+               "unit_price": float(l.unit_price), "tax": float(l.tax)} for l in big.lines])
+```
+
+The return itself is the topic of @sec-ch13. Here we need only its
+result. The tent is authorized for return on Wednesday, arrives back on
+Thursday, and a credit memo lowers what the customer owes. Then we
+refund the card.
+
+```{python}
+o2c.authorize_return("RMA-9001", date(2024, 12, 11), big.invoice_id, {2: 1}, reason="too heavy")
+o2c.receive_return("RMA-9001", date(2024, 12, 12))
+o2c.credit_memo("CM-9001", "RMA-9001", date(2024, 12, 12))
+rf = o2c.refund("RF-9001", date(2024, 12, 12), big.invoice_id)
+print(f"Refund {rf.refund_id}: ${rf.amount} back to the card")
+```
+
+A card **refund** posts Dr 1100 accounts receivable, Cr 1050 card
+clearing. Notice the credit. We do not pay the shopper from our bank
+account. The processor pays the shopper, and takes the money out of
+the next payout. So a refund makes the waiting room smaller.
+
+Now we run the rest of the week, through the Monday payout.
+
+```{python}
+for day in pd.date_range("2024-12-12", "2024-12-16").date:
+    morning(day)
+    if day <= date(2024, 12, 14):
+        daytime(day, plan)
+
+def payout_table():
+    return pd.DataFrame([{"payout_id": p.payout_id, "payout_date": p.payout_date,
+                          "payments": len(p.payments), "gross": float(p.gross),
+                          "fees": float(p.fees), "deductions": float(p.deductions),
+                          "net": float(p.net)} for p in o2c.payouts.values()])
+payout_table()
+```
+
+Five payouts, one for each bank business day. Look at three things:
+
+- **Monday is big.** No money moves on Saturday or Sunday. So the
+  Monday payout holds three days of captures: Thursday, Friday and
+  Saturday. Finance teams learn to expect a large Monday deposit.
+- **The refund is in Monday's payout.** The `deductions` column shows
+  \$296.44. The processor took it out of Monday's money.
+- **The fee was not returned.** Pinecrest paid a fee when it captured
+  the tent. The refund gave the shopper the full amount back, but the
+  fee stays with the processor. Many processors work this way.
+
+## Chargebacks
+
+A refund is our decision. A **chargeback** is not. The cardholder calls
+the issuing bank and disputes a payment. The bank takes the money back
+from the processor, and the processor takes it back from the store,
+straight away, plus a **chargeback fee**. Pinecrest's processor charges
+\$15 per chargeback. The fee is kept whether we win or lose.
+
+The store may fight the dispute with **evidence**. The issuing bank
+reads it and decides. If the store wins, the money comes back.
+
+The reason the cardholder gives decides which evidence helps.
+
+| Reason | What the cardholder says | Evidence that helps |
+|---|---|---|
+| Fraud | "I did not make this purchase." | Address check and card security code matched, a past order from the same customer, delivery to the billing address, signed delivery |
+| Not received | "I never got the goods." | Carrier tracking that shows delivery, a delivery photo, a signature, the delivery address matching the order |
+| Not as described | "The goods are not what the store promised." | The product page at the time of the order, photos of what was shipped, the return policy, messages with the customer |
+
+Fraud claims are the hardest to win, because a thief really did use
+a stolen card number. So stores try to stop fraud orders before they
+ship. Chapter 28 builds a model that spots likely fraud orders.
+
+The package posts a chargeback with `chargeback()`:
+
+| Event | Debit | Credit |
+|---|---|---|
+| Chargeback | 6650 Chargeback Losses (amount + fee) | 1050 Card Payments Clearing |
+| Dispute won | 1050 Card Payments Clearing (amount) | 6650 Chargeback Losses (amount) |
+| Dispute lost | nothing more | nothing more |
+
+The chargeback credits 1050, like a refund, so it also comes out of
+the next payout.
+
+## After Christmas: a negative payout
+
+What if refunds are larger than the captures in one payout? Then the
+processor takes the difference from our bank account. This is a
+**negative payout**. It often happens after Christmas, when gift
+returns pour in and new orders slow down. Now the last days of
+December. We plan a few post-holiday orders, from
+26 to 30 December, and let the days between run their mornings.
+
+```{python}
+late = {date(2024, 12, 26): 2, date(2024, 12, 27): 2, date(2024, 12, 28): 4,
+        date(2024, 12, 29): 4, date(2024, 12, 30): 5}
+late_plan = plan_orders(late, first_seq=410900)
+for day in pd.date_range("2024-12-17", "2024-12-25").date:
+    morning(day)
+print(len(late_plan), "late orders planned")
+```
+
+On 26 December two notices arrive from the processor.
+
+- **CB-0001, fraud.** A cardholder says they never bought the
+  two-person tent on payment `PMT-610026`. It shipped from Reno to an
+  address in California.
+- **CB-0002, not received.** A cardholder says the boots, socks, beanie
+  and insect repellent on payment `PMT-610049` never arrived.
+
+On the same two days, two shoppers send back gifts: a sleeping bag and
+a family tent.
+
+```{python}
+cb1 = o2c.chargeback("CB-0001", date(2024, 12, 26), "PMT-610026", reason="fraud")
+for rma, inv_id in [("RMA-9002", "INV-610035"), ("RMA-9003", "INV-610057")]:
+    o2c.authorize_return(rma, date(2024, 12, 26), inv_id, {1: 1}, reason="gift, not wanted")
+
+for day in pd.date_range("2024-12-26", "2024-12-31").date:
+    morning(day)
+    daytime(day, late_plan)
+    if day == date(2024, 12, 27):
+        cb2 = o2c.chargeback("CB-0002", day, "PMT-610049", reason="not received")
+        for n, (rma, inv_id) in enumerate([("RMA-9002", "INV-610035"),
+                                           ("RMA-9003", "INV-610057")], start=2):
+            o2c.receive_return(rma, day)
+            o2c.credit_memo(f"CM-900{n}", rma, day)
+            o2c.refund(f"RF-900{n}", day, inv_id)
+
+payout_table().tail(2)
+```
+
+There it is. The Monday payout on 30 December has \$863.32 of captures
+from four orders. But \$1,192.36 comes out: two refunds of
+\$275.19 and \$365.93, and two chargebacks with their \$15 fees. The net
+is minus \$355.28. The processor takes that from Pinecrest's bank.
+
+```{python}
+negative = o2c.payouts["PYO-241230"]
+lines = gl.lines_frame()
+lines[lines.entry_id == negative.entry_id][cols]
+```
+
+Cash is credited this time, because money left the bank. The fees on
+the four new payments are still a debit to 6510. The clearing account
+is debited for \$329.04, because more came out of it than went in
+since the last payout. The next day, Tuesday 31 December, the payout
+is positive again.
+
+### Evidence for the disputes
+
+For the fraud claim, Pinecrest has little to show. It was a first
+order from this customer, and the store did no extra checks. The
+finance team accepts the loss.
+
+For "not received", the ERP holds strong evidence. The shipment record
+says when the box left, from where and how heavy it was. A real store
+adds the carrier's tracking number and the delivery scan. A small
+function gathers the packet from the documents.
+
+```{python}
+def evidence_packet(payment_id, tracking_no, delivered_on):
+    pay = o2c.payments[payment_id]
+    inv = pay.invoice
+    shp = inv.shipment
+    return pd.Series({"payment": payment_id, "captured": pay.payment_date,
+                      "amount": f"{pay.amount:,.2f}", "order": inv.order.order_id,
+                      "invoice": inv.invoice_id, "ship_to_state": inv.order.ship_to_state,
+                      "shipped": shp.ship_date, "from": shp.location, "carrier": shp.carrier,
+                      "weight_lb": round(float(shp.weight_lb), 1),
+                      "tracking_no": tracking_no, "delivered": delivered_on})
+
+evidence_packet("PMT-610049", "1Z-SAMPLE-0049", date(2024, 12, 16))
+```
+
+The tracking number is a sample value. The store sends the packet to
+the processor with files such as a delivery photo.
+
+In January, the issuing banks decide. Pinecrest loses the fraud case
+and wins the delivery case.
+
+```{python}
+o2c.resolve_chargeback("CB-0001", date(2025, 1, 14), won=False)
+o2c.resolve_chargeback("CB-0002", date(2025, 1, 21), won=True)
+print(f"Chargeback losses (6650) at 31 January: ${gl.balance('6650', date(2025, 1, 31)):,.2f}")
+pd.DataFrame([{"chargeback_id": c.chargeback_id, "reason": c.reason, "amount": float(c.amount),
+               "fee": float(c.fee), "status": c.status} for c in o2c.chargebacks.values()])
+```
+
+The final cost of the two disputes is \$329.23: the full \$299.23 of
+the lost fraud case, plus two \$15 fees. Winning CB-0002 brought back
+the \$222.01, but not the fee. And the lost case also cost a tent that
+will never come back.
+
+## Matching payouts to the bank
+
+Every payout should appear in the bank. Checking this is part of the
+**bank reconciliation**: matching each line of the bank statement to a
+record in the books. Here is Pinecrest's December bank statement,
+reduced to the lines that matter. The bank shows deposits as positive
+and withdrawals as negative.
+
+```{python}
+bank = pd.DataFrame([
+    (date(2024, 12, 10), "CARD PROCESSOR PAYOUT", 2628.48),
+    (date(2024, 12, 11), "CARD PROCESSOR PAYOUT", 1661.22),
+    (date(2024, 12, 12), "CARD PROCESSOR PAYOUT", 1332.45),
+    (date(2024, 12, 13), "CARD PROCESSOR PAYOUT", 1163.15),
+    (date(2024, 12, 16), "CARD PROCESSOR PAYOUT", 3382.16),
+    (date(2024, 12, 18), "ACH CREDIT WASATCH TRAIL SUPPLY", 4850.00),
+    (date(2024, 12, 31), "CARD PROCESSOR DEBIT", -355.28),
+    (date(2024, 12, 31), "CARD PROCESSOR PAYOUT", 1036.70),
+], columns=["bank_date", "description", "amount"])
+bank
+```
+
+Bank lines rarely carry our payout number. So we match on the amount
+first, and then check that the dates are close. A payout or a debit can
+reach the bank a day later than the processor's date.
+
+```{python}
+books = payout_table()[["payout_id", "payout_date", "net"]].rename(columns={"net": "amount"})
+books = books[books.payout_date <= date(2024, 12, 31)]
+match = bank.merge(books, on="amount", how="outer", indicator=True)
+match["days_late"] = (pd.to_datetime(match.bank_date) - pd.to_datetime(match.payout_date)).dt.days
+match["result"] = np.where((match._merge == "both") & (match.days_late.abs() <= 2), "matched",
+                           np.where(match._merge == "left_only", "not a payout", "missing in bank"))
+match.sort_values("bank_date")[["bank_date", "description", "amount", "payout_id",
+                                 "days_late", "result"]]
+```
+
+Seven payouts, seven bank lines, all matched. The negative payout
+reached the bank one day after the processor's date. The ACH credit
+from Wasatch Trail Supply is not a card payout. It is a wholesale
+customer paying an invoice, and accounts receivable matches it
+(@sec-ch14). If a payout were missing in the bank, finance would ask the processor
+at once.
+
+## Money in transit at month end
+
+On 31 December the books close for the year. Is account 1050 zero? It
+should not be. The captures of 30 and 31 December are still with the
+processor. They will arrive on Thursday 2 January, because 1 January is
+a bank holiday.
+
+```{python}
+year_end = date(2024, 12, 31)
+waiting = [p for p in o2c.payments.values()
+           if p.method == "card" and p.payment_date <= year_end
+           and (not p.payout_id or o2c.payouts[p.payout_id].payout_date > year_end)]
+print(f"Card clearing (1050) at {year_end}: ${gl.balance('1050', year_end):,.2f}")
+print(f"Captured, not paid out: {len(waiting)} payments, "
+      f"${sum(p.amount for p in waiting):,.2f}")
+print("AR check:", o2c.reconcile(year_end))
+```
+
+The balance of 1050 equals the captures not paid out yet. Finance runs
+this test at every month end. If the two differ, a payment was captured
+twice, a payout was posted with the wrong amount, or the processor
+missed something.
+
+On the balance sheet, \$1,032.79 of money in transit is a real asset.
+The processor owes it to us. It is not cash yet, so it is not in
+account 1000.
+
+@fig-clearing shows the waiting room over December.
+
+```{python}
+#| label: fig-clearing
+#| fig-cap: "Balance of account 1050 Card Payments Clearing at the end of each day in December 2024. It rises with captures and falls with payouts. After Christmas, refunds and chargebacks push it below zero for three days: then Pinecrest owes the processor."
+days = pd.date_range("2024-12-07", "2024-12-31").date
+balance = pd.Series([float(gl.balance("1050", d)) for d in days], index=days)
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.bar([f"{d:%d}" for d in days], balance.values,
+       color=[CORAL if v < 0 else PLUM for v in balance.values])
+ax.axhline(0, color=GREY, linewidth=1)
+money_axis(ax)
+ax.set_xlabel("Day of December 2024")
+ax.set_ylabel("Balance of account 1050")
+ax.set_title("Card clearing: money in transit each day")
+plt.show()
+```
+
+The bars rise when the warehouse ships and fall on every payout.
+The bars on Saturday the 14th and Sunday the 15th wait for the Monday payout. From
+17 to 25 December our small sample has no orders, so the bar is empty.
+From 26 to 28 December, chargebacks and refunds push the balance below
+zero. A negative clearing balance means we owe the processor. The
+negative payout on the 30th settles it.
+
+On 2 January the money arrives, and the waiting room is empty again.
+
+```{python}
+jan = o2c.payout("PYO-250102", date(2025, 1, 2), captured_through=year_end)
+print(f"{jan.payout_id}: {len(jan.payments)} payments, net ${jan.net:,.2f}")
+print(f"Card clearing (1050) on 2 January: ${gl.balance('1050', date(2025, 1, 2)):,.2f}")
+```
+
+Finally the chart promised earlier. @fig-effective-fee plots the
+effective fee rate of every payment Pinecrest captured in December.
+
+```{python}
+#| label: fig-effective-fee
+#| fig-cap: "Effective card fee rate by order size at 2.9% plus 30 cents. The line is the formula; the dots are Pinecrest's captured payments in December 2024. Small orders pay a much higher share."
+paid = np.array([float(p.amount) for p in o2c.payments.values()
+                 if p.payment_id.startswith("PMT-")])
+a = np.linspace(8, 520, 300)
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(a, (0.029 + 0.30 / a) * 100, color=PLUM, linewidth=2, label="2.9% + 30 cents")
+ax.scatter(paid, (0.029 + 0.30 / paid) * 100, color=CORAL, s=25, zorder=3,
+           label="Captured payments")
+ax.axhline(2.9, color=GREY, linestyle="--", linewidth=1, label="2.9% floor")
+money_axis(ax, axis="x")
+ax.set_xlabel("Payment amount")
+ax.set_ylabel("Fee as a share of the payment (%)")
+ax.set_ylim(0, 6)
+ax.set_title("Small orders pay a larger share in card fees")
+ax.legend()
+plt.show()
+```
+
+Most dots sit between 3% and 3.5%. The few orders of \$20 to \$30, such
+as a pack of socks with shipping, climb to 4% and more. This is one reason
+many stores set a free shipping threshold or a minimum order: the 30
+cents hurts most on small baskets.
+
+::: {.callout-important title="Card data security"}
+Pinecrest never sees or stores a card number. The checkout page shows a
+payment field that the processor serves, and the card number goes
+straight from the shopper's browser to the processor. The processor
+keeps it and sends back a **token**, a stand-in code that is useless to
+a thief. Our ERP keeps only the token, the authorization id and perhaps
+the last four digits. **PCI DSS** (the Payment Card Industry Data
+Security Standard) is the set of security rules that every business
+that handles card data must follow, and a store that never touches card
+numbers has far fewer of these rules to meet.
+:::
+
+::: {.callout-tip title="In the real world"}
+- **Payout reports.** Every processor offers a report that lists each
+  payment, refund, fee and chargeback inside each payout. Finance loads
+  it every day and matches it line by line, as we did with
+  `payout_table()`. Large stores load it into the ERP automatically.
+- **Pricing models.** Small stores usually pay a flat rate like 2.9%
+  plus 30 cents. Large stores often pay "interchange plus": the actual
+  interchange of each card, plus a small processor margin.
+- **Holds and reserves.** A processor may hold back part of each payout
+  as a **reserve** when it expects many refunds or chargebacks. The
+  reserve is still our money, so it gets its own asset account.
+:::
+
+## Summary
+
+- A card payment involves five parties: cardholder, issuing bank, card
+  network, payment processor and our bank.
+- It moves in four steps. **Authorization** holds the money at
+  checkout. **Capture** asks for it when the goods ship. **Settlement**
+  moves it between banks. The **payout** brings it to our bank, minus
+  fees.
+- Captured money waits in account 1050 Card Payments Clearing. The
+  payout posts Dr 1000 cash (net), Dr 6510 fees, Cr 1050.
+- The fee is $f = p \cdot a + c$. The effective rate $p + c/a$ is much
+  higher for small orders.
+- The gap between sales and the bank deposit is timing (not shipped,
+  not paid out yet) plus fees. A bridge table names every step.
+- Card refunds and chargebacks come out of the next payout. When they
+  are larger than the captures, the payout is negative and the
+  processor takes money from the bank.
+- A chargeback posts Dr 6650, Cr 1050 for the amount plus a fee. If we
+  win, the amount comes back. The fee never does.
+- Every payout must match a bank line. At month end, the balance of
+  1050 is money in transit, and it must equal the captures not yet
+  paid out.
+
+## Try it yourself
+
+1. Use `card_fee()` to find the order amount at which the effective
+   rate is exactly 3.5%. Then solve $0.035 = 0.029 + 0.30/a$ by hand.
+   Do you get the same answer?
+2. Change `morning()` so the processor pays out one day after capture
+   instead of two. Run the week again. How do the Tuesday bridge and
+   the Monday payout change?
+3. Refund half of Sarah Norris's boots (`INV-610002`, line 3) on
+   13 December with `authorize_return`, `receive_return`, `credit_memo`
+   and `refund`. Which payout shows the deduction?
+4. Add a third chargeback, reason "not as described", on any payment,
+   and resolve it as won. What is the total in account 6650 now? Which
+   part of it can never come back?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Cardholder | The person who owns the card and pays with it |
+| Issuing bank | The bank that gave the card to the cardholder and approves each payment |
+| Card network | The company that connects the banks and sets the card rules, such as Visa or Mastercard |
+| Payment processor | The company that handles card payments for the store and pays the money out |
+| Authorization | A check at checkout that puts a hold on the card; no money moves |
+| Capture | The request to take the authorized money, made when the goods ship |
+| Settlement | The movement of money between the banks after capture |
+| Payout | One transfer from the processor to the store for many payments, minus fees |
+| Clearing account | An account that holds an amount for a short time and should return to zero |
+| Money in transit | Captured card money the processor has not paid out yet |
+| Interchange | The part of the card fee that goes to the issuing bank |
+| Effective fee rate | The fee as a share of the payment amount |
+| Negative payout | A payout where refunds and chargebacks are larger than captures, so the processor takes money from the bank |
+| Chargeback | A payment taken back by the issuing bank after the cardholder disputes it |
+| Bank reconciliation | Matching each bank statement line to a record in the books |
+| Token | A stand-in code the processor gives in place of the card number |
+| PCI DSS | The security rules for every business that handles card data |

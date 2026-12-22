@@ -1,0 +1,98 @@
+# Preface {.unnumbered}
+
+> **About this edition (version 2.0)**
+>
+> This book is a revised edition of my earlier e-commerce project, eCommerce.ai, which was written in Julia in 2022 for a Retail 4.0 hackathon. The original book and code are at <https://github.com/AmitXShukla/ecommerce/tree/v1-julia>.
+>
+> Version 2.0 is rewritten in Python and posts every sale into the general ledger from book 1. It keeps the first edition's ideas, such as weather and events data, sales by region and item, revenue forecasting, items bought together and guided buying, and adds the full order to cash process: checkout, shipping, invoices, card payments, returns and collections.
+
+On Black Friday, an online store can take more orders before lunch than
+it takes in a normal week. The shoppers are ready. The payment system is
+ready. But if the store promises a jacket it does not have, the best day
+of the year turns into a week of cancelled orders, refunds and unhappy
+customers.
+
+Selling online looks simple from the outside: a web page, a cart and a
+"Pay now" button. Behind that button sits a whole chain of work. The
+store must know what it has on the shelf, set it aside for the order,
+pick it, pack it, ship it, bill it, collect the money, take returns and
+put every dollar in the right place in the books.
+
+That chain is called **order to cash**. This book builds it in Python,
+step by step, for a small online store. Then we use the data it collects
+to understand our customers, forecast sales with weather and holidays,
+recommend products and spot fraud.
+
+## The ERP from Scratch series
+
+This book is the third of four in the **ERP from Scratch** series. Together, the four books are one course, all in Python, that builds a working ERP from double-entry basics to AI agents. Every module in the series posts journal entries into the general ledger from book 1, so all four books share one data model.
+
+1. **[General ledger](https://amitxshukla.github.io/GeneralLedger/):** the core that every other module posts into.
+2. **[Procure to pay](https://amitxshukla.github.io/P2P/):** buying from suppliers and paying them.
+3. **[E-commerce](https://amitxshukla.github.io/ecommerce/)** (this book): selling to customers and collecting the cash.
+4. **[AI agents](https://amitxshukla.github.io/erpagents/):** assistants that read and act across all three.
+
+Each name above opens that book's website. Book 4 is still being written, so its link works once it is published.
+
+You do not need to read books 1 or 2 first. When we need an idea from the
+general ledger, such as a journal entry or a trial balance, we explain it
+again in a few sentences. Procure to pay is the other side of the same
+coin: book 2 buys goods from suppliers, and this book sells them to
+customers.
+
+## Who this book is for
+
+- You know basic Python: variables, functions, lists, dictionaries and loops.
+- You do **not** need to know accounting, retail or e-commerce. We explain
+  every word the first time we use it.
+- English does not need to be your first language. We use short sentences
+  and simple words on purpose.
+
+## How this book is organized
+
+| Part | What you learn |
+|------|----------------|
+| 1. The story and the process | Why stores oversell on Black Friday, a first look at sales data, the order to cash process, setup, the data model and the product catalog |
+| 2. Selling and collecting | Customers, the cart and checkout, sales orders, shipping, invoices and revenue, card payments, returns, credit and collections, aging and sales tax |
+| 3. Demand and stock | Weather, holidays and events, inventory for online selling, and three years of sample data |
+| 4. Analytics | Postgres and sales questions, customer cohorts and lifetime value, the checkout funnel, promotions and dashboards |
+| 5. ML for e-commerce | Forecasting revenue, items bought together, recommendations, repeat buyers, fraud, late payments and a REST API |
+| Appendix | The same order to cash module in Julia, the language of the first edition |
+
+Each chapter is also a YouTube episode. The code for each chapter has
+its own tag in the repository (`ch01`, `ch02` and so on), so you can start
+from exactly the same point as the video.
+
+## The sample company
+
+All examples use **Pinecrest Outfitters**, an online store for outdoor
+gear: tents, sleeping bags, rain jackets, down jackets, boots and camp
+kitchen gear. It sells to shoppers all over the United States from its
+website, and to six independent outdoor shops on credit. It ships from
+two fulfillment centers, one near Denver, Colorado and one near Reno,
+Nevada.
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its customers and its wholesale shops are not
+real. We create their numbers with Python, so they look and behave like
+the sales data of a real online store: busy Mondays, tents in summer,
+down jackets in winter, rain gear in spring and fall, and a huge spike
+on Black Friday. Real ERP data has the same shape: products, customers,
+orders, shipments, invoices and payments. So everything you learn here
+works on real data too.
+:::
+
+## How to read the code
+
+Code in this book looks like this:
+
+```python
+from erp_o2c import OrderToCash
+```
+
+You can type it into a Jupyter notebook or run the chapter files yourself.
+@sec-ch04 shows how to set up Python and install the two packages we use:
+`erp_gl`, the general ledger from book 1, and `erp_o2c`, the order to cash
+module we build in this book.
+
+*Amit Shukla*

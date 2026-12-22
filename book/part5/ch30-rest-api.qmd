@@ -1,0 +1,1889 @@
+# A REST API for the online store {#sec-ch30}
+
+**In this chapter**
+
+- Why an online store needs a REST API, and which programs use it: the storefront, the mobile app, the warehouse, the card processor and the back office.
+- How to wrap the `OrderToCash` module in a FastAPI web service, with Pydantic models, money as strings and honest status codes.
+- How to make checkout safe to retry with an `Idempotency-Key`, and how to trust a payout webhook with an HMAC signature.
+- How to walk one Black Friday order through the API, from cart to return, and see every journal entry it posts.
+- How to add read-only analytics and recommendations on the database of part 4.
+
+## Black Friday, 6:02 in the morning
+
+It is Friday, November 29, 2024. Black Friday. Maya Chen opens the
+Pinecrest Outfitters app on a phone in Sacramento. Maya wants the
+Summit 650 down jacket in size M, a two-pack of hiking socks and a
+headlamp, types the code `BLACKFRIDAY25` and taps "Pay".
+
+The phone app does not open the ERP's database. It sends a few small
+messages over the internet to a program that sits in front of the ERP.
+That program is an **API**, short for application programming interface:
+a set of rules that one program uses to ask another program to do
+something. The API checks each message, asks the order to cash module to
+do the work, and answers.
+
+Maya's phone app is only one of many programs that talk to the same API on
+Black Friday:
+
+| Program | What it asks | Who uses it |
+|---|---|---|
+| Storefront website and mobile app | "Show me the jacket. Is it in stock? Put it in my cart. Check out." | Shoppers like Maya |
+| Warehouse system | "Ship this order. Bill it. Capture the card." | Pickers and packers in Reno and Denver |
+| Card processor | "Here is today's payout to your bank." | The payment company, by itself, at night |
+| Customer service screen | "Start a return. The box arrived. Refund the customer." | Agents on the phone |
+| Finance dashboards | "Show the aging, the sales tax and the trial balance." | The controller |
+| Analytics and marketing | "Sales by month. What else do people buy with this tent?" | Analysts, the website's "you may also like" box |
+
+Each program is written by a different team, often in a different
+language. Some belong to other companies. The only thing they share is
+the API (@fig-ch30-clients). @sec-ch01 told the story of a shop that sold
+what it did not have. Every one of these programs must see the same stock
+and follow the same rules, so the API is where that promise is kept.
+
+```{mermaid}
+%%| label: fig-ch30-clients
+%%| fig-cap: "Many programs, one door. Every request passes through the API, which checks it. Only the order to cash module posts to the ledger."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    S["Storefront and mobile app"] --> API
+    W["Warehouse system"] --> API
+    P["Card processor webhook"] --> API
+    C["Customer service screen"] --> API
+    F["Finance dashboards"] --> API
+    API["REST API: checks every request"] --> M["OrderToCash module"]
+    M --> G["General ledger (book 1)"]
+    API --> R["Reporting database (part 4)"]
+```
+
+The first edition of this book promised live, real-time numbers on
+every mobile and web device. An API is how those devices get them. This
+chapter builds that door in Python, for the whole order to cash process.
+It is the last chapter of the book, and it ties all the earlier parts
+together.
+
+## REST in plain words
+
+The most common style of web API is **REST** (representational state
+transfer). The name sounds academic, but the idea has four simple parts.
+
+**1. Resources.** A **resource** is a thing the API knows about: a
+product, a cart, an order, a return. Each has an address, a **path**. A
+collection has a plural name, and one item adds its ID:
+
+```text
+/v1/products                  all products
+/v1/products/DJK-5001-M       one product
+/v1/carts/CART-24110001/items the items of one cart
+```
+
+The `/v1` at the start is the **version** of the API. When we must break
+old clients one day, we publish `/v2` next to it.
+
+**2. Verbs.** The client says what it wants with an **HTTP method**,
+usually called a verb. `GET` reads and changes nothing. `POST` creates
+something or starts an action, like a checkout. `PUT`, `PATCH` and
+`DELETE` replace, change and remove. Our API uses only `GET` and `POST`.
+Book 1 taught that we never delete a posted journal entry; we reverse
+it. The same holds for documents: a shipped order comes back as a return,
+not as a `DELETE`.
+
+**3. Status codes.** Every answer starts with a three-digit **status
+code**. 2xx means success, 4xx means the client must change something,
+5xx means the server failed.
+
+| Code | Name | When our API sends it |
+|---|---|---|
+| 200 | OK | A read, or a retry of something already done |
+| 201 | Created | A new cart, order, shipment, return or payout |
+| 401 | Unauthorized | A back-office call without the right key, or a webhook with a bad signature |
+| 404 | Not Found | No such product, cart, order or return |
+| 409 | Conflict | The request breaks a business rule: not enough stock, a credit hold, a cart already checked out |
+| 422 | Unprocessable Content | The data has the wrong shape: a bad state code, a negative quantity, a missing header |
+
+A client can act on each code. A 422 means "fix the field and try
+again". A 409 means "the data is fine, but the business says no": show
+the shopper how many jackets are left. A 401 means "sign in".
+
+**4. JSON.** Requests and answers carry **JSON** (JavaScript Object
+Notation), plain text that looks almost like a Python dict:
+
+```json
+{"sku": "DJK-5001-M", "list_price": "189.00", "available_total": 3}
+```
+
+The price is a **string**, `"189.00"`, not a number. Most languages read
+a JSON number as a floating point number, and floats cannot hold cents
+exactly: `0.1 + 0.2` is not `0.3` (book 1, chapter 4). A string can be
+read straight into an exact decimal type. Dates travel as strings too,
+in the **ISO 8601** format `2024-11-29`.
+
+A REST API is also **stateless**: each request carries everything the
+server needs. The server does not remember "the shopper's last page".
+The cart lives on the server as a resource, so any copy of the server
+can answer the next request.
+
+## The tools: FastAPI and Pydantic
+
+We build the API with **FastAPI**, a popular Python web framework, and
+**Pydantic**, the library FastAPI uses to check data.
+
+- A decorator such as `@shop.get("/products")` turns a Python function
+  into an **endpoint**: one verb on one path.
+- A **Pydantic model** is a class that lists each field and its type.
+  FastAPI reads the request into the model. If the JSON does not fit,
+  FastAPI answers 422 before our code runs.
+- FastAPI writes an **OpenAPI** description of the whole API, a standard
+  document that other teams read to build their clients.
+
+One design rule runs through the whole chapter: **the API adds no
+business logic of its own.** Prices, promo codes, sales tax, stock
+reservation, credit limits and postings all live in the `OrderToCash`
+class from part 2. The API checks the shape of each request, calls the
+module, and turns the result or the error into JSON. So the phone app,
+the warehouse and the customer service screen always follow the same
+rules.
+
+```{python}
+import hashlib, hmac, itertools, json
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated, Generic, Literal, TypeVar
+
+import pandas as pd
+import matplotlib.pyplot as plt
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, Field, ValidationError
+
+from erp_gl import money
+from erp_o2c import Customer, CreditHoldError
+from erp_o2c.sample_data import new_pinecrest, web_customers
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, money_axis
+use_book_style()
+```
+
+`fastapi` and `httpx` are in the book's `requirements.txt`. `httpx` is
+the HTTP client behind FastAPI's test client, which we use to call the
+API without starting a server.
+
+## Building the API
+
+We build the API in small groups of endpoints. Each group is a function
+that receives a **router** (an `APIRouter`, a container of endpoints)
+and the `OrderToCash` object. At the end, an app factory plugs every
+group into one app. Here is the plan. "Key" means the call needs the
+back-office API key; "Posts" lists what the call sends to the ledger.
+
+| Verb and path | Who calls it | Key | Posts |
+|---|---|---|---|
+| `GET /v1/products`, `GET /v1/products/{sku}` | Storefront | no | nothing |
+| `POST /v1/carts`, `POST /v1/carts/{cart_id}/items` | Storefront | no | nothing |
+| `GET /v1/carts/{cart_id}/totals` | Storefront | no | nothing |
+| `POST /v1/carts/{cart_id}/checkout` | Storefront (with `Idempotency-Key`) | no | nothing (reserve and authorize) |
+| `GET /v1/orders/{order_id}` | Storefront | no | nothing |
+| `POST /v1/orders` | Back office, wholesale orders | yes | nothing (may be put on credit hold) |
+| `POST /v1/orders/{order_id}/fulfill` | Warehouse | yes | shipment, invoice, card capture |
+| `POST /v1/webhooks/payouts` | Card processor (HMAC signature) | no | payout and fees |
+| `POST /v1/returns` | Storefront | no | nothing |
+| `POST /v1/returns/{rma_id}/receive` | Warehouse | yes | goods back to stock (or shrinkage) |
+| `POST /v1/returns/{rma_id}/credit` | Customer service | yes | credit memo and refund |
+| `GET /v1/customers/{customer_id}/statement` | Customer service | yes | nothing |
+| `GET /v1/reports/aging`, `GET /v1/reports/sales-tax` | Finance | yes | nothing |
+| `GET /v1/ledger/trial-balance`, `GET /v1/ledger/entries` | Finance | yes | nothing |
+| `GET /v1/analytics/sales-by-month` | Dashboards (reporting database) | no | nothing |
+| `GET /v1/recommendations/{sku}` | Storefront | no | nothing |
+
+The last two read the reporting database of part 4. We add them at the
+end of the chapter.
+
+### Shared pieces: pages, lookups and conflicts
+
+Three small helpers are used by every group.
+
+```{python}
+T = TypeVar("T")
+
+class Page(BaseModel, Generic[T]):
+    """One page of a long list."""
+    items: list[T]
+    total: int
+    limit: int
+    offset: int
+    next_offset: int | None
+
+def paginate(rows: list, limit: int, offset: int) -> dict:
+    nxt = offset + limit if offset + limit < len(rows) else None
+    return {"items": rows[offset:offset + limit], "total": len(rows),
+            "limit": limit, "offset": offset, "next_offset": nxt}
+
+def find(table: dict, key: str, what: str):
+    """Look up a document or master record, or answer 404 Not Found."""
+    if key not in table:
+        raise HTTPException(404, f"{what} {key} not found.")
+    return table[key]
+
+def conflict(error: str, message: str, **facts):
+    """The request is well formed, but a business rule says no: 409 Conflict."""
+    raise HTTPException(409, {"error": error, "message": message, **facts})
+```
+
+**Pagination** splits a long list into pages. The client asks for
+`limit` rows starting at `offset`, and the answer says how many rows
+there are in total and where the next page starts. Without it, one call
+for "all orders" on a busy day could send hundreds of thousands of rows.
+`Page` is a **generic** model: `Page[ProductOut]` is a page of products,
+`Page[AgingRow]` a page of aging rows.
+
+`find()` turns an unknown ID into 404. `conflict()` turns a broken
+business rule into 409, with a short machine-readable `error` code (for
+the app's logic) and a `message` (for people).
+
+### Errors from the module
+
+The module raises its own exceptions. We map each one to an answer once,
+for the whole app, with FastAPI **exception handlers**.
+
+```{python}
+def add_error_handlers(app: FastAPI) -> None:
+    def answer(error: str):
+        async def handler(request, exc):
+            return JSONResponse(status_code=409,
+                                content={"detail": {"error": error, "message": str(exc)}})
+        return handler
+    app.add_exception_handler(CreditHoldError, answer("credit_hold"))
+    app.add_exception_handler(PermissionError, answer("account_on_hold"))
+    app.add_exception_handler(ValueError, answer("business_rule"))
+```
+
+`CreditHoldError` is a kind of `PermissionError`, and FastAPI picks the
+handler of the most specific class. So shipping an order on credit hold
+answers `credit_hold`, a customer whose account is on hold answers
+`account_on_hold`, and any other rule the module enforces (a cart
+already checked out, a return of more than was invoiced) answers
+`business_rule`. All three are 409, and every answer keeps its message in
+the `detail` field, the same field FastAPI uses for 404 and 422.
+
+### A key for the back office
+
+Some routes are for shoppers: the catalog, carts, checkout. Others are
+for staff and partner systems: shipping, refunds, reports, the ledger.
+Those must not be open to anyone on the internet. We protect them with a
+simple **API key**: a secret string the caller sends in a header.
+
+```{python}
+def require_api_key(expected: str):
+    """A FastAPI dependency: refuse the call unless the X-API-Key header is right."""
+    def check(x_api_key: str = Header(default="")):
+        if not hmac.compare_digest(x_api_key.encode(), expected.encode()):
+            raise HTTPException(401, "Missing or wrong X-API-Key header.",
+                                headers={"WWW-Authenticate": "ApiKey"})
+    return check
+```
+
+A **dependency** is a function that FastAPI runs before the endpoint.
+We attach this one to the whole back-office router, so no back-office
+endpoint can forget it. `hmac.compare_digest()` compares the two
+strings in a way that takes the same time whether they differ in the
+first letter or the last, so an attacker cannot guess the key one letter
+at a time by timing the answers.
+
+::: {.callout-warning title="A teaching stand-in, not real security"}
+One shared key for the whole back office is fine for this chapter and
+for a quick internal tool. It is not how a real store protects money.
+A real API signs in each person and each system, gives each a token with
+only the rights it needs (the warehouse may ship, but not refund), and
+keeps an audit trail of who did what. "Running it for real", near the
+end of this chapter, lists what to add.
+:::
+
+### The catalog, with stock by center
+
+Shoppers start with the catalog. A response model is a **contract**: it
+lists exactly the fields we promise to send. The product's cost and
+margin stay inside the ERP, because a shopper must never see them.
+
+```{python}
+class ProductOut(BaseModel):
+    sku: str
+    name: str
+    category: str
+    list_price: Decimal
+    available: dict[str, int]          # units we can still sell, by fulfillment center
+    available_total: int
+
+def add_catalog_routes(shop: APIRouter, o2c) -> None:
+    def product_out(p) -> ProductOut:
+        by_center = {loc: max(o2c.available(p.sku, loc), 0) for loc in o2c.locations}
+        return ProductOut(sku=p.sku, name=p.name, category=p.category, list_price=p.list_price,
+                          available=by_center, available_total=sum(by_center.values()))
+
+    @shop.get("/products", response_model=Page[ProductOut], tags=["storefront"])
+    def list_products(category: str | None = Query(None, max_length=40),
+                      limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
+        rows = [product_out(p) for p in o2c.products.values()
+                if category is None or p.category == category]
+        return paginate(rows, limit, offset)
+
+    @shop.get("/products/{sku}", response_model=ProductOut, tags=["storefront"])
+    def get_product(sku: str):
+        return product_out(find(o2c.products, sku, "Product"))
+```
+
+`list_price` is a `Decimal`. Pydantic writes a `Decimal` to JSON as a
+string, so `189.00` leaves the server as `"189.00"`. We get the money
+rule for free.
+
+`available` is on hand minus reserved, the number from @sec-ch09, for
+each fulfillment center. It is the number the storefront must show. On
+hand alone would let two shoppers buy the same last jacket.
+
+`{sku}` in the path becomes the argument `sku`: a **path parameter**.
+`category`, `limit` and `offset` are not in the path, so FastAPI reads
+them from the **query string**, as in `/v1/products?category=Tents&limit=5`.
+`Query(20, ge=1, le=100)` sets a default and limits: a client cannot ask
+for a million rows in one page.
+
+### Carts and totals
+
+A cart lives on the server. The request models are stricter than the
+response models, because requests come from outside and we cannot trust
+them.
+
+```{python}
+Qty = Annotated[int, Field(gt=0, le=1000)]
+
+class CartIn(BaseModel):
+    customer_id: str = Field(pattern=r"^CUS-\d{6}$")    # a guest gets a customer record first
+    ship_to_state: str = Field(pattern=r"^[A-Z]{2}$")
+    promo_code: str = Field(default="", max_length=20)
+
+class CartItemIn(BaseModel):
+    sku: str = Field(max_length=20)
+    qty: int = Field(gt=0, le=20)                        # no shopper needs 500 headlamps
+
+class CartOut(BaseModel):
+    cart_id: str
+    status: str
+    customer_id: str
+    ship_to_state: str
+    promo_code: str
+    items: dict[str, int]
+    order_id: str
+
+class TotalsOut(BaseModel):
+    merchandise: Decimal
+    discount: Decimal
+    shipping: Decimal
+    tax: Decimal
+    total: Decimal
+    promo_applied: bool
+```
+
+Each `Field` is a rule Pydantic checks: the customer ID must look like
+`CUS-100245`, the state must be two capital letters, a cart line holds 1
+to 20 units. A guest shopper gets a customer record before the cart is
+created, as in @sec-ch08.
+
+```{python}
+def add_cart_routes(shop: APIRouter, o2c, clock, ids) -> None:
+    def cart_out(c) -> CartOut:
+        return CartOut(cart_id=c.cart_id, status=c.status, customer_id=c.customer_id,
+                       ship_to_state=c.ship_to_state, promo_code=c.promo_code,
+                       items=dict(c.items), order_id=c.order_id)
+
+    @shop.post("/carts", response_model=CartOut, status_code=201, tags=["storefront"])
+    def create_cart(body: CartIn):
+        find(o2c.customers, body.customer_id, "Customer")
+        cart = o2c.new_cart(f"CART-{next(ids['cart'])}", pd.Timestamp(clock()),
+                            body.customer_id, body.ship_to_state)
+        cart.promo_code = body.promo_code
+        return cart_out(cart)
+
+    @shop.post("/carts/{cart_id}/items", response_model=CartOut, tags=["storefront"])
+    def add_item(cart_id: str, body: CartItemIn):
+        cart = find(o2c.carts, cart_id, "Cart")
+        find(o2c.products, body.sku, "Product")
+        check_stock(o2c, body.sku, cart.items.get(body.sku, 0) + body.qty)
+        cart.add(body.sku, body.qty)          # a checked-out cart raises ValueError: 409
+        return cart_out(cart)
+
+    @shop.get("/carts/{cart_id}/totals", response_model=TotalsOut, tags=["storefront"])
+    def cart_totals(cart_id: str):
+        return o2c.cart_totals(find(o2c.carts, cart_id, "Cart"), clock())
+
+def check_stock(o2c, sku: str, qty: int) -> None:
+    have = max(o2c.available(sku), 0)
+    if qty > have:
+        conflict("not_enough_stock", f"Only {have} of {sku} left.", sku=sku,
+                 wanted=qty, available=have)
+```
+
+`cart_totals()` is the module's own method from @sec-ch08: price list,
+promo code, free shipping from \$99, and sales tax by state. It posts
+nothing. The endpoint just returns its dict, and the `TotalsOut` model
+turns each `Decimal` into a string.
+
+`check_stock()` is the one rule the API adds, and it is a policy, not a
+calculation: the storefront does not let a shopper put more units in the
+cart than we can sell. That is the lesson of @sec-ch01. The module would
+accept the order and backorder the rest; the API answers 409 with the
+number that is left, so the app can say "only 2 left".
+
+`clock` is a function that returns today's business date. A real server
+uses `date.today`. We pass our own clock, so the walk-through can happen
+on Black Friday 2024. This is a common trick for testing code that
+depends on the date.
+
+### Checkout and the Idempotency-Key
+
+Checkout is the most important call in the store. Maya taps "Pay". The
+phone sends the request, but the train goes into a tunnel and the answer
+never arrives. Did the order go through? The app does not know, so it
+sends the request again. If the server makes a second order, Maya gets
+two jackets and two card charges.
+
+An operation is **idempotent** when doing it twice has the same effect as
+doing it once. @sec-ch08 made `o2c.checkout()` idempotent: a second
+checkout of the same cart returns the same order. The API adds the usual
+web tool on top, an **idempotency key**. The app makes a random key once
+per "Pay" tap and sends it in the `Idempotency-Key` header with every
+retry. The server remembers each key and the order it created
+(@fig-ch30-checkout).
+
+```{mermaid}
+%%| label: fig-ch30-checkout
+%%| fig-cap: "Checkout through the API. The first request reserves stock and authorizes the card; nothing is posted. A retry with the same Idempotency-Key gets the same order back."
+sequenceDiagram
+    participant App as Phone app
+    participant API as REST API
+    participant O2C as OrderToCash
+    participant GL as Ledger
+    App->>API: POST /v1/carts/CART-24110001/checkout (Idempotency-Key k1)
+    API->>API: key k1 seen before? no
+    API->>O2C: check stock, checkout(cart, order_id, today)
+    O2C->>O2C: choose center, reserve stock, authorize card
+    Note over O2C,GL: An order is a promise. No journal entry yet.
+    O2C-->>API: SalesOrder SO-24110001
+    API->>API: remember k1 = SO-24110001
+    API-->>App: 201 Created (the answer is lost in a tunnel)
+    App->>API: POST same checkout again (Idempotency-Key k1)
+    API->>API: key k1 seen before? yes
+    API-->>App: 200 OK, SO-24110001, Idempotent-Replayed true
+```
+
+```{python}
+class OrderLineOut(BaseModel):
+    line_no: int
+    sku: str
+    qty: int
+    unit_price: Decimal
+    amount: Decimal
+    qty_reserved: int
+    qty_shipped: int
+    qty_backordered: int
+
+class OrderOut(BaseModel):
+    order_id: str
+    order_date: date
+    customer_id: str
+    status: str
+    location: str
+    promo_code: str
+    merchandise: Decimal
+    authorized: Decimal | None              # card orders: the amount held on the card
+    lines: list[OrderLineOut]
+
+def order_out(o2c, o) -> OrderOut:
+    auth = o2c.authorizations.get(o.order_id)
+    lines = [OrderLineOut(line_no=l.line_no, sku=l.sku, qty=l.qty, unit_price=l.unit_price,
+                          amount=l.amount, qty_reserved=l.qty_reserved, qty_shipped=l.qty_shipped,
+                          qty_backordered=l.qty_backordered) for l in o.lines]
+    return OrderOut(order_id=o.order_id, order_date=o.order_date, customer_id=o.customer.customer_id,
+                    status=o.status, location=o.location, promo_code=o.promo_code,
+                    merchandise=o.merchandise, authorized=auth.amount if auth else None, lines=lines)
+```
+
+```{python}
+def add_checkout_route(shop: APIRouter, o2c, clock, ids, keys: dict) -> None:
+    @shop.post("/carts/{cart_id}/checkout", response_model=OrderOut, status_code=201,
+               tags=["storefront"])
+    def checkout(cart_id: str, response: Response,
+                 idempotency_key: str = Header(min_length=8, max_length=64)):
+        if idempotency_key in keys:                       # a retry of the same "Pay" tap
+            first_cart, order_id = keys[idempotency_key]
+            if first_cart != cart_id:
+                conflict("key_reused", "This Idempotency-Key was used for another cart.")
+            response.status_code = 200
+            response.headers["Idempotent-Replayed"] = "true"
+            return order_out(o2c, o2c.orders[order_id])
+        cart = find(o2c.carts, cart_id, "Cart")
+        if cart.status == "checked_out":                  # a new key, but the same cart
+            response.status_code = 200
+            order = o2c.checkout(cart_id, cart.order_id, clock())   # the module returns the old order
+        else:
+            for sku, qty in cart.items.items():
+                check_stock(o2c, sku, qty)                # someone may have bought them meanwhile
+            order = o2c.checkout(cart_id, f"SO-{next(ids['order'])}", clock())
+        keys[idempotency_key] = (cart_id, order.order_id)
+        return order_out(o2c, order)
+```
+
+The endpoint protects checkout twice. The key catches a retry of the same
+tap. The cart's own status catches a second tap that made a new key (for
+example after the app restarted): the module returns the order it already
+made. `idempotency_key: str = Header(...)` reads the `Idempotency-Key`
+header; FastAPI turns the underscore into a dash. Without the header,
+the answer is 422, so a client cannot forget it.
+
+The stock check runs again at checkout, because on Black Friday the last
+jacket can go to another shopper between "add to cart" and "Pay".
+
+### Orders and fulfillment
+
+The shopper's app reads an order to show its status. The warehouse
+system tells us when an order leaves the building. Wholesale shops order
+through a sales rep, so the back office can also create an order on
+credit terms.
+
+```{python}
+class WholesaleOrderIn(BaseModel):
+    customer_id: str = Field(pattern=r"^CUS-W\d{3}$")
+    items: dict[str, Qty] = Field(min_length=1, max_length=50)
+
+class FulfillOut(BaseModel):
+    order_id: str
+    shipment_id: str
+    invoice_id: str
+    payment_id: str | None                  # card orders only
+    cogs: Decimal
+    invoice_total: Decimal
+    order_status: str
+
+def add_order_routes(shop: APIRouter, office: APIRouter, o2c, clock, ids) -> None:
+    @shop.get("/orders/{order_id}", response_model=OrderOut, tags=["storefront"])
+    def get_order(order_id: str):
+        return order_out(o2c, find(o2c.orders, order_id, "Order"))
+
+    @office.post("/orders", response_model=OrderOut, status_code=201, tags=["back office"])
+    def create_wholesale_order(body: WholesaleOrderIn):
+        find(o2c.customers, body.customer_id, "Customer")
+        for sku in body.items:
+            find(o2c.products, sku, "Product")
+        order = o2c.new_order(f"SO-{next(ids['order'])}", clock(), body.customer_id, body.items)
+        loc = o2c.choose_location(order.lines, order.ship_to_state)
+        return order_out(o2c, o2c.place_order(order, loc))
+```
+
+A wholesale order over the shop's credit limit is still created, with
+status `credit_hold`, and nothing is reserved (@sec-ch14). The answer is
+201 because the order now exists and waits for a credit manager.
+
+Fulfillment is one call for the warehouse: ship, invoice and, for a card
+order, capture the card. The document numbers follow the order number,
+so `SO-24110001` ships as `SHP-24110001` and is billed on `INV-24110001`.
+
+```{python}
+def add_fulfill_route(office: APIRouter, o2c, clock) -> None:
+    @office.post("/orders/{order_id}/fulfill", response_model=FulfillOut, status_code=201,
+                 tags=["back office"])
+    def fulfill(order_id: str):
+        order = find(o2c.orders, order_id, "Order")
+        n = order_id.removeprefix("SO-")
+        if f"SHP-{n}" in o2c.shipments:
+            conflict("already_fulfilled", f"{order_id} was already shipped as SHP-{n}.")
+        if order.payment_method == "card":
+            inv = o2c.fulfill(order_id, clock(), n=n)     # ship + invoice + capture the card
+        else:                                             # wholesale: ship and bill on terms
+            shp = o2c.ship(f"SHP-{n}", order_id, clock())
+            inv = o2c.invoice(f"INV-{n}", shp.shipment_id)
+        pay = f"PMT-{n}" if f"PMT-{n}" in o2c.payments else None
+        return FulfillOut(order_id=order_id, shipment_id=inv.shipment.shipment_id,
+                          invoice_id=inv.invoice_id, payment_id=pay, cogs=inv.shipment.cost,
+                          invoice_total=inv.total, order_status=order.status)
+```
+
+The endpoint checks that the order was not already shipped, because a
+warehouse scanner can send the same "shipped" message twice. If the order
+is on credit hold, `o2c.ship()` raises `CreditHoldError`, and our handler
+answers 409 `credit_hold`. The warehouse cannot ship around a credit
+manager.
+
+### The payout webhook, signed with HMAC
+
+Most calls come from our own apps. One comes from outside: the card
+processor. Every night it sends the money it captured to our bank, minus
+its fees (@sec-ch12), and tells us with a **webhook**. A webhook is an
+HTTP request that another company's server sends to our API when
+something happens, instead of us asking again and again.
+
+A webhook URL is public. Anyone who finds it could send a fake "payout"
+and make our books show cash that never arrived. So the processor
+**signs** every message. It and we share a secret. It computes an
+**HMAC** (hash-based message authentication code) of the exact bytes of
+the body with that secret, and sends the result in a header. We compute
+the same HMAC. If the two match, the message came from someone who knows
+the secret, and nobody changed a single byte on the way.
+
+$$
+\text{signature} = \operatorname{HMAC\text{-}SHA256}(\text{secret}, \text{body})
+$$
+
+- $\text{secret}$ is the webhook secret that only the processor and we know.
+- $\text{body}$ is the raw bytes of the request, exactly as sent.
+- $\operatorname{HMAC\text{-}SHA256}$ mixes the two with the SHA-256 hash
+  function. Change one byte of either, and the result changes completely.
+
+In Python it is one line with the standard library: `hmac` and `hashlib`.
+
+```{python}
+def sign(secret: str, body: bytes) -> str:
+    return "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+
+class PayoutEvent(BaseModel):
+    payout_id: str = Field(pattern=r"^PYO-\d{6}$")
+    payout_date: date
+    captured_through: date                 # card captures up to this day are included
+
+class PayoutOut(BaseModel):
+    payout_id: str
+    payout_date: date
+    payments: int
+    gross: Decimal
+    fees: Decimal
+    deductions: Decimal                    # card refunds and chargebacks taken out
+    net: Decimal                           # what reaches the bank
+```
+
+```{python}
+def add_webhook_route(api: APIRouter, o2c, secret: str) -> None:
+    def payout_out(p) -> PayoutOut:
+        return PayoutOut(payout_id=p.payout_id, payout_date=p.payout_date,
+                         payments=len(p.payments), gross=p.gross, fees=p.fees,
+                         deductions=p.deductions, net=p.net)
+
+    @api.post("/webhooks/payouts", response_model=PayoutOut, status_code=201, tags=["webhooks"])
+    async def payout_webhook(request: Request, response: Response,
+                             x_signature: str = Header(default="")):
+        body = await request.body()                       # the raw bytes, before any parsing
+        if not hmac.compare_digest(x_signature, sign(secret, body)):
+            raise HTTPException(401, "Bad signature.")
+        try:
+            event = PayoutEvent.model_validate_json(body)
+        except ValidationError as e:
+            raise RequestValidationError(e.errors())     # 422, like any bad body
+        if event.payout_id in o2c.payouts:               # processors resend webhooks
+            response.status_code = 200
+            return payout_out(o2c.payouts[event.payout_id])
+        return payout_out(o2c.payout(event.payout_id, event.payout_date,
+                                     captured_through=event.captured_through))
+```
+
+Three details matter here.
+
+- We check the signature on the **raw bytes**, before we parse the JSON.
+  Parsing and writing JSON again can change spaces or the order of keys,
+  and then the signature would not match.
+- The check comes **first**. A message with a bad signature never reaches
+  the module, not even to look up an ID.
+- Processors send a webhook again when they do not get a quick 2xx, so
+  the endpoint is idempotent on `payout_id`. A second copy answers 200
+  and posts nothing.
+
+Real processors also put a timestamp inside the signed part and refuse
+messages older than a few minutes, so an old message cannot be replayed.
+We leave that for "Try it yourself".
+
+### Returns, credit memos and refunds
+
+Returns start with the shopper and end with the back office (@sec-ch13).
+The shopper asks for a return authorization. The warehouse receives the
+box. Customer service issues the credit memo and the refund.
+
+```{python}
+class ReturnLineIn(BaseModel):
+    order_line: int = Field(ge=1)
+    qty: int = Field(gt=0, le=100)
+
+class ReturnIn(BaseModel):
+    invoice_id: str = Field(pattern=r"^INV-\d+$")
+    lines: list[ReturnLineIn] = Field(min_length=1, max_length=50)
+    reason: str = Field(min_length=3, max_length=80)
+
+class ReturnOut(BaseModel):
+    rma_id: str
+    invoice_id: str
+    status: str
+    merchandise: Decimal
+    tax: Decimal
+
+class ReceiveIn(BaseModel):
+    condition: Literal["resaleable", "damaged"] = "resaleable"
+
+class CreditIn(BaseModel):
+    restocking_fee_pct: Decimal = Field(default=Decimal("0"), ge=0, le=Decimal("0.25"))
+
+class CreditOut(BaseModel):
+    rma_id: str
+    credit_id: str
+    credit_total: Decimal
+    refund_id: str | None
+    refund_amount: Decimal
+    invoice_balance_due: Decimal
+```
+
+```{python}
+def add_return_routes(shop: APIRouter, office: APIRouter, o2c, clock, ids) -> None:
+    def rma_out(r) -> ReturnOut:
+        return ReturnOut(rma_id=r.rma_id, invoice_id=r.invoice.invoice_id, status=r.status,
+                         merchandise=r.merchandise, tax=r.tax)
+
+    @shop.post("/returns", response_model=ReturnOut, status_code=201, tags=["storefront"])
+    def start_return(body: ReturnIn):
+        inv = find(o2c.invoices, body.invoice_id, "Invoice")
+        billed = {l.order_line for l in inv.lines}
+        if any(l.order_line not in billed for l in body.lines):
+            raise HTTPException(422, f"{inv.invoice_id} has no such line.")
+        lines = {l.order_line: l.qty for l in body.lines}
+        return rma_out(o2c.authorize_return(f"RMA-{next(ids['rma'])}", clock(), inv.invoice_id,
+                                            lines, body.reason))
+
+    @office.post("/returns/{rma_id}/receive", response_model=ReturnOut, tags=["back office"])
+    def receive_return(rma_id: str, body: ReceiveIn):
+        find(o2c.returns, rma_id, "Return")
+        return rma_out(o2c.receive_return(rma_id, clock(), condition=body.condition))
+
+    @office.post("/returns/{rma_id}/credit", response_model=CreditOut, status_code=201,
+                 tags=["back office"])
+    def credit_and_refund(rma_id: str, body: CreditIn):
+        rma = find(o2c.returns, rma_id, "Return")
+        n = rma_id.removeprefix("RMA-")
+        cm = o2c.credit_memo(f"CM-{n}", rma_id, clock(), body.restocking_fee_pct)
+        inv, rf = rma.invoice, None
+        if inv.balance_due < 0 and inv.order.payment_method == "card":
+            rf = o2c.refund(f"RF-{n}", clock(), inv.invoice_id, method="card", credit_id=cm.credit_id)
+        return CreditOut(rma_id=rma_id, credit_id=cm.credit_id, credit_total=cm.total,
+                         refund_id=rf.refund_id if rf else None,
+                         refund_amount=rf.amount if rf else Decimal("0.00"),
+                         invoice_balance_due=inv.balance_due)
+```
+
+The module keeps every rule: a shopper cannot return more than was
+invoiced, a return must be received before it is credited, and shipping
+is not credited back. The API only checks that each line exists on the
+invoice, because the module would otherwise fail with a Python error
+instead of a clear message.
+
+A card order that now has a credit balance is refunded to the same card.
+A wholesale shop on terms keeps the credit on its account, so there is
+no refund.
+
+### Reports and the ledger
+
+The last group is read-only and for the back office: a customer
+statement, the aging, the sales tax report, the trial balance and the
+journal itself.
+
+```{python}
+class StatementRow(BaseModel):
+    date: date
+    type: str
+    document: str
+    amount: Decimal
+    balance: Decimal
+
+class AgingRow(BaseModel):
+    customer_id: str
+    customer: str
+    current: Decimal
+    days_1_30: Decimal
+    days_31_60: Decimal
+    days_61_90: Decimal
+    days_over_90: Decimal
+    total: Decimal
+
+class TaxRow(BaseModel):
+    state: str
+    taxable: Decimal
+    exempt: Decimal
+    tax_charged: Decimal
+    tax_credited: Decimal
+    net_tax: Decimal
+
+class TrialBalanceRow(BaseModel):
+    account: str
+    name: str
+    debit: Decimal
+    credit: Decimal
+
+class TrialBalance(BaseModel):
+    as_of: date | None
+    rows: list[TrialBalanceRow]
+    total_debit: Decimal
+    total_credit: Decimal
+    balanced: bool
+
+class EntryLine(BaseModel):
+    account: str
+    debit: Decimal
+    credit: Decimal
+
+class Entry(BaseModel):
+    entry_id: int
+    entry_date: date
+    source: str
+    reference: str
+    description: str
+    lines: list[EntryLine]
+```
+
+The reports in the module return pandas tables with float columns. The
+helper `money_rows()` turns those floats back into exact `Decimal`
+values, rounded to the cent, before they leave the server.
+
+```{python}
+AGING_NAMES = {"Current": "current", "1-30": "days_1_30", "31-60": "days_31_60",
+               "61-90": "days_61_90", "90+": "days_over_90"}
+
+def money_rows(df: pd.DataFrame, money_cols) -> list[dict]:
+    return [{**r, **{c: money(r[c]) for c in money_cols}} for r in df.to_dict("records")]
+
+def add_report_routes(office: APIRouter, o2c) -> None:
+    @office.get("/customers/{customer_id}/statement", response_model=list[StatementRow],
+                tags=["reports"])
+    def statement(customer_id: str, start: date, end: date):
+        find(o2c.customers, customer_id, "Customer")
+        return money_rows(o2c.customer_statement(customer_id, start, end), ["amount", "balance"])
+
+    @office.get("/reports/aging", response_model=Page[AgingRow], tags=["reports"])
+    def aging(as_of: date, limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0)):
+        df = o2c.aging_report(as_of).rename(columns=AGING_NAMES)
+        return paginate(money_rows(df, list(AGING_NAMES.values()) + ["total"]), limit, offset)
+
+    @office.get("/reports/sales-tax", response_model=list[TaxRow], tags=["reports"])
+    def sales_tax(start: date, end: date):
+        df = o2c.sales_tax_report(start, end)
+        return money_rows(df, ["taxable", "exempt", "tax_charged", "tax_credited", "net_tax"])
+```
+
+`as_of`, `start` and `end` have no default, so they are **required**
+query parameters. An aging without a date has no meaning: an invoice is
+current today and late next month.
+
+```{python}
+def add_ledger_routes(office: APIRouter, gl) -> None:
+    @office.get("/ledger/trial-balance", response_model=TrialBalance, tags=["ledger"])
+    def trial_balance(as_of: date | None = None):
+        rows = [TrialBalanceRow(account=r.account, name=r.name, debit=money(r.debit),
+                                credit=money(r.credit)) for r in gl.trial_balance(as_of).itertuples()]
+        debit = sum((r.debit for r in rows), Decimal("0.00"))
+        credit = sum((r.credit for r in rows), Decimal("0.00"))
+        return TrialBalance(as_of=as_of, rows=rows, total_debit=debit, total_credit=credit,
+                            balanced=debit == credit)
+
+    @office.get("/ledger/entries", response_model=Page[Entry], tags=["ledger"])
+    def journal_entries(source: str | None = None, reference: str | None = None,
+                        limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0)):
+        rows = [Entry(entry_id=e.entry_id, entry_date=e.entry_date, source=e.source,
+                      reference=e.reference, description=e.description,
+                      lines=[EntryLine(account=l.account, debit=l.debit, credit=l.credit)
+                             for l in e.lines])
+                for e in gl.entries if (source is None or e.source == source)
+                and (reference is None or e.reference == reference)]
+        return paginate(rows, limit, offset)
+```
+
+A **trial balance** lists every account with its debit or credit
+balance. When the books are right, the two columns have the same total
+(book 1, chapter 10). The endpoint adds both columns with `Decimal` and
+says `balanced: true` only when they agree to the cent.
+
+### The app factory
+
+Now we plug everything together. `create_app()` is an **app factory**: a
+function that builds a fresh app with its own ledger and its own
+`OrderToCash`. Each test, and each run of this chapter, starts with clean
+books.
+
+```{python}
+def create_app(clock, api_key: str, webhook_secret: str, extra_routes=()) -> FastAPI:
+    gl, o2c = new_pinecrest()                      # Pinecrest's books on 2024-01-01
+    app = FastAPI(title="Pinecrest Outfitters order to cash API", version="1.0.0")
+    app.state.gl, app.state.o2c = gl, o2c
+    add_error_handlers(app)
+    ids = {"cart": itertools.count(24110001), "order": itertools.count(24110001),
+           "rma": itertools.count(7101)}
+    shop = APIRouter(prefix="/v1")
+    office = APIRouter(prefix="/v1", dependencies=[Depends(require_api_key(api_key))])
+    add_catalog_routes(shop, o2c)
+    add_cart_routes(shop, o2c, clock, ids)
+    add_checkout_route(shop, o2c, clock, ids, keys={})
+    add_order_routes(shop, office, o2c, clock, ids)
+    add_fulfill_route(office, o2c, clock)
+    add_return_routes(shop, office, o2c, clock, ids)
+    add_report_routes(office, o2c)
+    add_ledger_routes(office, gl)
+    add_webhook_route(shop, o2c, webhook_secret)   # signed with HMAC, not with the API key
+    for add in extra_routes:
+        add(shop, o2c)
+    app.include_router(shop)
+    app.include_router(office)
+
+    @app.middleware("http")
+    async def journal_entries_header(request: Request, call_next):
+        """Tell the caller which journal entries its request posted."""
+        before = len(gl.entries)
+        response = await call_next(request)
+        posted = [str(e.entry_id) for e in gl.entries[before:]]
+        if posted:
+            response.headers["X-Journal-Entries"] = ",".join(posted)
+        return response
+    return app
+```
+
+Two routers carry the same `/v1` prefix. `shop` is open to the internet.
+`office` carries the API key dependency, so every endpoint added to it is
+protected. The webhook sits on the open router, because the processor
+proves who it is with its signature, not with our key.
+
+The **middleware** is a function that runs around every request. Ours
+counts the journal entries before and after the call and puts the new
+entry numbers in an `X-Journal-Entries` header. It is a small window into
+the ledger: every caller can see what its request posted. Many ERPs show
+the same idea as a "view accounting" link on each document. (With many
+requests running at the same time, a real service would record the entry
+numbers on each document instead of counting a shared list.)
+
+Here is the whole API, read back from the OpenAPI description FastAPI
+wrote for us.
+
+```{python}
+class Clock:
+    """Today's business date. A real server would use date.today()."""
+    def __init__(self, day: date):
+        self.day = day
+    def __call__(self) -> date:
+        return self.day
+
+API_KEY = "pco-backoffice-demo-key"           # sample values: real secrets live in a vault
+WEBHOOK_SECRET = "whsec-pinecrest-demo"
+clock = Clock(date(2024, 11, 29))             # Black Friday
+app = create_app(clock, API_KEY, WEBHOOK_SECRET)
+spec = app.openapi()
+endpoints = pd.DataFrame([(m.upper(), p, op["tags"][0], op["summary"])
+                          for p, ops in spec["paths"].items() for m, op in ops.items()],
+                         columns=["verb", "path", "group", "summary"])
+endpoints
+```
+
+Each summary comes from a function name, a good reason to name functions
+well. The `group` comes from the `tags` on each decorator, and the
+OpenAPI page uses it to sort the endpoints into sections.
+
+## Walking a Black Friday order through the API
+
+Now we use the API the way the phone app, the warehouse, the card
+processor and customer service would. FastAPI's **TestClient** sends real
+HTTP requests to the app in memory, without starting a server or opening
+a network port. It is how FastAPI apps are usually tested, and it lets
+every call in this chapter run when the book is built.
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its shoppers are not real. `new_pinecrest()`
+gives the API the sample company of part 2: opening balances on January
+1, 2024 (cash 750,000, inventory 380,020, equipment 400,000), the 42-SKU
+catalog with list prices like those of a real outdoor store, about eight
+weeks of normal sales on the shelves in Denver and Reno, six wholesale
+shops with real-world credit terms, and the 2024 promo codes. The
+shoppers come from `web_customers()`, made-up names with `example.com`
+emails. Real store APIs carry the same documents, fields and status
+codes, so everything here works on a real system too.
+:::
+
+```{python}
+client = TestClient(app)
+o2c, gl = app.state.o2c, app.state.gl
+OFFICE = {"X-API-Key": API_KEY}
+calls = []                                     # a log of every call in the walk-through
+
+def call(step: str, verb: str, path: str, **kw):
+    r = client.request(verb, path, **kw)
+    calls.append({"step": step, "call": f"{verb} {path}", "status": r.status_code,
+                  "entries": r.headers.get("X-Journal-Entries", "")})
+    return r
+
+def show(r, *keys):
+    """Print the status code and a few fields of a JSON answer."""
+    body = r.json()
+    if keys and isinstance(body, dict):
+        body = {k: body[k] for k in keys}
+    print(r.status_code, json.dumps(body, default=str))
+```
+
+`call()` sends a request and writes one line in a log: the step, the
+call, the status code and the journal entries it posted. `show()` prints
+a short version of each answer.
+
+### Step 0: the morning rush
+
+By 6:02 in the morning, many shoppers have already been busy. We
+stand in for them with a quick loop straight on the module: shoppers
+from all over the country each buy one Summit 650 down jacket in size M,
+until only three are left.
+
+```{python}
+shoppers = web_customers(60)
+for c in shoppers:
+    o2c.add_customer(c)
+maya = o2c.add_customer(Customer("CUS-100245", "Maya Chen", "web", "CA", "Sacramento",
+                                 email="maya.chen@example.com"))
+start = o2c.available("DJK-5001-M")
+for i in range(start - 3):
+    c = shoppers[i % len(shoppers)]
+    order = o2c.new_order(f"SO-RUSH{i:04d}", clock(), c.customer_id, {"DJK-5001-M": 1},
+                          "BLACKFRIDAY25")
+    o2c.place_order(order, o2c.choose_location(order.lines, c.state))
+print(f"{start} jackets this morning, {start - 3} reserved before Maya opens the app")
+```
+
+These orders go straight to `place_order()`, so they reserve stock and
+post nothing, exactly like a checkout (@sec-ch09). Their order numbers
+start with `SO-RUSH`, so they never clash with the numbers the API hands
+out.
+
+### Step 1: browse the catalog
+
+Maya's app loads the insulation category, one page of three products at
+a time, and then the jacket itself.
+
+```{python}
+r = call("browse", "GET", "/v1/products", params={"category": "Insulation", "limit": 3})
+page = r.json()
+print(r.status_code, "total", page["total"], "next_offset", page["next_offset"])
+pd.DataFrame(page["items"])[["sku", "name", "list_price", "available_total"]]
+```
+
+The category has 9 SKUs, so the answer says `total 9` and
+`next_offset 3`: the app asks for the next page with `offset=3`. Prices
+arrive as strings, `"189.00"`. The size M jacket shows 3 units left,
+while S and L still have plenty.
+
+```{python}
+show(call("browse", "GET", "/v1/products/DJK-5001-M"), "sku", "list_price", "available",
+     "available_total")
+```
+
+The product page shows stock by fulfillment center. Denver has sold out
+of size M; Reno still has 3. The app can say "only 3 left" and still let
+Maya buy one.
+
+### Step 2: the cart and its totals
+
+The app creates a cart, adds three items and asks for the totals.
+
+```{python}
+r = call("cart", "POST", "/v1/carts", json={"customer_id": "CUS-100245", "ship_to_state": "CA",
+                                            "promo_code": "BLACKFRIDAY25"})
+cart_id = r.json()["cart_id"]
+show(r, "cart_id", "status")
+for sku, qty in [("DJK-5001-M", 1), ("SOK-6002", 2), ("LGT-9001", 1)]:
+    r = call("cart", "POST", f"/v1/carts/{cart_id}/items", json={"sku": sku, "qty": qty})
+print(r.status_code, r.json()["items"])
+show(call("cart", "GET", f"/v1/carts/{cart_id}/totals"))
+```
+
+The cart is `CART-24110001`, the first cart this app has made. The list
+price of the three items is \$267.00 (189 + 2 × 22 + 34). `BLACKFRIDAY25`
+takes 25% off, a discount of \$66.75, so the merchandise is \$200.25.
+That is above \$99, so shipping is free. California's simplified
+statewide rate of 7.25% (no local taxes, as everywhere in this book)
+adds \$14.52 of sales tax, for a total of \$214.77. Every number came
+from `o2c.cart_totals()`; the API only carried it.
+
+### Step 3: checkout, and the tunnel
+
+Maya taps "Pay". The app makes one idempotency key for this tap and
+sends it. Then, as in the tunnel story, it sends the same request again.
+
+```{python}
+headers = {"Idempotency-Key": "pay-7f3a9c2e-5b1d"}
+r1 = call("checkout", "POST", f"/v1/carts/{cart_id}/checkout", headers=headers)
+show(r1, "order_id", "status", "location", "merchandise", "authorized")
+r2 = call("checkout", "POST", f"/v1/carts/{cart_id}/checkout", headers=headers)  # the retry
+print(r2.status_code, r2.json()["order_id"], "replayed:", r2.headers.get("Idempotent-Replayed"))
+r3 = call("checkout", "POST", f"/v1/carts/{cart_id}/checkout",
+          headers={"Idempotency-Key": "pay-after-app-restart"})       # a new key, same cart
+print(r3.status_code, r3.json()["order_id"], "| orders for Maya:",
+      sum(o.customer.customer_id == "CUS-100245" for o in o2c.orders.values()))
+order_id = r1.json()["order_id"]
+```
+
+Three answers, one order:
+
+- The first call answers **201 Created** with `SO-24110001`. The module
+  chose Reno, the only center that can fill every line, reserved the
+  stock, and authorized \$214.77 on the card. It posted nothing: an
+  order is a promise, and an authorization only holds the money
+  (@sec-ch08).
+- The retry with the same key answers **200 OK** with the same order and
+  the header `Idempotent-Replayed: true`. The app now knows the first
+  call worked.
+- A third call with a new key (say, after the app crashed and lost its
+  key) also gets `SO-24110001`, because the cart is already checked out.
+  Maya has one order and one authorization.
+
+A minute later another shopper, in Tennessee, wants three of the same
+jacket.
+
+```{python}
+r = call("cart", "POST", "/v1/carts", json={"customer_id": shoppers[1].customer_id,
+                                            "ship_to_state": shoppers[1].state})
+other = r.json()["cart_id"]
+show(call("cart", "POST", f"/v1/carts/{other}/items", json={"sku": "DJK-5001-M", "qty": 3}))
+```
+
+The answer is **409 Conflict** with `not_enough_stock`, the SKU, the
+quantity wanted and the 2 units still available. The request was well
+formed, so it is not a 422; the business simply cannot promise three
+jackets. The app can offer the 2 that are left. This is the API keeping
+the promise of @sec-ch01: we do not sell what we do not have.
+
+### Step 4: ship, bill and capture
+
+On Saturday morning the Reno warehouse packs the box and its system
+calls the back office.
+
+```{python}
+clock.day = date(2024, 11, 30)
+show(call("fulfill", "POST", f"/v1/orders/{order_id}/fulfill"))                    # no key
+r = call("fulfill", "POST", f"/v1/orders/{order_id}/fulfill", headers=OFFICE)
+show(r)
+print("journal entries posted:", r.headers["X-Journal-Entries"])
+show(call("fulfill", "GET", f"/v1/orders/{order_id}"), "status", "authorized")
+```
+
+The first call forgot the key and got **401 Unauthorized**. The second
+call answered 201 and created three documents with the order's number:
+shipment `SHP-24110001`, invoice `INV-24110001` and card capture
+`PMT-24110001`. The `X-Journal-Entries` header says it posted entries 2,
+3 and 4 (entry 1 is the opening balance):
+
+| Entry | Event | Debit | Credit |
+|---|---|---|---|
+| 2 | Shipment at average cost, \$99.00 | 5000 Cost of Goods Sold | 1300 Inventory |
+| 3 | Invoice, \$214.77 | 1100 Accounts Receivable | 4000 Web Sales, 2200 Sales Tax Payable |
+| 4 | Card capture, \$214.77 | 1050 Card Payments Clearing | 1100 Accounts Receivable |
+
+These are the same three entries @sec-ch10, @sec-ch11 and @sec-ch12
+built by hand. The order is now `shipped`.
+
+### Step 5: the payout webhook
+
+On Monday, December 2 (Cyber Monday), the card processor pays out
+everything it captured through Saturday. Its server signs the body and
+sends the webhook. We also send a forged copy with a wrong signature,
+and then the real copy again, as processors do when they are not sure
+we got it.
+
+```{python}
+clock.day = date(2024, 12, 2)
+body = json.dumps({"payout_id": "PYO-241202", "payout_date": "2024-12-02",
+                   "captured_through": "2024-11-30"}).encode()
+good = {"X-Signature": sign(WEBHOOK_SECRET, body), "Content-Type": "application/json"}
+forged = {"X-Signature": sign("a-guessed-secret", body), "Content-Type": "application/json"}
+show(call("payout", "POST", "/v1/webhooks/payouts", content=body, headers=forged))
+r = call("payout", "POST", "/v1/webhooks/payouts", content=body, headers=good)
+show(r)
+print("journal entries posted:", r.headers["X-Journal-Entries"])
+r = call("payout", "POST", "/v1/webhooks/payouts", content=body, headers=good)   # sent again
+print(r.status_code, "entries:", r.headers.get("X-Journal-Entries", "none"))
+```
+
+The forged copy is refused with **401** before the module sees it. The
+real one answers 201: one payment of \$214.77, fees of \$6.53 (2.9% plus
+30 cents), and \$208.24 reaching the bank. Entry 5 debits cash and card
+fees and empties card clearing. The copy sent again answers 200 and
+posts nothing. The bank received the money once, so the books record it
+once.
+
+### Step 6: a return
+
+Maya already has a headlamp. On December 9 Maya starts a return for
+line 3 in the app. The box reaches Reno on December 12, and customer
+service issues the credit and the refund the same day.
+
+```{python}
+clock.day = date(2024, 12, 9)
+inv_id = f"INV-{order_id.removeprefix('SO-')}"
+r = call("return", "POST", "/v1/returns", json={"invoice_id": inv_id, "reason": "changed mind",
+                                                "lines": [{"order_line": 3, "qty": 1}]})
+rma_id = r.json()["rma_id"]
+show(r)
+clock.day = date(2024, 12, 12)
+r = call("return", "POST", f"/v1/returns/{rma_id}/receive", json={"condition": "resaleable"},
+         headers=OFFICE)
+print(r.status_code, r.json()["status"], "entries:", r.headers["X-Journal-Entries"])
+r = call("return", "POST", f"/v1/returns/{rma_id}/credit", json={}, headers=OFFICE)
+show(r)
+print("journal entries posted:", r.headers["X-Journal-Entries"])
+```
+
+The return authorization `RMA-7101` posts nothing; it is only a promise
+to take the headlamp back. Its value is what Maya paid: \$25.50 after
+the Black Friday discount, plus \$1.85 of tax. Receiving the box posts
+entry 6: the headlamp goes back on the shelf at its cost of \$11.00 (Dr
+1300 Inventory, Cr 5000 Cost of Goods Sold). The credit call posts two
+entries. Entry 7 is the credit memo `CM-7101` (Dr 4900 Sales Returns
+\$25.50, Dr 2200 Sales Tax Payable \$1.85, Cr 1100 Accounts Receivable
+\$27.35). Entry 8 is the card refund `RF-7101` (Dr 1100, Cr 1050 Card
+Payments Clearing \$27.35). The invoice's balance is back to zero.
+
+### Step 7: two wholesale orders
+
+The same week a sales rep enters two wholesale orders in the back
+office. Front Range Climbing Co. in Boulder orders daypacks and
+headlamps. Lake Champlain Outdoor in Vermont, with a credit limit of
+15,000, orders 60 tents and 60 backpacks.
+
+```{python}
+clock.day = date(2024, 12, 3)
+r = call("wholesale", "POST", "/v1/orders", headers=OFFICE,
+         json={"customer_id": "CUS-W003", "items": {"PCK-3002": 24, "LGT-9001": 12}})
+front_range = r.json()["order_id"]
+show(r, "order_id", "status", "location", "merchandise")
+r = call("wholesale", "POST", "/v1/orders", headers=OFFICE,
+         json={"customer_id": "CUS-W006", "items": {"TNT-1001": 60, "PCK-3001": 60}})
+champlain = r.json()["order_id"]
+show(r, "order_id", "status", "merchandise")
+show(call("wholesale", "POST", f"/v1/orders/{front_range}/fulfill", headers=OFFICE),
+     "invoice_id", "payment_id", "invoice_total")
+show(call("wholesale", "POST", f"/v1/orders/{champlain}/fulfill", headers=OFFICE))
+```
+
+Front Range's order is worth \$1,003.20 at the wholesale price list (55%
+of list) and ships from Denver. Its fulfillment has no `payment_id`: a
+shop on net 30 pays later, so the invoice stays open in accounts
+receivable. Lake Champlain's order is worth \$15,444.00, above its
+\$15,000 limit, so the module created it with status `credit_hold`.
+When the warehouse tries to ship it, the answer is **409** with
+`credit_hold`. A credit manager must release it first (@sec-ch14).
+
+### Step 8: the back office checks the books
+
+At the end of December the controller looks at Maya's statement, the
+aging, the sales tax and the trial balance, all through the API.
+
+```{python}
+r = call("reports", "GET", "/v1/customers/CUS-100245/statement", headers=OFFICE,
+         params={"start": "2024-11-01", "end": "2024-12-31"})
+pd.DataFrame(r.json())
+```
+
+Maya's statement tells the whole story in five rows: the invoice, the
+card payment, the credit memo and the refund, ending at a balance of
+zero (@sec-ch15).
+
+```{python}
+r = call("reports", "GET", "/v1/reports/aging", headers=OFFICE, params={"as_of": "2024-12-31"})
+print(r.status_code, "rows:", r.json()["total"])
+print(pd.DataFrame(r.json()["items"]).to_string(index=False))
+r = call("reports", "GET", "/v1/reports/sales-tax", headers=OFFICE,
+         params={"start": "2024-11-01", "end": "2024-12-31"})
+pd.DataFrame(r.json())
+```
+
+The aging has one row: Front Range's \$1,003.20, still current on
+December 31. Maya owes nothing, so Maya is not in it. The sales tax
+report shows \$14.52 charged in California, \$1.85 given back on the
+return, and \$12.67 to pay to the state. Colorado shows the wholesale
+sale as exempt, because the shop buys to resell.
+
+Finally, the trial balance.
+
+```{python}
+r = call("ledger", "GET", "/v1/ledger/trial-balance", headers=OFFICE)
+tb = r.json()
+print(r.status_code, "debits", tb["total_debit"], "credits", tb["total_credit"],
+      "balanced:", tb["balanced"])
+pd.DataFrame(tb["rows"])
+```
+
+Debits and credits are both \$1,531,263.47, and `balanced` is `true`.
+Read a few lines against the walk-through:
+
+- **Cash** is \$750,208.24: the opening \$750,000 plus the payout.
+- **Card Payments Clearing** has a credit of \$27.35. That is Maya's
+  refund. The processor sent it back to Maya's card already and will take
+  it out of the next payout (@sec-ch12). Then clearing returns to zero.
+- **Accounts Receivable** is \$1,003.20, exactly Front Range's open
+  invoice in the aging. The sub-ledger and the general ledger agree.
+- **Sales Tax Payable** is \$12.67, exactly the net tax in the sales
+  tax report.
+- **Web sales** are \$200.25 and **sales returns** \$25.50, so net web
+  sales are \$174.75. Cost of goods sold is \$796.00: \$99.00 for
+  Maya's box, minus \$11.00 for the returned headlamp, plus \$708.00 for
+  Front Range's daypacks and headlamps.
+
+### Which call posted what
+
+Our log holds every call of the walk-through. Here are the calls that
+posted something.
+
+```{python}
+log = pd.DataFrame(calls)
+log[log.entries != ""]
+```
+
+And here are the journal lines behind those entries, read from the
+ledger endpoint. We skip the opening balances.
+
+```{python}
+r = call("ledger", "GET", "/v1/ledger/entries", headers=OFFICE, params={"limit": 100})
+lines = pd.DataFrame([{"entry": e["entry_id"], "date": e["entry_date"], "src": e["source"],
+                       "reference": e["reference"], **l}
+                      for e in r.json()["items"] if e["reference"] != "OPEN" for l in e["lines"]])
+lines
+```
+
+Five calls out of the whole walk-through posted to the ledger: two
+fulfillments, the payout webhook, the return's receipt and its credit.
+Browsing, carts, totals and checkout posted nothing, and neither did the
+return authorization or the held wholesale order. That matches the
+data model of @sec-ch05: each money step sends one journal entry to the
+ledger, and the other steps send none. Every entry carries the document number as its `reference`, so
+anyone can go from a line in the ledger back to the shipment, invoice,
+payout, return, credit memo or refund that caused it.
+
+@fig-ch30-walk sums up the whole walk-through.
+
+```{mermaid}
+%%| label: fig-ch30-walk
+%%| fig-cap: "Maya's Black Friday order through the API. Clients only talk to the API; only the OrderToCash module posts to the ledger."
+sequenceDiagram
+    participant App as Phone app
+    participant WH as Warehouse
+    participant PSP as Card processor
+    participant API as REST API
+    participant O2C as OrderToCash
+    participant GL as Ledger
+    App->>API: cart, items, totals, checkout (Nov 29)
+    API->>O2C: reserve stock, authorize card
+    WH->>API: POST /orders/SO-24110001/fulfill (Nov 30)
+    API->>O2C: ship, invoice, capture
+    O2C->>GL: entries 2, 3, 4
+    PSP->>API: signed payout webhook (Dec 2)
+    API->>O2C: payout PYO-241202
+    O2C->>GL: entry 5
+    App->>API: POST /returns (Dec 9)
+    WH->>API: POST /returns/RMA-7101/receive (Dec 12)
+    O2C->>GL: entry 6
+    API->>O2C: credit memo and refund
+    O2C->>GL: entries 7, 8
+```
+
+## When the client is wrong
+
+A good API is judged by its errors too. Here are four bad requests.
+
+```{python}
+r = client.post("/v1/carts", json={"customer_id": "maya", "ship_to_state": "California"})
+print(r.status_code)
+pd.DataFrame(r.json()["detail"])[["loc", "msg"]]
+```
+
+The first request has a customer ID that does not look like one and a
+state written out in full. The answer is **422**, and it lists **both**
+problems, each with its location in the body. Our code never ran;
+Pydantic stopped the request at the door. An app can show each message
+next to the right field.
+
+```{python}
+show(client.post(f"/v1/carts/{cart_id}/items", json={"sku": "SOK-6002", "qty": -2}))
+show(client.post(f"/v1/carts/{cart_id}/checkout"))                       # no Idempotency-Key
+show(client.get("/v1/orders/SO-99999999"))
+show(client.post(f"/v1/carts/{cart_id}/items", json={"sku": "SOK-6002", "qty": 1}))
+```
+
+A negative quantity is 422. A checkout without an `Idempotency-Key`
+header is 422 too, with the location `header`, so a client cannot
+forget the key by accident. An order that does not exist is 404. The
+last request is well formed, but Maya's cart is already checked out, so
+the module raises a `ValueError` and our handler answers 409
+`business_rule` with the module's own message. Bad data (422), unknown
+IDs (404), missing keys (401) and broken business rules (409) need
+different fixes, so each gets its own code.
+
+::: {.callout-warning title="Common mistakes"}
+- **Money as a JSON number.** `200.25` becomes a float in most clients.
+  Send money as a string, or as a whole number of cents.
+- **Answering 200 for everything**, with `"ok": false` inside the body.
+  Retries, monitoring and caches read the status code, not your body.
+- **Putting business rules in the API.** If the API computes the sales
+  tax and the module computes it too, the two will drift apart. Keep the
+  rule in one place.
+- **A checkout without an idempotency key.** Networks drop answers every
+  day. Without a key, every retry is a new order and a new card charge.
+- **Parsing a webhook before checking its signature**, or checking the
+  signature on JSON you wrote again yourself. Check the raw bytes first.
+- **Trusting the client's IDs.** In our walk-through anyone who knows an
+  order number can read it. A real storefront checks that the order
+  belongs to the signed-in shopper.
+:::
+
+## Read-only analytics on the reporting database
+
+The endpoints so far work on the live module: they create documents and
+post entries. Dashboards and the website's "you may also like" box need
+something else. They ask questions over years of history. Those
+questions go to the **reporting database** of @sec-ch19, which holds the
+three simulated years of @sec-ch18.
+
+Many stores keep these two sides apart. The **transactional** side takes
+the writes: carts, orders, payments. A **reporting database**, often a
+read-only copy called a **read replica**, takes the heavy reads, so a
+year-long sales query never slows down a shopper's checkout.
+
+::: {.callout-note title="This is sample data"}
+The reporting database holds the simulated Pinecrest history of
+@sec-ch18: three years (2023 to 2025) of web and wholesale orders with
+seasons, weather, holidays, Black Friday peaks, returns and fraud. The
+simulator draws orders from the same patterns a real store sees, so the
+same endpoints work on a real reporting database.
+:::
+
+```{python}
+from erp_o2c.db import get_engine, ensure_loaded, query
+from erp_o2c.simulate import cached_simulation
+
+engine = get_engine()            # O2C_DATABASE_URL, or the SQLite file in this folder
+ensure_loaded(engine)            # loads the simulation once; skips when it is already there
+print(engine.dialect.name)
+```
+
+### Sales by month
+
+The first analytics endpoint returns merchandise sales by month between
+two dates, for web, wholesale or both. The SQL is the kind we wrote in
+@sec-ch19. It runs on SQLite and on Postgres without change.
+
+```{python}
+SALES_SQL = """
+SELECT substr(CAST(order_date AS TEXT), 1, 7) AS month, channel,
+       COUNT(*) AS orders, SUM(merchandise) AS merchandise
+FROM order_header
+WHERE status <> 'cancelled'
+  AND substr(CAST(order_date AS TEXT), 1, 10) BETWEEN :start AND :end
+  AND (:channel = 'all' OR channel = :channel)
+GROUP BY substr(CAST(order_date AS TEXT), 1, 7), channel
+ORDER BY month, channel
+"""
+
+class SalesMonth(BaseModel):
+    month: str
+    channel: str
+    orders: int
+    merchandise: Decimal
+```
+
+The values a client sends (the dates and the channel) travel as **SQL
+parameters**: `:start`, `:end` and `:channel`. The database driver sends
+the SQL text and the values separately, so a value can never become SQL.
+Pasting the client's text into the SQL string would open the door to
+**SQL injection**, where a crafted value changes the meaning of the
+query. Book 2's REST chapter shows that attack step by step. The rule is
+short: never build SQL from text that came from outside.
+
+`:channel = 'all' OR channel = :channel` lets one fixed query serve all
+three choices, and `Literal["all", "web", "wholesale"]` below makes sure
+the value is one of them before the query runs.
+
+```{python}
+def analytics_routes(engine):
+    def add(shop: APIRouter, o2c) -> None:
+        @shop.get("/analytics/sales-by-month", response_model=list[SalesMonth],
+                  tags=["analytics"])
+        def sales_by_month(start: date, end: date,
+                           channel: Literal["all", "web", "wholesale"] = "all"):
+            if start > end:
+                raise HTTPException(422, "start must be on or before end.")
+            df = query(engine, SALES_SQL, start=start.isoformat(), end=end.isoformat(),
+                       channel=channel)
+            return money_rows(df, ["merchandise"])
+    return add
+```
+
+`analytics_routes(engine)` returns a function that adds the endpoint,
+the shape `create_app(extra_routes=...)` expects. SQLAlchemy keeps a
+**connection pool**, a few open database connections that requests
+share, so each request does not pay to open a new one.
+
+### Recommendations from items bought together
+
+The second endpoint feeds the "customers also bought" box on a product
+page. @sec-ch25 studied items bought together with support, confidence
+and lift, and @sec-ch26 turned them into guided buying with weather and
+events. Here we only need something small and fast: a **co-occurrence
+count**, the number of web orders that hold both items. We count once,
+when the app starts, and keep the partners of each SKU, best first, in a
+dict. A product page then costs one dict lookup, not a database query.
+
+```{python}
+def co_occurrence(sim) -> dict[str, list[dict]]:
+    hdr, ol = sim["order_header"], sim["order_line"]
+    web = ol[ol.order_id.isin(hdr.order_id[hdr.channel == "web"])][["order_id", "sku"]]
+    pairs = web.merge(web, on="order_id", suffixes=("", "_with"))
+    pairs = pairs[pairs.sku != pairs.sku_with]
+    counts = pairs.groupby(["sku", "sku_with"]).size().rename("orders_together").reset_index()
+    counts["share"] = counts.orders_together / counts.sku.map(web.sku.value_counts())
+    counts = counts.sort_values(["sku", "orders_together"], ascending=[True, False])
+    return {sku: g.drop(columns="sku").to_dict("records") for sku, g in counts.groupby("sku")}
+
+sim = cached_simulation()
+together = co_occurrence(sim)
+print(len(together), "SKUs, each with its partners sorted by orders together")
+```
+
+The self-join on `order_id` pairs every item of an order with every
+other item of the same order. `share` is the part of the orders with the
+first item that also hold the second. That is the **confidence** of
+@sec-ch25. The endpoint picks the best partners after two checks a real
+store needs.
+
+```{python}
+class Recommendation(BaseModel):
+    sku: str
+    name: str
+    orders_together: int
+    share: float
+
+def recommendation_routes(together):
+    def add(shop: APIRouter, o2c) -> None:
+        @shop.get("/recommendations/{sku}", response_model=list[Recommendation],
+                  tags=["analytics"])
+        def recommend(sku: str, limit: int = Query(5, ge=1, le=10)):
+            me = find(o2c.products, sku, "Product")
+            out = []
+            for r in together.get(sku, []):
+                p = o2c.products[r["sku_with"]]
+                if p.style_id == me.style_id or o2c.available(p.sku) <= 0:
+                    continue                         # no other sizes, nothing out of stock
+                out.append(Recommendation(sku=p.sku, name=p.name, share=round(r["share"], 3),
+                                          orders_together=r["orders_together"]))
+                if len(out) == limit:
+                    break
+            return out
+    return add
+```
+
+The endpoint skips other sizes of the same style (a shopper looking at a
+size M jacket does not want a size L "as well"), and it skips anything
+we cannot ship today. A recommendation for an empty shelf is a
+disappointment waiting to happen.
+
+### Using the analytics endpoints
+
+We build a second app with both extra groups and ask for three years of
+sales.
+
+```{python}
+app2 = create_app(Clock(date(2024, 11, 29)), API_KEY, WEBHOOK_SECRET,
+                  extra_routes=[analytics_routes(engine), recommendation_routes(together)])
+client2 = TestClient(app2)
+r = client2.get("/v1/analytics/sales-by-month", params={"start": "2023-01-01", "end": "2025-12-31"})
+sales = pd.DataFrame(r.json())
+print(r.status_code, len(sales), "rows;", sales.month.nunique(), "months")
+sales.tail(4)
+```
+
+The answer has one row per month and channel: 36 months, two channels.
+Sales arrive as strings, exactly as a browser dashboard would receive
+them.
+
+```{python}
+#| label: fig-ch30-sales
+#| fig-cap: "Monthly merchandise sales from GET /v1/analytics/sales-by-month, web and wholesale, 2023 to 2025 (sample data)."
+wide = (sales.assign(merchandise=sales.merchandise.astype(float))
+             .pivot(index="month", columns="channel", values="merchandise").fillna(0.0))
+months = pd.to_datetime(wide.index)
+fig, ax = plt.subplots(figsize=(7, 3.8))
+ax.bar(months, wide["web"], width=25, color=CORAL, label="Web")
+ax.bar(months, wide["wholesale"], width=25, bottom=wide["web"], color=PLUM, label="Wholesale")
+ax.set_title("Sales by month, from the analytics endpoint")
+ax.set_xlabel("Month of the order")
+ax.set_ylabel("Merchandise (USD)")
+money_axis(ax)
+ax.legend()
+plt.show()
+```
+
+@fig-ch30-sales is drawn from the API's answer, not from a direct
+database query. A dashboard in any language would see the same numbers:
+each year a little larger than the last, a summer peak in July for
+tents and camp gear, and the tallest months in November and December
+around Black Friday (@sec-ch24 forecasts these patterns).
+
+Now the "customers also bought" box for the Ridgeline 2-person tent.
+
+```{python}
+r = client2.get("/v1/recommendations/TNT-1001", params={"limit": 3})
+recs = pd.DataFrame(r.json())
+web = sim["order_line"].merge(sim["order_header"][["order_id", "channel"]]).query("channel == 'web'")
+in_any_order = web.groupby("sku").order_id.nunique() / web.order_id.nunique()
+recs["share_of_all_orders"] = recs.sku.map(in_any_order).round(3)    # the baseline
+print(r.status_code)
+recs
+```
+
+Of the web orders that held the tent, 7.9% also held merino socks,
+7.6% an insulated bottle and 6.8% a rain poncho. The last column is the
+baseline from the Part 5 rules: the share of **all** web orders that
+hold each partner. Socks are in 9.5% of all web orders, bottles in 8.6%
+and ponchos in 9.0%: each is a little **more** common in orders in
+general than in tent orders. So these are not real "tent buyers also
+buy" links. They
+are simply popular items, and the endpoint is a most-popular list with
+the tent's own sizes and empty shelves taken out.
+
+::: {.callout-note title="What the simulator put in"}
+The simulator in @sec-ch18 picks the items of a basket independently,
+given the day, the region, the season and the weather. It never puts a
+stove next to a tent on purpose. So the only pairs it can create are
+popular items and items of the same season, and @sec-ch25 shows that
+almost all of the lift goes away once you compare with the same month
+and region. Real shop data would show true partners (a tent with stakes
+or a footprint, a stove with fuel), and the same endpoint would find
+them. A store would then rank by lift, not by raw counts, and refresh
+the table every night.
+:::
+
+Bad input to the analytics endpoints still gets a 422.
+
+```{python}
+show(client2.get("/v1/analytics/sales-by-month",
+                 params={"start": "2024-01-01", "end": "2024-12-31", "channel": "retail"}))
+show(client2.get("/v1/analytics/sales-by-month",
+                 params={"start": "2025-01-01", "end": "2024-01-01"}))
+```
+
+The first request never reaches the database: `retail` is not one of
+the three allowed channels, so Pydantic answers 422. The second has real
+dates in the wrong order, and our own check answers 422 with a plain
+message.
+
+## Running it for real
+
+Our API ran inside a test client, in memory. This section shows how to
+run it as a real server on your own machine, and what a real store must
+add before it lets the internet in. These notes are a starting point,
+not a full security design. A real launch needs a review by people who
+know your network, your payment processor and your auditors.
+
+### Start the server
+
+A FastAPI app is served by an **ASGI server**, a program that listens on
+a network port and passes each HTTP request to the app. The usual one is
+**uvicorn**. Copy the models, the route functions and `create_app()` from
+this chapter into a file called `pinecrest_api.py`, and add a small
+function at the end that uses the real date and reads the secrets from
+environment variables:
+
+```python
+import os
+from datetime import date
+
+def build():
+    return create_app(date.today, os.environ["PCO_API_KEY"], os.environ["PCO_WEBHOOK_SECRET"])
+```
+
+Then run, on your own machine:
+
+```bash
+pip install fastapi uvicorn
+export PCO_API_KEY="choose-a-long-random-key"
+export PCO_WEBHOOK_SECRET="the-secret-from-your-processor"
+uvicorn pinecrest_api:build --factory --reload --port 8000
+```
+
+`--factory` tells uvicorn that `build` makes the app. `--reload`
+restarts the server when you save the file, which is handy while you
+develop. Now open `http://127.0.0.1:8000/docs` in your browser.
+
+### The /docs page
+
+FastAPI serves interactive documentation at `/docs` and the raw OpenAPI
+description at `/openapi.json`. Every endpoint of this chapter is
+there, grouped by its tag, with its models, its rules and a "Try it out"
+button. The storefront team, the warehouse vendor and the payment
+company read the same page, and many tools can generate a client
+library from the OpenAPI file. The test client can fetch both pages too:
+
+```{python}
+print(client.get("/docs").status_code, client.get("/openapi.json").json()["info"])
+```
+
+### What to add before production
+
+| Need | Why | What to use |
+|---|---|---|
+| Real authentication | One shared key cannot tell people apart. A shopper must see only their own carts and orders; the warehouse may ship but not refund. | Sign-in with an identity provider (OAuth 2.0 and OpenID Connect), a **token** in the `Authorization: Bearer ...` header, a **scope** per role, checked in a FastAPI dependency |
+| HTTPS | Carts, addresses and refunds must not cross the internet in plain text. | A **reverse proxy** or API gateway in front of uvicorn that holds the certificate |
+| Rate limits | One script can hammer checkout or guess order numbers. | Limits per key and per address at the gateway; answer **429 Too Many Requests** |
+| A database-backed store | Our module keeps its documents in memory. Restart the server and the day's orders are gone; run four workers and each has its own books. | Documents, idempotency keys and the ledger in Postgres (book 1 stored the ledger there), one **transaction** per request, a unique index on each document number, and row locks when two checkouts want the last jacket |
+| Webhook replay protection | A copied, signed message could be sent again a week later. | A timestamp inside the signed part, refused when older than a few minutes, plus idempotency on the event ID |
+| Logs and an audit trail | Who refunded Maya, and when? | A log line per request (time, caller, path, status, duration, never secrets), and the signed-in user stored on each document |
+| Card data rules | Card numbers carry strict rules (PCI DSS). | Never let card numbers reach your API. The processor's own payment form turns the card into a token; checkout sends only the token |
+
+The last row is why our checkout never asks for a card number. In a real
+store, the phone app sends the card to the processor, gets back a token,
+and the API authorizes the payment with that token. The store's own
+servers never see the number.
+
+A word on versions. All our paths start with `/v1`. Adding a field or an
+endpoint breaks nobody, so it stays in `/v1`. Renaming a field breaks
+every phone that has not updated its app yet, so that goes to `/v2`, and
+`/v1` keeps working until old apps are gone.
+
+::: {.callout-tip title="In the real world"}
+Large commerce platforms follow the same pattern. The storefront talks to
+a commerce API, the warehouse system and the payment processor talk to
+the same API through their own keys and webhooks, and the ERP behind it
+posts to the general ledger. Many ERPs expose their own REST APIs for
+sales orders, invoices and journals in just this way, with versions in
+the path, pagination on every list, and webhooks for events. If you can
+read this chapter's endpoints, you can read theirs.
+:::
+
+## The end of the book
+
+This was the last chapter. Here is what we built together.
+
+**Part 1, the story and the process.** We started on Black Friday, with
+a shop that sold jackets it did not have, because its stock file arrived
+once a night. We took a first look at sales data, walked through order
+to cash, set up Python with the two packages, drew the data model and
+built a product catalog with prices, promo codes and GTINs.
+
+**Part 2, selling and collecting.** We built every document of order to
+cash: customers, carts and checkout, sales orders with stock
+reservation, pick, pack and ship, invoices and revenue, card payments
+and payouts, returns and credit memos, credit limits and collections,
+the aging, sales tax and statements. Every step that moved goods or
+money posted a balanced journal entry.
+
+**Part 3, demand and stock.** We added weather, holidays and local
+events, inventory for online selling, and three years of sample data in
+which all of these shape what people buy.
+
+**Part 4, analytics.** We loaded those years into Postgres and SQLite,
+answered sales questions in SQL, studied cohorts and lifetime value, the
+checkout funnel and abandoned carts, promotions and pricing, and built
+live dashboards.
+
+**Part 5, machine learning for e-commerce.** We forecast revenue with
+weather and events, looked for items bought together, built guided
+buying, predicted who will buy again, spotted fraud orders, predicted
+late payments and the cash they delay, and, in this chapter, put a REST
+API in front of all of it.
+
+The appendix (@sec-appendix-julia) shows the same module in Julia, the
+language of the first edition.
+
+### How it all posts into book 1's ledger
+
+One idea ran through every chapter: **order to cash is a sub-ledger of
+the general ledger.** It keeps the details (which cart, which box, which
+promo code, which card payment) and posts the money into the ledger from
+book 1. This chapter showed the whole cycle through an API. A sale moved
+inventory to cost of goods sold, a receivable to card clearing, and card
+clearing to cash minus fees. A return put the headlamp back on the shelf
+and reversed the sale with a credit memo and a refund. At the end, the
+trial balance balanced, accounts receivable matched the aging, and
+sales tax payable matched the tax report. That is the contract between
+this book and book 1, and the API keeps it: a client can ask for
+anything, but only the module posts to the ledger.
+
+Book 2 bought the jackets from suppliers and paid for them. This book
+sold them to shoppers and collected the cash. Both post into the same
+ledger, so one trial balance shows the whole business.
+
+### What comes next in the series
+
+This book is the third of four in the **ERP from Scratch** series. The
+fourth book, [**ERP agents**](https://amitxshukla.github.io/erpagents/),
+builds AI assistants that read and act across the general ledger,
+procure to pay and order to cash. An assistant that can check stock,
+start a return or explain a trial balance needs a safe door into the
+ERP: clear resources, strict input models, honest status codes,
+idempotent writes and a record of every journal entry it caused. That
+door is exactly what this chapter built.
+
+## Summary
+
+- A **REST API** lets other programs (the storefront, the mobile app,
+  the warehouse, the card processor, finance tools) use the ERP without
+  touching its database.
+- REST has four building blocks: **resources** with paths, **verbs**
+  (`GET` and `POST` here), **status codes** and **JSON**. Money travels
+  as a **decimal string**, dates as ISO 8601 strings.
+- With **FastAPI**, each endpoint is a Python function; **Pydantic**
+  models check every request (422 on bad input) and every response.
+- Our codes: 201 for new documents, 200 for reads and replays, 401 for a
+  missing key or a bad signature, 404 for unknown IDs, 409 for broken
+  business rules (not enough stock, credit hold, already checked out),
+  422 for bad data.
+- The API adds no business logic. Prices, tax, reservation, credit and
+  postings stay in `OrderToCash`; its exceptions become 409 answers.
+- **Checkout is idempotent**: an `Idempotency-Key` header and the cart's
+  own status make a retry return the same order.
+- A **webhook** from the card processor is trusted only after its
+  **HMAC** signature matches the raw body, and it is idempotent on the
+  payout ID.
+- **Pagination** keeps lists small. A simple **API key** guards the back
+  office in this chapter; production needs real sign-in, HTTPS, rate
+  limits and a database-backed store.
+- Analytics read the **reporting database** with **SQL parameters**, and
+  a small precomputed co-occurrence table answers "customers also
+  bought" in one lookup.
+- The `X-Journal-Entries` header showed which entries each call posted.
+  After the whole Black Friday order, the trial balance balanced.
+
+## Try it yourself
+
+1. **Release the hold.** Add `POST /v1/orders/{order_id}/release-hold`
+   to the back office, with a body that names the credit manager. Call
+   `o2c.release_credit_hold()`. Release Lake Champlain's order and
+   fulfill it. Which journal entries does the fulfillment post, and how
+   does the aging change?
+2. **The next payout.** Send a second signed webhook, `PYO-241213`,
+   for captures through December 12. It holds no payments, only Maya's
+   refund. What is the net amount, and what does the payout's journal
+   entry do to cash and to card clearing?
+3. **Replay protection.** Change the webhook so the signed body must
+   contain a `sent_at` timestamp, and refuse messages more than five
+   minutes older than the clock. Show a fresh message (201) and an old
+   one (401).
+4. **Your orders only.** Add a header `X-Customer-Id` to
+   `GET /v1/orders/{order_id}` and answer 404 when the order belongs to
+   someone else. Why is 404 better than 403 here? (Hint: what does a 403
+   tell a stranger who guesses order numbers?)
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| API | A set of rules one program uses to ask another program to do something |
+| REST | A style of web API built on resources, HTTP verbs, status codes and JSON |
+| Endpoint | One verb on one path, like `POST /v1/carts` |
+| Status code | The three-digit number at the start of every HTTP answer |
+| Pydantic model | A Python class that declares and checks the fields of a request or response |
+| Pagination | Sending a long list in pages, with `limit` and `offset` |
+| Idempotent | Doing it twice has the same effect as doing it once |
+| Idempotency key | A random key a client sends with a request, so the server can spot a retry |
+| Webhook | A request another company's server sends to our API when something happens |
+| HMAC | A signature made from a shared secret and the exact message bytes |
+| API key | A shared secret in a header; a simple stand-in for real sign-in |
+| Middleware | Code that runs around every request, like our journal entry header |
+| OpenAPI | A standard description of an API, served by FastAPI at `/openapi.json` and `/docs` |
+| Reporting database | A read-only copy of the data for heavy questions, kept apart from checkout |
+| Co-occurrence count | How many orders hold two items together |

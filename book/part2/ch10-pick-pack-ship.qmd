@@ -1,0 +1,677 @@
+# Pick, pack and ship {#sec-ch10}
+
+**In this chapter**
+
+- The steps in a fulfillment center, from releasing orders to the tracking email, and who does each one.
+- How a pick list sorted by bin saves walking, and what batch picking is.
+- What a shipment posts: cost of goods sold at average cost, and the carrier's charge.
+- Why free shipping costs money, and how weight and distance set the carrier's price.
+- Partial shipments, gross margin per order after shipping, and "where is my order?" questions.
+
+## Saturday in Sparks
+
+It is Saturday, 30 November 2024, the day after Black Friday. The Reno
+Fulfillment Center of Pinecrest Outfitters is a warehouse in Sparks,
+Nevada. It ships every order that goes to a western state. On Friday the
+online store took far more orders than on a normal day. Each one is now
+a promise: the shopper paid with a card and expects a box soon.
+
+At 7:00 in the morning the fulfillment lead opens the warehouse screen.
+Hundreds of orders wait. Each one has stock **reserved**: set aside on
+a shelf for that order, as @sec-ch09 showed. Nothing has moved yet. The
+goods are still on the shelves, and no money has moved in the ledger
+for them.
+
+The carrier trucks come at 4:00 in the afternoon. Every box that is
+packed and labeled by then leaves today. Every box that is not waits
+until Monday. So the team has nine hours.
+
+This chapter follows that day. We build the pick list, sort it so the
+pickers walk less, ship the boxes, and look at what each shipment posts.
+Then we ask a question that many young online stores ask too late: after
+paying the carrier, how much did we really earn on each order?
+
+## From order to doorstep
+
+**Fulfillment** is all the work between a paid order and a box at the
+customer's door. Large companies often run it in a separate **warehouse
+management system** (WMS) connected to the ERP. Our module does the main
+steps itself.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A[Release orders: fulfillment lead] --> B[Print pick list sorted by bin: system]
+    B --> C[Pick items from shelves: picker]
+    C --> D[Check and pack into a box: packer]
+    D --> E[Weigh box and print label: packer and system]
+    E --> F[Hand box to carrier truck at 4 p.m.: shipping clerk]
+    F --> G[Post COGS and carrier cost: system]
+    F --> H[Send tracking email: system]
+    H --> I[Customer follows the box]
+```
+
+The steps in plain words:
+
+| Step | Who | What happens |
+|------|-----|--------------|
+| Release | Fulfillment lead | Chooses which orders the floor works on now, for example everything paid before midnight |
+| Pick list | System | Lists every item to take from a shelf, with its bin and quantity |
+| Pick | Picker | Walks the aisles with a cart and takes the items |
+| Pack | Packer | Checks each item against the order, puts it in a box, adds a **packing slip** (a paper list of what is in the box) |
+| Label | Packer and system | Weighs the box, buys postage from the carrier, prints the **shipping label** with the address and a tracking number |
+| Ship | Shipping clerk | Hands the boxes to the carrier and scans them out |
+| Tracking email | System | Tells the shopper the box left, with a link to follow it |
+
+The ledger sees only one of these steps: ship. Picking and packing move
+goods inside our own building, so nothing changes owner. When the box
+leaves with the carrier, the goods stop being ours. That is the moment
+the ship step posts a journal entry.
+
+## Black Friday orders in Python
+
+We start with a fresh company from `new_pinecrest()` and add 200 made-up
+web shoppers from `web_customers()`. Then we place 60 small orders dated
+Black Friday. Each order has one to three random SKUs. Popular SKUs come
+up more often, and small items like socks and beanies can come in twos
+and threes. About 40% of the shoppers use the code BLACKFRIDAY25.
+
+```{python}
+from datetime import date
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from erp_o2c import to_frames, geo
+from erp_o2c.sample_data import new_pinecrest, web_customers, popularity
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, GREY, money_axis
+
+use_book_style()
+gl, o2c = new_pinecrest()
+shoppers = web_customers(200)
+for c in shoppers:
+    o2c.add_customer(c)
+
+COLS = ["entry_id", "source", "reference", "account", "account_name",
+        "department", "location", "debit", "credit"]
+
+def show_entry(entry_id):
+    lines = gl.lines_frame()
+    return lines.loc[lines.entry_id == entry_id, COLS]
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its shoppers are not real. The names come from
+the Faker library and every email uses `example.com`. The orders mimic a
+real Black Friday at an online outdoor store: most orders are small, one
+to three items, popular items like rain jackets and socks come up more
+often, and many shoppers use the holiday promo code. The carrier rates
+come from a simplified sample rate card in `erp_o2c.geo`, not from a real
+carrier's price list, but they have the same shape: a base price that
+grows with distance, plus a price per pound. Real ERP data has the same
+shape, so everything you learn here works on real data too.
+:::
+
+```{python}
+pop = popularity()
+skus = list(pop)
+weights = np.array([pop[s] for s in skus])
+weights = weights / weights.sum()
+MULTI = {"SOK-6002", "CK-8002", "HAT-5003", "SUN-9101", "BUG-9102", "RJK-4002"}
+rng = np.random.default_rng(1129)
+BLACK_FRIDAY, SATURDAY = date(2024, 11, 29), date(2024, 11, 30)
+
+day_orders = []
+for i in range(60):
+    shopper = shoppers[rng.integers(len(shoppers))]
+    n_lines = rng.choice([1, 2, 3], p=[0.5, 0.35, 0.15])
+    picked = rng.choice(skus, size=n_lines, replace=False, p=weights)
+    items = {sku: int(rng.integers(1, 4)) if sku in MULTI else 1 for sku in picked}
+    promo = "BLACKFRIDAY25" if rng.random() < 0.4 else ""
+    order = o2c.new_order(f"SO-2411{5001 + i}", BLACK_FRIDAY, shopper.customer_id,
+                          items, promo_code=promo)
+    o2c.place_order(order, o2c.choose_location(order.lines, order.ship_to_state))
+    day_orders.append(order)
+
+pd.Series([o.location for o in day_orders]).value_counts()
+```
+
+Fifteen orders go to Reno and 45 to Denver. Most states ship from
+Denver, so Denver is busier. Every order has its stock reserved, and the
+ledger still has only the opening entry.
+
+## Bins and the pick list
+
+A fulfillment center is a grid of aisles and shelves. Every place where
+a product sits has a name, called a **bin** (or a **location code**).
+Pinecrest names its bins with three parts:
+
+- `A05` is the aisle. Each product category has its own aisle.
+- `S01` is the shelf inside the aisle, from the style number.
+- The last part is the size, or `X` for one-size items.
+
+So `A03-S01-L` is aisle 3, shelf 1, size L: the large down jackets.
+`bin_of` builds this name from the product master.
+
+```{python}
+{sku: o2c.bin_of(sku) for sku in ["CK-8002", "DJK-5001-L", "PCK-3001", "TNT-1001"]}
+```
+
+The **pick list** is the list of everything a picker must take from the
+shelves. `pick_list(location)` collects every reserved line at one
+fulfillment center and sorts it by bin.
+
+```{python}
+picks = o2c.pick_list("RNO")
+print(len(picks), "lines to pick in Reno,", picks.qty.sum(), "units,",
+      round(picks.weight_lb.sum(), 1), "lb")
+picks[["bin", "sku", "order_id", "line_no", "qty"]].head(12)
+```
+
+Why sort by bin? In order number, the picker would go to aisle 4 for a
+headlamp, aisle 3 for gloves, aisle 5 for a backpack, and back to
+aisle 4 for the next headlamp. Sorted by bin, the picker enters each aisle once, takes every
+headlamp for every order at the same shelf, and moves on.
+
+We can measure the difference with a simple model of the floor. Aisles
+are 4 metres apart. Shelves are 1.5 metres apart inside an aisle. The
+picker starts and ends at the pack tables at the front. To go from one
+aisle to another, the picker walks back to the front, across, and in
+again.
+
+```{python}
+def walk_metres(bins):
+    """Metres walked from the pack tables through each bin and back."""
+    x0, y0, total = 0.0, 0.0, 0.0
+    for b in list(bins) + ["A00-S00-X"]:          # end back at the pack tables
+        x, y = int(b[1:3]) * 4.0, int(b[5:7]) * 1.5
+        if x == x0:
+            total += abs(y - y0)                  # same aisle: walk along it
+        else:
+            total += y0 + abs(x - x0) + y         # out to the front, across, in again
+        x0, y0 = x, y
+    return total
+
+by_order = picks.sort_values(["order_id", "line_no"]).bin
+print(f"in order number: {walk_metres(by_order):,.0f} m")
+print(f"sorted by bin:   {walk_metres(picks.bin):,.0f} m")
+```
+
+Sorting cuts the walk from 467 metres to 140, less than a third. With 25 lines this saves a few
+minutes. With 2,000 lines on a busy Saturday it saves hours of walking,
+and many more boxes catch the 4 p.m. truck.
+
+Picking for many orders in one walk is called **batch picking**. The
+picker takes a batch of orders, say 20, and walks once for all of them.
+The cart has 20 small bins, one per order, and the picker drops each
+item into the right one. At the pack table each cart bin becomes one
+box. Large centers go
+further with **zone picking**, where each picker stays in a few aisles
+and the items travel to the pack tables on a conveyor. Our pick list is
+the starting point for all of these methods.
+
+## The Saturday truck and average cost
+
+At 8:30 a supplier truck arrives at the Reno dock with 60 Summit 50L
+backpacks. The supplier raised its price: the backpacks cost \$88.00
+each, not the usual \$82.00. Receiving goods is the procure to pay side
+of the business, which book 2 covers. Here we only need its result:
+more backpacks on the shelf, at a new cost.
+
+```{python}
+before_qty = o2c.on_hand("PCK-3001", "RNO")
+before_cost = o2c.average_cost("PCK-3001", "RNO")
+o2c.receive_stock("PCK-3001", "RNO", 60, unit_cost=88.00, on=SATURDAY, reference="RCV-88120")
+print("before:", before_qty, "at", before_cost)
+print("after: ", o2c.on_hand("PCK-3001", "RNO"), "at", o2c.average_cost("PCK-3001", "RNO"))
+```
+
+Three backpacks on the shelf are reserved for Black Friday orders. What
+do they cost when they ship, \$82 or \$88? Pinecrest uses **weighted
+average cost**: every unit of a SKU in one center has the same cost, the
+average of what we paid, weighted by quantity. After a receipt, the new
+average is
+
+$$
+c_{new} = \frac{Q_{old}\, c_{old} + q\, p}{Q_{old} + q}
+$$
+
+where
+
+- $c_{new}$ is the average cost per unit after the receipt,
+- $Q_{old}$ is the quantity on hand just before the receipt (reserved units included, since they are still on the shelf),
+- $c_{old}$ is the average cost per unit just before the receipt,
+- $q$ is the quantity received,
+- $p$ is the unit cost of the new goods.
+
+The same in Python:
+
+```{python}
+Q_old, c_old = before_qty, float(before_cost)
+q, p = 60, 88.00
+c_new = (Q_old * c_old + q * p) / (Q_old + q)
+print(f"by hand: {c_new:.4f}   module: {o2c.average_cost('PCK-3001', 'RNO')}")
+```
+
+The new average is \$83.84. A shipment does not change the average. It
+takes units out at the current average, so quantity and value drop
+together. The module keeps the quantity and the total value per SKU and
+center, and divides only when we ask. Book 2, chapter 10 explains why
+this avoids rounding errors.
+
+## Shipping the boxes
+
+By 4:00 p.m. every box is packed and labeled. We ship all 60 orders on
+Saturday. Each shipment gets a made-up tracking number. With
+`post_carrier_cost=True`, `ship` also posts what the carrier charges for
+the box. Then we bill each shipment with `invoice`, as @sec-ch11 explains
+in detail.
+
+```{python}
+trk = np.random.default_rng(30)
+shipment_of = {}
+for n, order in enumerate(day_orders, 1):
+    shp = o2c.ship(f"SHP-{320000 + n}", order.order_id, SATURDAY, post_carrier_cost=True,
+                   tracking_no=f"TRK{trk.integers(10**9, 10**10)}")
+    o2c.invoice(f"INV-{520000 + n}", shp.shipment_id)
+    shipment_of[order.order_id] = shp
+
+print(len(o2c.shipments), "boxes,", sum(s.weight_lb for s in o2c.shipments.values()), "lb")
+```
+
+Order SO-24115005 is one of the backpack orders from Reno. Its shipment
+posted two journal entries.
+
+```{python}
+shp = shipment_of["SO-24115005"]
+pd.concat([show_entry(shp.entry_id), show_entry(shp.carrier_entry_id)])
+```
+
+The first entry moves the backpack out of inventory:
+
+| Account | Debit | Credit |
+|---------|------:|-------:|
+| 5000 Cost of Goods Sold | units x average cost | |
+| 1300 Inventory - Merchandise | | units x average cost |
+
+**Cost of goods sold** (COGS) is what the goods we sold cost us. It is
+an expense. A debit raises an expense, and a credit lowers an asset like
+inventory (book 1, chapter 3). The backpack leaves at \$83.84, the new
+average, with department D100 Online Store and location RNO.
+
+The second entry is the carrier's charge:
+
+| Account | Debit | Credit |
+|---------|------:|-------:|
+| 6620 Outbound Shipping | carrier price of the box | |
+| 2000 Accounts Payable | | carrier price of the box |
+
+**Outbound shipping** is what carriers charge us to deliver to
+customers. It is an expense of department D300 Fulfillment. The credit
+goes to **accounts payable**, the money we owe suppliers, because the
+carrier bills us later, often once a week. Book 2 follows such a bill to
+payment.
+
+## Weight, zone and the rate card
+
+What does the carrier charge for a box? Real carriers price by two
+things. The first is weight. The second is distance, measured in
+**zones**: zone 2 is close to the warehouse and zone 8 is across the
+country. `geo.zone(from_location, to_state)` gives a simplified zone,
+and `geo.carrier_rate(weight, from_location, to_state)` gives a price
+from a sample rate card:
+
+$$
+K = 6.50 + 0.90\, z + w\, (0.45 + 0.08\, z)
+$$
+
+where
+
+- $K$ is the carrier's price for the box in dollars,
+- $z$ is the zone, from 2 to 8,
+- $w$ is the weight in pounds, with a minimum of 1 pound.
+
+This is a teaching rate card, not a real carrier's prices. In Python,
+for a 4.2 lb tent from Denver to Illinois:
+
+```{python}
+z, w = geo.zone("DEN", "IL"), 4.2
+print("zone", z, "| by hand", round(6.50 + 0.90 * z + w * (0.45 + 0.08 * z), 2),
+      "| module", geo.carrier_rate(w, "DEN", "IL"))
+```
+
+Now compare three products from Denver to three states: a light beanie,
+the 2-person tent and the heavy 4-person family tent.
+
+```{python}
+rows = []
+for sku in ["HAT-5003", "TNT-1001", "TNT-1002"]:
+    p = o2c.products[sku]
+    row = {"product": p.name, "weight_lb": float(p.weight_lb), "price": float(p.list_price)}
+    for state in ["CO", "IL", "NY"]:
+        row[f"{state} (zone {geo.zone('DEN', state)})"] = float(geo.carrier_rate(p.weight_lb, "DEN", state))
+    rows.append(row)
+pd.DataFrame(rows)
+```
+
+The beanie weighs 0.2 lb, but the carrier charges for at least one
+pound. It still costs \$8.91 to send it to an address in Colorado, and \$13.81 to
+New York. The beanie sells for \$24.00 and costs us \$6.00. Shipping it
+for free to New York would eat most of the profit. The family tent
+costs \$24.42 to New York, but it sells for \$349.00, so the shipping is
+a small part of the price.
+
+### Free shipping is not free
+
+Pinecrest charges \$7.95 for shipping, and nothing when the merchandise
+is \$99 or more. Shoppers like free shipping, and many stores offer it.
+But the carrier never ships for free. Compare what customers paid us for
+shipping (account 4100) with what the carriers charged (account 6620)
+for Saturday.
+
+```{python}
+income = gl.balance("4100")
+carrier = gl.balance("6620")
+free = sum(1 for o in day_orders if o2c.shipping_charge(o) == 0)
+print(f"shipping income (4100):   {income:>8,.2f}")
+print(f"outbound shipping (6620): {carrier:>8,.2f}")
+print(f"gap:                      {income - carrier:>8,.2f}")
+print(f"{free} of {len(day_orders)} orders shipped free")
+```
+
+Customers paid us \$254.40 for shipping. The carriers charged us
+\$771.17, three times as much. Two things cause the gap. First, orders of \$99 or more pay nothing. Second, even
+the \$7.95 charge is less than the carrier's price for most boxes. Many
+stores accept this gap on purpose, because free shipping makes shoppers
+add one more item. But they should know its size.
+
+## Partial shipments
+
+Black Friday emptied some shelves. One shopper in Portland, Oregon,
+ordered a self-inflating sleeping pad and a merino beanie late on
+Friday. By then no pads were left in Reno or in Denver. To build that
+situation in a few lines, we let two wholesale shops reserve all the
+remaining pads first.
+
+```{python}
+for order_id, customer_id, loc in [("SO-24W00101", "CUS-W005", "RNO"),
+                                   ("SO-24W00102", "CUS-W003", "DEN")]:
+    qty = o2c.available("SLP-2003", loc)
+    big = o2c.new_order(order_id, BLACK_FRIDAY, customer_id, {"SLP-2003": qty})
+    o2c.place_order(big, loc)
+
+portland = next(c for c in shoppers if c.state == "OR")
+order = o2c.new_order("SO-24115099", BLACK_FRIDAY, portland.customer_id,
+                      {"SLP-2003": 1, "HAT-5003": 1})
+o2c.place_order(order, o2c.choose_location(order.lines, order.ship_to_state))
+[(l.sku, l.qty_reserved, l.qty_backordered) for l in order.lines]
+```
+
+The order went to Reno, the home center for Oregon. The beanie is
+reserved. The pad is **backordered**: ordered but not yet available.
+Pinecrest does not hold the beanie until the pad comes. It ships what it
+has on Saturday, in a first box. On Tuesday, 3 December, a supplier
+truck brings 100 pads to Reno. `reserve` gives one to the backorder, and
+the pad leaves in a second box.
+
+```{python}
+s1 = o2c.ship("SHP-320099", order.order_id, SATURDAY, post_carrier_cost=True,
+              tracking_no="TRK5100429931")
+i1 = o2c.invoice("INV-520099", s1.shipment_id)
+
+TUESDAY = date(2024, 12, 3)
+o2c.receive_stock("SLP-2003", "RNO", 100, on=TUESDAY, reference="RCV-88177")
+o2c.reserve(order.order_id, TUESDAY)
+s2 = o2c.ship("SHP-320100", order.order_id, TUESDAY, post_carrier_cost=True,
+              tracking_no="TRK5100630418")
+i2 = o2c.invoice("INV-520100", s2.shipment_id)
+
+pd.DataFrame([{"shipment": s.shipment_id, "date": s.ship_date, "weight_lb": float(s.weight_lb),
+               "carrier_cost": float(s.carrier_cost), "invoice": i.invoice_id,
+               "merchandise": float(i.merchandise), "shipping": float(i.shipping)}
+              for s, i in [(s1, i1), (s2, i2)]])
+```
+
+The order is \$93.00 of merchandise, below the \$99 line, so the
+shopper pays the \$7.95 shipping charge we met in @sec-ch03. The module
+charges it on the first invoice of an order only (@sec-ch11 looks at
+invoices in detail). The shopper
+pays once, which is fair: they ordered once. But Pinecrest pays the
+carrier twice, once per box. Oregon has no sales tax, so both invoices
+show none.
+
+```{python}
+print("shipping charged:", i1.shipping + i2.shipping,
+      "| carrier charged:", s1.carrier_cost + s2.carrier_cost, "| order status:", order.status)
+```
+
+Every split order costs a second label. This is why `choose_location`
+first looks for one center that can fill every line, and why some stores
+wait and ship everything together. The choice is a trade: a faster
+first box, or a lower shipping bill.
+
+## Gross margin per order after shipping
+
+**Gross margin** is what is left from a sale after the cost of the
+goods. For an online store, the carrier's price belongs in it too,
+because no order reaches the customer without it. For one order:
+
+$$
+m = R - C + S - K
+$$
+
+where
+
+- $m$ is the margin of the order after shipping,
+- $R$ is the merchandise revenue, after any promo discount,
+- $C$ is the cost of goods sold for the order (from the shipments),
+- $S$ is the shipping income the customer paid,
+- $K$ is what the carriers charged us for all the order's boxes.
+
+We build it per order from the flat tables. Sales tax is not part of
+it, because tax belongs to the state (@sec-ch03). Card fees are left out
+here too. @sec-ch12 adds them.
+
+```{python}
+f = to_frames(o2c)
+inv = f["invoice_header"].groupby("order_id")[["merchandise", "shipping"]].sum()
+shp = f["shipment_header"].groupby("order_id")[["cost", "carrier_cost"]].sum()
+per_order = inv.join(shp).rename(columns={"merchandise": "revenue", "cost": "cogs",
+                                          "shipping": "ship_income"})
+per_order["margin"] = (per_order.revenue - per_order.cogs
+                       + per_order.ship_income - per_order.carrier_cost)
+per_order["margin_pct"] = (per_order.margin / per_order.revenue * 100).round(1)
+per_order.sort_values("revenue").head(8).round(2)
+```
+
+The smallest orders are at the top. The first one is a single fuel
+canister, \$5.96 after the promo. The carrier takes \$9.89 to deliver it,
+and the order earns 92 cents. Without the \$7.95 shipping charge it would
+lose money. Now a chart of all orders.
+
+```{python}
+#| label: fig-ch10-margin-by-size
+#| fig-cap: "Margin after shipping for each order shipped on 30 November 2024 (plus the split Portland order), by merchandise value. Orders right of the dashed line ship free."
+fig, ax = plt.subplots()
+paid = per_order.ship_income > 0
+ax.scatter(per_order.revenue[paid], per_order.margin[paid], color=CORAL, label="paid $7.95 shipping")
+ax.scatter(per_order.revenue[~paid], per_order.margin[~paid], color=PLUM, label="free shipping")
+ax.axvline(99, color=GOLD, linestyle="--", linewidth=1)
+ax.axhline(0, color=GREY, linewidth=1)
+ax.set_title("Margin after shipping by order size")
+ax.set_xlabel("Merchandise revenue per order")
+ax.set_ylabel("Margin after COGS and carrier")
+money_axis(ax)
+money_axis(ax, axis="x")
+ax.legend(loc="upper left")
+plt.show()
+```
+
+@fig-ch10-margin-by-size shows two things. Margin in dollars grows with
+the size of the order, because the carrier's price grows slowly with
+weight while revenue grows fast. And just right of the \$99 line, orders
+lose the \$7.95 shipping income. In our data, a \$99.00 order earns
+\$43.19, less than an \$82.00 order that earns \$50.38. A small table
+by size band makes the pattern easy to read:
+
+```{python}
+bands = pd.cut(per_order.revenue, [0, 50, 99, 150, 1000],
+               labels=["under 50", "50 to 99", "99 to 150", "150 and up"])
+summary = per_order.groupby(bands, observed=True).agg(
+    orders=("revenue", "size"), revenue=("revenue", "sum"), ship_income=("ship_income", "sum"),
+    carrier=("carrier_cost", "sum"), margin=("margin", "sum"))
+summary["margin_per_order"] = summary.margin / summary.orders
+summary["carrier_pct"] = summary.carrier / summary.revenue * 100
+summary["margin_pct"] = summary.margin / summary.revenue * 100
+summary["pct_without_ship_income"] = (summary.margin - summary.ship_income) / summary.revenue * 100
+summary.round(1)
+```
+
+An order under \$50 earns about \$17,
+an order of \$150 and up about \$108. For the small orders the carrier
+takes about a third of the revenue, for the large ones about 6%. The
+margin percentage looks almost flat, but only because the \$7.95 charge
+pays most of the carrier's bill on small orders. The last column takes
+that charge away: the small orders drop to about 27%. The large orders
+have a lower percentage for another reason: tents and jackets have a
+lower margin than socks and beanies, as the catalog in @sec-ch06
+showed.
+
+So small orders live on the shipping charge, and the free shipping line
+is where the store pays for shipping itself. This is why online stores
+choose the threshold with care, and why they push shoppers to add one
+more item. Chapter 22 looks at promotions and pricing with this in mind.
+
+## Tracking numbers and "where is my order?"
+
+When the label prints, the carrier gives a **tracking number**. Each box
+has its own. The system stores it on the shipment and sends the shopper
+a "your order has shipped" email with a link. Then the carrier scans the
+box at each step: picked up, at a hub, out for delivery, delivered.
+
+In the holiday weeks, customer service gets many "where is my order?"
+messages, often called WISMO questions. To answer
+one, the agent follows the **document flow** from @sec-ch05: order,
+shipments, tracking numbers, and any line still open. A small function
+does it for the Portland order.
+
+```{python}
+def where_is(order_id):
+    o = o2c.orders[order_id]
+    rows = [{"shipment": s.shipment_id, "ship_date": s.ship_date, "carrier": s.carrier,
+             "tracking_no": s.tracking_no, "items": ", ".join(l.sku for l in s.lines)}
+            for s in o2c.shipments.values() if s.order.order_id == order_id]
+    rows += [{"shipment": "not shipped", "items": l.sku}
+             for l in o.lines if l.qty_backordered > 0]
+    return pd.DataFrame(rows)
+
+where_is("SO-24115099")
+```
+
+Two boxes, two tracking numbers, two emails. A good shipping email for a
+partial shipment says what is in this box and what follows later.
+Otherwise the first box looks like a mistake. Many WISMO questions come from boxes that
+have a label but were not yet scanned by the carrier. The email went
+out at label time, and the tracking page shows nothing for a day.
+
+### Carriers and fuel canisters
+
+Pinecrest ships everything with one ground service. Real stores often
+use several carriers and **rate shop**: they ask each carrier for a
+price and pick the cheapest one that arrives in time.
+
+Some products limit the choice. The 230 g fuel canister (`CK-8002`)
+holds flammable gas under pressure. Carriers treat it as **hazardous
+material** (hazmat, also called dangerous goods). In general it may go
+by ground only, with a special mark on the box, and never on a plane.
+So an order with a canister cannot be upgraded to next-day air. The exact rules differ by carrier, so a real store follows each
+carrier's own dangerous goods guide. In a large ERP the item master
+carries a hazmat flag, and the shipping system blocks air services for
+any box that holds such an item.
+
+::: {.callout-tip title="In the real world"}
+Our rate card uses weight only. Real carriers charge for the larger of
+the real weight and a **dimensional weight** worked out from the size of
+the box. This is why packers choose the smallest box that fits.
+
+Many companies also do not post the carrier's price box by box. They
+post an estimate at ship time, like our module does, and then compare it
+with the carrier's weekly invoice. The difference, from wrong weights,
+address corrections and fuel surcharges, goes to the same 6620 account.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+**Forgetting the carrier cost in margin reports.** A report that shows
+revenue minus COGS makes small free-shipping orders look healthy. Put
+account 6620 next to it.
+
+**Charging shipping twice on a split order.** The second invoice of an
+order must not charge shipping again. Our `invoice` handles this, but a
+hand-made invoice in a spreadsheet often does not.
+
+**Picking from the wrong bin.** A size M jacket in the size L bin ships
+as an L. Packers scan each item's barcode (@sec-ch06) to catch this.
+:::
+
+## Summary
+
+- **Fulfillment** is the work from a paid order to a box at the door:
+  release orders, pick list, pick, pack, label, ship and tracking email.
+- A **bin** names a place on a shelf. `pick_list(location)` lists every
+  reserved line at one center, sorted by `bin_of`, so each aisle is
+  walked once. **Batch picking** collects many orders in one walk.
+- Only shipping posts. `ship` posts Dr 5000 COGS, Cr 1300 inventory at
+  the **weighted average cost**,
+  $c_{new} = (Q_{old} c_{old} + q p)/(Q_{old} + q)$.
+- With `post_carrier_cost=True` it also posts the carrier's price:
+  Dr 6620 outbound shipping, Cr 2000 accounts payable.
+- The carrier's price grows with weight and **zone**. Free shipping above
+  \$99 leaves a gap between shipping income (4100) and outbound shipping
+  (6620).
+- A **partial shipment** sends what is available now. Shipping is
+  charged once, on the first invoice, but each box has its own carrier
+  cost.
+- **Margin after shipping** per order is revenue minus COGS plus shipping
+  income minus carrier cost. Small orders earn the least.
+- Each box has a **tracking number**. "Where is my order?" questions are
+  answered by following the document flow from the order to its
+  shipments.
+
+## Try it yourself
+
+1. Change the floor model in `walk_metres` so aisles are 8 metres apart.
+   How much walking does sorting by bin save now? Run it for the Denver
+   pick list too (`o2c.pick_list("DEN")` before shipping).
+2. Pinecrest thinks about raising the free shipping threshold from \$99
+   to \$129. Using `per_order`, which orders would now pay \$7.95? How
+   much smaller would the gap between 4100 and 6620 be, if the shoppers
+   bought the same things?
+3. A shopper in New York orders one beanie. Use `geo.carrier_rate` to find
+   the carrier's price from Denver. Compute the margin after shipping
+   with the \$7.95 charge and with the BLACKFRIDAY25 code. Is the order
+   profitable?
+4. Receive 100 more pads in Reno at \$31.00 on 4 December. What is the
+   new average cost of `SLP-2003` in Reno? Check your hand calculation
+   against `o2c.average_cost`.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Fulfillment | All the work from a paid order to a box at the customer's door |
+| Warehouse management system (WMS) | Software that runs picking, packing and shipping in a warehouse |
+| Bin | A named place on a shelf where one product sits |
+| Pick list | The list of items a picker takes from the shelves, with bins and quantities |
+| Batch picking | Picking items for many orders in one walk, sorted into orders on the cart |
+| Packing slip | A paper list of what is in the box |
+| Shipping label | The label with the address, the carrier service and the tracking number |
+| Tracking number | The carrier's number for one box, used to follow it |
+| Cost of goods sold (COGS) | What the goods we sold cost us; an expense |
+| Weighted average cost | Cost per unit equal to total value divided by total quantity |
+| Outbound shipping | What carriers charge us to deliver to customers; an expense |
+| Zone | The carrier's measure of distance, from 2 (near) to 8 (far) |
+| Backorder | An order line that cannot be filled from stock yet |
+| Partial shipment | Shipping part of an order now and the rest later |
+| Gross margin after shipping | Revenue minus COGS plus shipping income minus carrier cost |
+| Hazardous material (hazmat) | A product carriers must handle under special rules, like a fuel canister |
+| Dimensional weight | A weight carriers compute from the size of the box |

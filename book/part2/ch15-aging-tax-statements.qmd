@@ -1,0 +1,840 @@
+# Receivables aging, sales tax and statements {#sec-ch15}
+
+**In this chapter**
+
+- How to run three months of order to cash in code and close December.
+- The accounts receivable aging report, and why wholesale, not the web store, is where credit risk sits.
+- Days sales outstanding (DSO), and three reconciliations that prove the sub-ledgers agree with the ledger.
+- The sales tax return for each state, and the payment to the state.
+- Customer statements for the wholesale shops, the month-end entries, and the income statement and balance sheet.
+
+## "I need the December numbers by Monday"
+
+It is Thursday, 2 January 2025, at Pinecrest Outfitters. The holiday
+season is over. Black Friday and Cyber Monday brought the busiest
+week of the year, and December was busy with gifts.
+
+The controller sends a short email to the accounts receivable (AR)
+team:
+
+> By the third working day, Monday 6 January, I need: the AR aging and
+> DSO, the sales tax return for every state, statements for our six
+> wholesale shops, and the December income statement and balance sheet.
+
+The **controller** runs accounting and signs off the books each month.
+1 January is a holiday, so the three working days are Thursday, Friday
+and Monday.
+
+This work is the **month-end close**: a fixed list of steps that checks
+every number of the month, adds the entries that only make sense at
+month end, produces the reports, and then locks the month. Book 2
+closed a quarter for procure to pay. Here we close December for order
+to cash.
+
+This chapter also closes Part 2. In @sec-ch07 to @sec-ch14 we built each
+step on its own. Now we run them together and close the books. The
+first edition of this book grouped ledger lines into finance
+statements. We do the same, but every dollar comes from an order to
+cash document that we can trace.
+
+## The close, step by step
+
+Most ERP teams keep a written checklist for the close. The order of
+the steps matters: we cannot reconcile before the cut-off is right,
+or build statements before the month-end entries are in.
+
+```{mermaid}
+%%| label: fig-o2c-close
+%%| fig-cap: "The month-end close for order to cash at Pinecrest Outfitters. Each step must finish before the period is locked."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A["Cut-off: bill every shipment dated in December"] --> B["AR aging and DSO"]
+    B --> C["Reconcile AR, card clearing and sales tax"]
+    C --> D{"Differences zero?"}
+    D -- "No" --> E["Find and fix the difference"]
+    E --> C
+    D -- "Yes" --> F["Sales tax return per state"]
+    F --> G["Customer statements"]
+    G --> H["Month-end entries: returns reserve, allowance"]
+    H --> I["Trial balance and statements"]
+    I --> J["Lock the period"]
+```
+
+First we need a busy quarter of data.
+
+## Three months at Pinecrest Outfitters
+
+We start a fresh Pinecrest Outfitters on 1 October 2024 with
+`new_pinecrest()`. It loads the opening balances, the catalog, the six
+wholesale shops, the 2024 promo codes and the opening stock. We add 150 web shoppers with `web_customers()`.
+
+```{python}
+from datetime import date, timedelta
+from decimal import Decimal
+from itertools import count
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from erp_gl import JournalEntry, PeriodClosedError
+from erp_o2c.sample_data import (new_pinecrest, web_customers, popularity, season_factor,
+                                 event_multiplier, opening_stock, thanksgiving, STATE_WEIGHT)
+from erp_o2c.statements import income_statement, balance_sheet
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis
+
+use_book_style()
+pd.set_option("display.width", 120)
+pd.set_option("display.float_format", "{:,.2f}".format)
+
+gl, o2c = new_pinecrest(opening_date=date(2024, 10, 1))
+for c in web_customers(150):
+    o2c.add_customer(c)
+rng = np.random.default_rng(15)
+START, DEC1, END = date(2024, 10, 1), date(2024, 12, 1), date(2024, 12, 31)
+print(f"{len(o2c.products)} SKUs, {len(o2c.customers)} customers, "
+      f"opening cash ${gl.balance('1000'):,.2f}")
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its customers are not real. We generate the
+quarter with Python so it looks like the books of a real online store
+at the end of the year. Web orders follow the holiday pattern of
+@sec-ch02, with the Black Friday peak. Shoppers pick popular and
+winter items more often, and ship to states in proportion to where
+many people live and hike. A few orders come back. The wholesale shops order every few weeks and pay
+like real shops do: some early for the discount, some on time, one
+late and one not at all. Rent, payroll and marketing are round monthly
+amounts. Real ERP data has the same documents and postings, so every
+report in this chapter works on real data too.
+:::
+
+### Web orders
+
+Each day, `web_orders()` draws the number of orders from a Poisson
+distribution: a random count around an average, here 90 orders a day
+times the holiday multiplier from `event_multiplier()`. Each order gets
+one to three SKUs, chosen by popularity and season. December is gift
+season, so the ship-to state is drawn on its own, not taken from the
+shopper's address. During the Black Friday weekend most shoppers use
+`BLACKFRIDAY25`.
+
+```{python}
+SKUS, POP = list(o2c.products), popularity()
+WEB_IDS = [c for c in o2c.customers if c.startswith("CUS-1")]
+STATES = list(STATE_WEIGHT)
+STATE_P = np.array(list(STATE_WEIGHT.values())) / sum(STATE_WEIGHT.values())
+BF_START, BF_END = thanksgiving(2024), thanksgiving(2024) + timedelta(days=4)
+doc_no, order_no = count(510001), count(24100001)
+
+def sku_weights(month):
+    w = np.array([POP[s] * float(season_factor(o2c.products[s].season, month)) for s in SKUS])
+    return w / w.sum()
+
+def web_orders(day, waiting):
+    w = sku_weights(day.month)
+    for _ in range(rng.poisson(90 * event_multiplier(day))):
+        customer_id = WEB_IDS[rng.integers(len(WEB_IDS))]
+        items = {}
+        for sku in rng.choice(SKUS, size=rng.integers(1, 4), p=w):
+            items[sku] = items.get(sku, 0) + 1
+        promo = "BLACKFRIDAY25" if BF_START <= day <= BF_END and rng.random() < 0.7 else \
+                ("WELCOME10" if rng.random() < 0.08 else "")
+        state = STATES[rng.choice(len(STATES), p=STATE_P)]
+        order = o2c.new_order(f"SO-{next(order_no)}", day, customer_id, items, promo, state)
+        o2c.place_order(order, o2c.choose_location(order.lines, state))
+        waiting.append(order)
+```
+
+The fulfillment centers ship Monday to Saturday. An order placed today
+ships on the next shipping day. `fulfill()` from @sec-ch11 ships,
+invoices and captures the card in one call. About 2% of web invoices
+come back after ten days. Each return goes through the steps of
+@sec-ch13: authorize, receive, credit memo and card refund.
+
+```{python}
+def ship_web(day, waiting):
+    later = []
+    for o in waiting:
+        if o.order_date < day and any(l.qty_reserved for l in o.lines):
+            o2c.fulfill(o.order_id, day, n=next(doc_no))
+        else:
+            later.append(o)
+    waiting[:] = later
+
+def web_returns(day):
+    for inv in [i for i in o2c.invoices.values()
+                if i.order.channel == "web" and (day - i.invoice_date).days == 10]:
+        if rng.random() < 0.02:
+            n, line = next(doc_no), inv.lines[0]
+            o2c.authorize_return(f"RMA-{n}", day - timedelta(days=5), inv.invoice_id,
+                                 {line.order_line: line.qty}, "wrong size")
+            o2c.receive_return(f"RMA-{n}", day,
+                               condition="resaleable" if rng.random() < 0.85 else "damaged")
+            o2c.credit_memo(f"CM-{n}", f"RMA-{n}", day)
+            o2c.refund(f"RF-{n}", day, inv.invoice_id)
+```
+
+### Wholesale orders and payments
+
+Each shop orders on its own rhythm. The second number in `SHOPS` is how
+many days after the invoice the shop pays by ACH. Wasatch Trail Supply
+and Puget Sound Trailhead pay within ten days, so `receive_payment()`
+gives them the 2% early payment discount from @sec-ch14. Front Range
+Climbing Co. pays two weeks late. Lake Champlain Outdoor has not paid
+since October. Wholesale orders ship and are invoiced on the day they
+arrive.
+
+```{python}
+SHOPS = {"CUS-W001": (21, 29), "CUS-W002": (14, 8), "CUS-W003": (18, 47),
+         "CUS-W004": (24, 33), "CUS-W005": (20, 9), "CUS-W006": (30, None)}
+next_order = {c: START + timedelta(days=int(rng.integers(0, 6))) for c in SHOPS}
+next_order["CUS-W006"] = START
+to_pay = []
+
+def wholesale(day):
+    for cid, (every, pay_after) in SHOPS.items():
+        if day != next_order[cid]:
+            continue
+        next_order[cid] = day + timedelta(days=every)
+        picks = rng.choice(SKUS, size=8, replace=False, p=sku_weights(day.month))
+        items = {s: int(rng.integers(4, 13)) for s in picks}
+        order = o2c.new_order(f"SO-{next(order_no)}", day, cid, items,
+                              ship_to_state=o2c.customers[cid].state)
+        o2c.place_order(order, o2c.choose_location(order.lines, order.ship_to_state))
+        if order.status == "credit_hold":
+            continue
+        n = next(doc_no)
+        o2c.ship(f"SHP-{n}", order.order_id, day)
+        inv = o2c.invoice(f"INV-{n}", f"SHP-{n}")
+        if pay_after:
+            to_pay.append((day + timedelta(days=pay_after), inv.invoice_id))
+    for when, invoice_id in [p for p in to_pay if p[0] == day]:
+        o2c.receive_payment(f"PMT-{next(doc_no)}", day, invoice_id, method="ach")
+```
+
+### The rest of the business
+
+A real store has other costs too. We post a few ordinary journal
+entries, as in book 1: rent,
+marketing and payroll, the carrier's monthly bill for outbound boxes
+(from the `carrier_cost` of each shipment, @sec-ch10), and new stock
+before the peak. Stock arrives with `receive_stock()` (Dr 1300, Cr 2010
+GR/IR), and the supplier bill is paid 30 days later, as in book 2.
+
+```{python}
+def post_gl(day, text, ref, debit, credit, amount, department=None):
+    gl.post(JournalEntry(day, text, source="GL", reference=ref)
+            .debit(debit, amount, department=department).credit(credit, amount))
+
+def restock(day):
+    value = Decimal(0)
+    for r in opening_stock().itertuples():
+        je = o2c.receive_stock(r.sku, r.location, int(r.qty * 0.7), on=day,
+                               reference=f"RCV-{day:%m%d}")
+        value += je.lines[0].debit
+    return value
+
+def overheads(day, bills):
+    month_end = (pd.Timestamp(day) + pd.offsets.MonthEnd(0)).date()
+    if day.day == 1:
+        post_gl(day, "Monthly rent", f"RENT-{day:%m}", "6100", "1000", 22_000, "D900")
+        post_gl(day, "Marketing", f"MKT-{day:%m}", "6300", "1000",
+                60_000 if day.month == 11 else 35_000, "D500")
+    if day.day == 15 or day == month_end:
+        post_gl(day, "Payroll", f"PAY-{day:%m%d}", "6000", "1000", 45_000, "D900")
+    if day == month_end:
+        cost = sum(s.carrier_cost for s in o2c.shipments.values() if s.ship_date.month == day.month)
+        post_gl(day, "Carrier bill for the month", f"UPS-{day:%m}", "6620", "2000", cost, "D300")
+        bills.append((month_end + timedelta(days=15), cost, f"UPS-{day:%m}", "2000"))
+    for due, amount, ref, account in [b for b in bills if b[0] == day]:
+        post_gl(day, "Bill paid", ref, account, "1000", amount)
+```
+
+### Running the quarter
+
+One loop walks through every day from 1 October to 31 December.
+Wholesale runs the whole quarter. The web store, the overheads and the
+returns run from 1 November, so the run stays short. The card
+processor pays out every Monday and Thursday, for card payments
+captured up to two days before (@sec-ch12).
+
+```{python}
+waiting, bills = [], []
+day = START
+while day <= END:
+    if day in (date(2024, 10, 28), date(2024, 11, 15), date(2024, 11, 26), date(2024, 12, 9)):
+        bills.append((day + timedelta(days=30), restock(day), f"RCV-{day:%m%d}", "2010"))
+    wholesale(day)
+    if day >= date(2024, 11, 1):
+        overheads(day, bills)
+        web_orders(day, waiting)
+        if day.weekday() < 6:
+            ship_web(day, waiting)
+        web_returns(day)
+    if day.weekday() in (0, 3) and day >= date(2024, 11, 4):
+        o2c.payout(f"PYO-{day:%y%m%d}", day, captured_through=day - timedelta(days=2))
+    day += timedelta(days=1)
+
+pd.Series({"sales orders": len(o2c.orders), "invoices": len(o2c.invoices),
+           "credit memos": len(o2c.credit_memos), "payouts": len(o2c.payouts),
+           "orders not shipped yet": len(waiting), "journal entries": len(gl.entries)})
+```
+
+Every money step posted one journal entry. The orders not shipped yet
+were placed in the last days of December. They are not sales yet: a
+sale happens when the goods ship (@sec-ch11). Now we can start the close.
+
+## Step 1: the cut-off
+
+The **cut-off rule** says that a transaction belongs to the period of
+its date. A box that left the Reno center on 31 December is a December
+sale, even if the invoice is keyed on 2 January.
+
+Here is a common slip. On 31 December a wholesale order from Hood
+River Paddle and Pack ships at 4 pm. The billing job ran at 3 pm, so
+nobody invoiced it.
+
+```{python}
+late = o2c.new_order(f"SO-{next(order_no)}", END, "CUS-W004",
+                     {"TNT-1001": 4, "SLP-2001": 6}, ship_to_state="OR")
+o2c.place_order(late, "RNO")
+o2c.ship("SHP-519999", late.order_id, END)
+
+billed = {i.shipment.shipment_id for i in o2c.invoices.values()}
+unbilled = [s for s in o2c.shipments.values() if s.shipment_id not in billed]
+[(s.shipment_id, s.order.order_id, s.ship_date, float(s.cost)) for s in unbilled]
+```
+
+The shipment posted its cost of goods sold (COGS) on 31 December, but
+there is no revenue. December profit is too low, and AR is too small.
+Every close should run this **unbilled shipments** check. There are two
+fixes. Most stores bill the shipment, with the invoice dated on the
+ship date. When the bill cannot go out yet, for example because the
+final price is not agreed, the accountant posts an **accrual** instead:
+an entry for revenue earned but not yet billed. We bill it.
+
+```{python}
+inv = o2c.invoice("INV-519999", "SHP-519999", invoice_date=END)
+print(inv.invoice_id, inv.invoice_date, f"${inv.total:,.2f}")
+```
+
+## Step 2: the receivables aging
+
+The first number the controller asked for is AR: how much customers
+owe us, and how old it is. `aging_report()` from @sec-ch14 puts every
+open invoice into a **bucket** by days past the due date.
+
+```{python}
+aging = o2c.aging_report(as_of=END)
+aging
+```
+
+```{python}
+#| label: fig-ar-aging
+#| fig-cap: "Accounts receivable aging at Pinecrest Outfitters on 31 December 2024. Most of the balance is not due yet. The older buckets belong to two wholesale shops."
+buckets = aging[["Current", "1-30", "31-60", "61-90", "90+"]].sum()
+fig, ax = plt.subplots(figsize=(7, 4))
+ax.bar(buckets.index, buckets.values, color=[SAGE, GOLD, CORAL, PLUM, GREY])
+for x, v in enumerate(buckets.values):
+    ax.text(x, v, f"${v:,.0f}", ha="center", va="bottom", fontsize=9)
+ax.set_title("AR aging, 31 December 2024")
+ax.set_xlabel("Days past due")
+ax.set_ylabel("Open amount")
+money_axis(ax)
+plt.show()
+```
+
+Look at the customer column. There are thousands of web invoices this
+quarter, and not one of them is in the report. Only wholesale shops
+appear.
+
+### Why web AR is almost zero
+
+A web shopper pays by card at checkout. `fulfill()` posts the invoice
+(Dr 1100) and the card capture (Cr 1100) on the same day. So a web
+invoice is open in AR for zero days. The money then waits in card
+clearing (1050) for a day or two, until the processor pays out. The
+risk there is not credit. It is fraud and chargebacks, which @sec-ch12
+covered.
+
+A wholesale shop gets the goods first and pays 30 or 45 days later.
+That is **credit**: we lend the shop the value of the goods. If the
+shop closes, we lose the money. This is why the AR team spends almost
+all its time on six customers out of more than a hundred.
+
+```{python}
+items = o2c.ar_open_items(END)
+items.groupby("channel").open_amount.agg(["count", "sum"])
+```
+
+The web channel does not even appear in this table: it has no open
+items. Puget Sound Trailhead is missing from the aging report for a
+simpler reason: it owes nothing today.
+
+In our report, Front Range Climbing Co. is late in the 1-30 bucket.
+Lake Champlain Outdoor has invoices in 1-30, 31-60 and 61-90. That shop
+should already be on the dunning list from @sec-ch14, with a final
+notice and a hold on new orders soon. Nothing is older than 90 days,
+because our books start on 1 October.
+
+### Days sales outstanding
+
+A single number shows how fast customers pay: **days sales
+outstanding** (DSO). It says how many days of credit sales are still
+unpaid.
+
+$$
+\text{DSO} = \frac{AR}{S} \times d
+$$
+
+- $AR$ is the open receivables at the end of the period.
+- $S$ is the credit sales billed in the period, with tax and shipping
+  (the invoice totals).
+- $d$ is the number of days in the period. `dso()` uses the last 90
+  days.
+
+If shops owe \$30,000 and we billed \$90,000 in 90 days, we bill \$1,000
+a day, and they owe 30 days of sales. DSO is 30 days. Here is the
+formula by hand for wholesale, then the package function.
+
+```{python}
+d = 90
+ws_items = items[items.channel == "wholesale"]
+ws_sales = sum(float(i.total) for i in o2c.invoices.values()
+               if i.order.channel == "wholesale" and END - timedelta(days=d) < i.invoice_date <= END)
+print(f"AR ${ws_items.open_amount.sum():,.2f}, sales ${ws_sales:,.2f}, "
+      f"DSO {ws_items.open_amount.sum() / ws_sales * d:.1f} days")
+pd.Series({"wholesale": o2c.dso(END, channel="wholesale"), "web": o2c.dso(END, channel="web"),
+           "all customers": o2c.dso(END)}, name="DSO (days)")
+```
+
+Most shops have net 30 terms, so a wholesale DSO near 30 days is
+healthy. A DSO well above the terms means cash arrives late. The DSO
+for all customers is tiny, because web sales are large and paid at
+once. It hides the wholesale risk, so always split DSO by channel.
+
+## Step 3: reconcile before you report
+
+Before any report goes out, we prove that each **sub-ledger** (the
+detail list of documents) equals its **control account** in the general
+ledger (the one account that holds the total). Book 1 explained control
+accounts. We check three of them.
+
+### AR equals account 1100
+
+`reconcile()` compares the open AR items with the balance of account
+1100.
+
+```{python}
+recon = o2c.reconcile(END)
+assert recon["difference"] == 0
+recon
+```
+
+The difference is zero. If it were not, someone posted to 1100 by hand,
+or a document lost its journal entry. The close stops until we find
+the cause.
+
+### Card clearing equals payments waiting for a payout
+
+Account 1050 should hold every card payment captured but not yet paid
+out, minus card refunds and chargebacks that the next payout will take
+out. Each payment, refund and chargeback knows its `payout_id`, so we
+can rebuild the balance from the documents.
+
+```{python}
+def open_card_money(as_of):
+    pays = sum(p.amount for p in o2c.payments.values()
+               if p.method == "card" and not p.payout_id and p.payment_date <= as_of)
+    refunds = sum(r.amount for r in o2c.refunds.values()
+                  if r.method == "card" and not r.payout_id and r.refund_date <= as_of)
+    chargebacks = sum((c.amount + c.fee for c in o2c.chargebacks.values()
+                       if not c.payout_id and c.chargeback_date <= as_of), Decimal(0))
+    return pays - refunds - chargebacks
+
+clearing = {"documents": open_card_money(END), "account 1050": gl.balance("1050", END)}
+assert clearing["documents"] == clearing["account 1050"]
+clearing
+```
+
+This is the card money captured after 28 December. The last payout of
+the year, on Monday 30 December, covered captures up to 28 December.
+The rest arrives in the bank in the first days of January. On the balance sheet it is an asset, like
+cash on its way.
+
+### Sales tax payable equals the tax report
+
+Account 2200 holds the sales tax we collected and still owe the
+states. Pinecrest files every state once a quarter in this sample, so
+nothing has been paid yet. The balance must equal the net tax in the
+tax report for October to December.
+
+```{python}
+tax = o2c.sales_tax_report(START, END)
+tax_check = {"tax report": round(tax.net_tax.sum(), 2), "account 2200": float(gl.balance("2200", END))}
+assert abs(tax_check["tax report"] - tax_check["account 2200"]) < 0.005
+tax_check
+```
+
+All three agree. Now the reports can go out.
+
+## Step 4: the sales tax return
+
+**Sales tax** is a tax on what a shopper buys. The store collects it at
+checkout and pays it over to the state. It is never our money, which
+is why it sits in a liability account. A **sales tax return** is the
+form we file with each state for a period. It shows taxable sales,
+exempt sales and the tax due.
+
+::: {.callout-important title="Simplified tax rates"}
+Our rates are one simplified statewide base rate per state
+(`STATE_RATE` from @sec-ch06), with no city or county taxes. Real
+returns include local taxes, and states have their own rules on which
+items are taxed, whether shipping is taxed, and when a seller must
+collect at all. Real stores use a tax service for this. This book does
+not give tax advice.
+:::
+
+Who must collect? A seller must collect a state's sales tax when it has
+**nexus** there, which means a strong enough link with the state, such
+as a warehouse, staff or, since the 2018 Supreme Court case
+*South Dakota v. Wayfair*, enough sales into the state. Each state sets
+its own sales threshold, so a business checks with a tax adviser where
+it must register. Pinecrest has warehouses in Colorado and Nevada, and
+in this sample we assume it is registered in every state where it
+sells.
+
+```{python}
+tax.head(10)
+```
+
+The columns are:
+
+- **taxable**: sales that carried tax.
+- **exempt**: sales with no tax. This includes wholesale sales (the
+  shops resell, and they gave us a resale certificate), clothing in
+  states that do not tax it, and states with no sales tax at all, such
+  as Oregon and Montana.
+- **tax_charged** and **tax_credited**: tax on invoices, and tax we gave
+  back on credit memos for returns (@sec-ch13).
+- **net_tax**: what we owe the state for the quarter.
+
+```{python}
+#| label: fig-tax-by-state
+#| fig-cap: "Net sales tax owed by state for October to December 2024 (simplified statewide base rates). California and Texas have the most web orders, and California also has the highest base rate."
+top = tax.head(12).iloc[::-1]
+fig, ax = plt.subplots(figsize=(7, 4.5))
+ax.barh(top.state, top.net_tax, color=CORAL)
+ax.set_title("Sales tax owed by state, Q4 2024")
+ax.set_xlabel("Net tax")
+money_axis(ax, axis="x")
+plt.show()
+```
+
+Due dates differ by state. In this sample, every quarterly return is
+due on 20 January. We jump ahead to that day and pay the five biggest
+states with `remit_sales_tax()`, which posts Dr 2200, Cr 1000.
+
+```{python}
+PAY_DAY = date(2025, 1, 20)
+for n, row in enumerate(tax.head(5).itertuples(), 1):
+    o2c.remit_sales_tax(f"TAX-2501-{n:02d}", PAY_DAY, row.state, row.net_tax, period="2024-Q4")
+
+left = {"still owed per report": round(tax.net_tax.iloc[5:].sum(), 2),
+        "account 2200 on 20 Jan": float(gl.balance("2200", PAY_DAY)),
+        "account 2200 on 31 Dec": float(gl.balance("2200", END))}
+left
+```
+
+After the payments, 2200 holds exactly the tax of the states not paid
+yet. The balance on 31 December does not change, because the payments
+are dated in January. That is the cut-off rule again.
+
+## Step 5: customer statements
+
+A **customer statement** lists everything that changed what one
+customer owes in a period: the opening balance, invoices, payments,
+discounts and credits, with a running balance. Wholesale shops use it
+to check their own books against ours.
+
+`customer_statement()` builds it. We turn it into a clean table for an
+email to Wasatch Trail Supply.
+
+```{python}
+def statement_table(customer_id, start, end):
+    st = o2c.customer_statement(customer_id, start, end)
+    st["date"] = pd.to_datetime(st.date).dt.strftime("%d %b %Y")
+    st[["amount", "balance"]] = st[["amount", "balance"]].round(2) + 0.0
+    st.columns = ["Date", "Type", "Document", "Amount", "Balance"]
+    name = o2c.customers[customer_id].name
+    usd = lambda v: f"-${-v:,.2f}" if v < 0 else f"${v:,.2f}"
+    return (st.style.format({"Amount": usd, "Balance": usd})
+              .hide(axis="index")
+              .set_caption(f"Pinecrest Outfitters: statement for {name}, December 2024"))
+
+statement_table("CUS-W002", DEC1, END)
+```
+
+Read it from the top. Wasatch started December owing for a late
+November invoice. It paid within ten days and took the 2% early payment
+discount. The discount is a line of its own, so the shop can see why
+the payment is less than the invoice. The closing balance is the last
+invoice of December. A statement usually ends with the open items and
+their due dates.
+
+```{python}
+items[items.customer_id == "CUS-W002"][["invoice_id", "invoice_date", "due_date", "open_amount"]]
+```
+
+The closing balance on the statement equals the open items, and both
+equal the Wasatch line in the aging report. One truth, three views.
+
+## Step 6: month-end entries
+
+Some entries are estimates, based on history, of things that have not
+happened yet but belong to December.
+
+### The returns reserve
+
+Shoppers will return some December gifts in January. Those expected
+returns belong to the month of the sale, so we estimate them with a
+**returns reserve**, posted to account 2320 Refund Liability.
+
+In our data a return comes ten days after the invoice. Invoices up to
+21 December had their chance. We measure the return rate on them and
+apply it to invoices from 22 to 31 December.
+
+```{python}
+cutoff = date(2024, 12, 21)
+web = [i for i in o2c.invoices.values() if i.order.channel == "web"]
+returned = sum(cm.merchandise for cm in o2c.credit_memos.values())
+rate = returned / sum(i.merchandise for i in web if i.invoice_date <= cutoff)
+at_risk = sum(i.merchandise for i in web if cutoff < i.invoice_date <= END)
+reserve = (at_risk * rate).quantize(Decimal("0.01"))
+gl.post(JournalEntry(END, "Returns reserve for December web sales", source="GL", reference="RET-RES")
+        .debit("4900", reserve, department="D100").credit("2320", reserve))
+print(f"return rate {rate:.2%}, sales at risk ${at_risk:,.2f}, reserve ${reserve:,.2f}")
+```
+
+A full returns reserve also books the expected cost of the goods that
+come back as an asset. We keep only the revenue side here.
+
+### The allowance for doubtful accounts
+
+@sec-ch14 built the **allowance for doubtful accounts**: our estimate
+of the AR we will never collect, by aging bucket. `book_allowance()`
+tops it up to the target (Dr 6640, Cr 1190).
+
+```{python}
+print(f"allowance needed ${o2c.allowance_needed(END):,.2f}")
+o2c.book_allowance(END)
+print(f"account 1190 ${gl.balance('1190', END):,.2f}")
+```
+
+The balance shows as negative because 1190 is a minus asset: it has a
+credit balance in an asset account. On the balance sheet it reduces AR.
+
+## Step 7: the trial balance and the statements
+
+The **trial balance** lists every account with its debit or credit
+balance. If every entry balanced, the two columns add up to the same
+number.
+
+```{python}
+tb = gl.trial_balance(as_of=END)
+print(f"{len(tb)} accounts, debits ${tb.debit.sum():,.2f}, credits ${tb.credit.sum():,.2f}")
+assert round(tb.debit.sum() - tb.credit.sum(), 2) == 0
+```
+
+The totals agree. A trial balance cannot see a number in the wrong
+account, which is why we reconciled first.
+
+### Income statement for December
+
+The **income statement** shows what we earned and spent in a period.
+`erp_o2c.statements` builds it from the account types, so it works for
+any chart that follows the usual numbering. Book 1 explains the
+statements in full.
+
+```{python}
+inc = income_statement(gl, DEC1, END)
+inc
+```
+
+A few lines need a word:
+
+- **Shipping Income** is the \$7.95 charge on web orders under \$99.
+- **Sales Returns and Allowances** is negative. It holds December's
+  credit memos plus the returns reserve.
+- **Sales Discounts** is negative too: the early payment discounts
+  that Wasatch and Puget Sound took.
+- **Outbound Shipping** is the carrier's bill. It is much bigger than
+  shipping income, because most December orders shipped free.
+- **Bad Debt Expense** is the allowance top-up from step 6.
+
+### Gross margin
+
+The first question about any store's income statement is the **gross
+margin**: the share of each sales dollar left after paying for the
+goods.
+
+$$
+\text{gross margin} = \frac{R - C}{R}
+$$
+
+- $R$ is net revenue: product sales and shipping income, minus returns
+  and discounts (the total revenue line).
+- $C$ is the cost of the goods: cost of goods sold (5000) plus
+  inventory shrinkage (5010).
+
+```{python}
+lines = inc.set_index("line").amount
+R = lines["Total revenue"]
+C = lines["Cost of Goods Sold"] + lines.get("Inventory Shrinkage", 0.0)
+print(f"net revenue ${R:,.2f}, cost of goods ${C:,.2f}, gross margin {(R - C) / R:.1%}")
+```
+
+Our list prices are two to three times the cost, and the Black Friday
+discounts ended on 2 December, so December keeps a high margin. Card fees,
+shipping, payroll, rent and marketing come out of this gross profit.
+
+### Balance sheet at 31 December
+
+The **balance sheet** shows what we own and what we owe on one day.
+Assets must equal liabilities plus equity.
+
+```{python}
+bs = balance_sheet(gl, END)
+bs
+```
+
+Every order to cash number on it has a source we checked today:
+
+- **Card Payments Clearing** is the card money waiting for a payout.
+- **Accounts Receivable** equals the aging report, less the
+  **Allowance**.
+- **Sales Tax Payable** equals the tax report.
+- **Refund Liability** is the returns reserve.
+- **Accounts Payable** is the December carrier bill. **GR/IR Clearing**
+  is stock received whose supplier bill is not paid yet (book 2).
+- **Result not yet closed** is the profit since 1 October. The **Check**
+  line equals total assets.
+
+## Step 8: lock the period
+
+The last step is to close the months, so that nobody can post into
+them. `close_period()` from book 1 moves the revenue and expense
+balances to retained earnings (3100) and locks the month.
+
+```{python}
+for period in ("2024-10", "2024-11", "2024-12"):
+    gl.close_period(period)
+try:
+    o2c.remit_sales_tax("TAX-LATE", END, "CO", 10, period="2024-Q4")
+except PeriodClosedError as err:
+    print("Refused:", err)
+```
+
+A late entry for December is refused. A mistake found in January is
+corrected with an entry in January.
+
+## The order to cash checklist
+
+Here is the whole close as a table. Many teams keep a list like this,
+with a name and a due day next to each line.
+
+| Step | What we check | Accounts | Tool in this book |
+|---|---|---|---|
+| Cut-off | Every shipment dated in the month is billed in the month. Unshipped orders are not sales. | 4000, 4010, 5000 | unbilled shipments check, `invoice()` |
+| Accrual for unbilled shipments | Revenue for goods shipped but not billable yet | 1100 or an unbilled AR account, 4000 | `JournalEntry` |
+| Returns reserve | Expected returns of this month's sales | 4900, 2320 | `JournalEntry` |
+| Allowance | Expected bad debts by aging bucket | 6640, 1190 | `allowance_needed()`, `book_allowance()` |
+| Sales tax | Return per state, then payment | 2200, 1000 | `sales_tax_report()`, `remit_sales_tax()` |
+| Payouts in transit | Card money captured, not paid out, and each payout matched to a bank deposit | 1050, 1000, 6510 | `payout()`, card clearing check |
+| Gift cards and deposits | Lists of open cards and deposits equal the accounts | 2310, 2300 | `to_frames()` |
+| Reconciliations | Each sub-ledger equals its control account | 1100, 1050, 2200 | `reconcile()` |
+| Statements | Trial balance, income statement, balance sheet | all | `trial_balance()`, `income_statement()`, `balance_sheet()` |
+| Lock | Nobody can post into the closed month | all | `close_period()` |
+
+::: {.callout-warning title="Common mistakes"}
+- **Billing on the order date, not the ship date.** An order placed on
+  31 December and shipped on 2 January is a January sale.
+- **Reading one DSO for the whole company.** Card sales push DSO close
+  to zero and hide a slow wholesale customer.
+- **Treating sales tax as revenue.** It is the state's money. It goes
+  to 2200, never to 4000.
+- **Skipping the reconciliation because the trial balance balances.**
+  A payment posted to the wrong account still balances.
+- **Leaving card clearing unexplained.** A 1050 balance that keeps
+  growing often means a payout was never recorded, or a refund was
+  taken out of a deposit that nobody matched.
+:::
+
+::: {.callout-tip title="In the real world"}
+In a large ERP the close has its own tools. SAP and Oracle offer a
+close cockpit or close manager: a list of tasks with owners, due dates
+and the order in which they must run. Each sub-ledger, such as AR and
+inventory, is closed before the general ledger. Customer statements
+are often sent by a scheduled job, and sales tax returns come from a
+tax service that keeps every local rate. The steps are the ones in
+this chapter.
+:::
+
+## Summary
+
+- The **month-end close** checks every number, adds month-end entries,
+  produces reports and locks the month. Order matters: cut-off first,
+  statements last.
+- The **cut-off rule** puts each transaction in the period of its date.
+  An **unbilled shipments** check finds goods shipped but not billed.
+- The **aging report** buckets open invoices by days past due. Web AR
+  is almost zero because cards pay at once. Credit risk sits with the
+  wholesale shops.
+- **DSO** $= AR / S \times d$. Split it by channel.
+- Three reconciliations: open items equal 1100, payments waiting for a
+  payout equal 1050, and the tax report equals 2200.
+- The **sales tax return** shows taxable sales, exempt sales and net tax
+  for each state. Paying it posts Dr 2200, Cr 1000. **Nexus** decides
+  where a seller must collect.
+- A **customer statement** shows the opening balance, invoices,
+  payments, discounts and the closing balance for one customer.
+- Month-end estimates: the **returns reserve** (Dr 4900, Cr 2320) and
+  the **allowance** (Dr 6640, Cr 1190).
+- The trial balance, the income statement with its **gross margin**,
+  and the balance sheet come straight from the ledger. Then we lock
+  the month.
+
+## Try it yourself
+
+1. Lake Champlain Outdoor pays its oldest invoice by ACH on
+   2 January 2025. Use `apply_cash()` and run `aging_report()` for
+   2 January. Which bucket shrinks? Does `reconcile()` still give zero?
+2. Change the payout days to Monday, Wednesday and Friday and run the
+   chapter again. How does the balance of 1050 on 31 December change,
+   and why?
+3. Build a statement for Lake Champlain Outdoor for October to
+   December. Write two polite sentences you would add to the email.
+4. Measure the return rate by category instead of one rate for all,
+   and recompute the returns reserve. Is it higher or lower? Why could
+   a store want the category view?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Month-end close | The steps that check, adjust, report and lock one month of the books |
+| Controller | The person who runs accounting and signs off the books |
+| Cut-off rule | A transaction belongs to the period of its date |
+| Unbilled shipment | Goods that left the warehouse with no invoice yet |
+| Accrual | An entry for revenue or cost that belongs to this month but has no document yet |
+| Aging report | Open invoices grouped by how many days past due they are |
+| Bucket | One age group in the aging report, like 31-60 days |
+| Days sales outstanding (DSO) | How many days of credit sales customers still owe |
+| Sub-ledger | The detail list of documents behind a control account |
+| Control account | A ledger account whose balance must equal its sub-ledger |
+| Sales tax return | The form a seller files with a state for the tax it collected |
+| Nexus | A link with a state that makes a seller collect its sales tax |
+| Customer statement | A list of what changed a customer's balance in a period, with a running balance |
+| Returns reserve | An estimate of next month's returns of this month's sales |
+| Allowance for doubtful accounts | An estimate of receivables we will never collect |
+| Gross margin | The share of net revenue left after the cost of the goods |

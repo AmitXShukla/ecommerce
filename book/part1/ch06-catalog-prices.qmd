@@ -1,0 +1,704 @@
+# The product catalog and prices {#sec-ch06}
+
+**In this chapter**
+
+- How a style, a SKU and a size fit together, and why the warehouse only sees SKUs.
+- How the check digit of a GTIN barcode catches typing mistakes.
+- Which product attributes matter for shipping, sales tax and seasons.
+- How to compute margin and markup, and what a 25% discount does to profit.
+- How to check a catalog for bad data with pandas.
+
+## One new size, three systems
+
+It is the middle of November 2024 at Pinecrest Outfitters. Black Friday
+is two weeks away. The Summit 650 down jacket is the star of the winter
+season. It comes in sizes S, M, L and XL. Customer service has a list of
+shoppers who asked for an XXL.
+
+The **merchandiser** decides to add it. A merchandiser is the person who
+chooses what the store sells, at what price and when. Adding one size
+sounds like a small job. But three other systems need facts about the
+new jacket before anyone can buy it:
+
+- **The warehouse** needs a code to put on the shelf label, a barcode to
+  scan and a weight for the carrier.
+- **The web page** needs to show a fifth size button under the same
+  picture, with the right price.
+- **The tax engine** needs to know that the jacket is clothing and what
+  it costs, because some states do not tax clothing.
+
+If each team types its own copy of these facts, the copies drift apart.
+The web page says \$189, the warehouse label says \$179, and New York
+tax is wrong. So all three read from one place: the **product catalog**,
+the list of everything the store sells, with one row per thing you can
+ship.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+  M["Merchandiser adds DJK-5001-XXL"] --> C["Product catalog"]
+  C --> W["Warehouse: SKU, GTIN, weight"]
+  C --> P["Web page: style, size, price"]
+  C --> T["Tax engine: tax code, price"]
+  C --> G["Ledger: unit cost for COGS"]
+```
+
+The last box is the general ledger from book 1. When a jacket ships, we
+post its **cost of goods sold** (COGS), the cost of the units that left
+the shelf. That cost also comes from the catalog.
+
+In @sec-ch05 we drew the product table. Now we open it, column by
+column. At the end we add the XXL jacket and check that every system
+sees it.
+
+## Style, SKU and size
+
+Let us load the catalog of Pinecrest Outfitters.
+
+```{python}
+from datetime import date
+from decimal import Decimal
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.ticker import PercentFormatter
+from erp_o2c import (Product, Promotion, Customer, WEB, WHOLESALE,
+                     gtin_check_digit, is_valid_gtin, tax_rate)
+from erp_o2c.sample_data import catalog, products_frame, season_factor, promotions, new_pinecrest
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, GREY, money_axis
+
+use_book_style()
+products = products_frame()
+print(len(products), "SKUs in", products["style_id"].nunique(), "styles")
+products[["sku", "style_id", "name", "size", "list_price"]].iloc[[0, 8, 9, 10, 11, 12]]
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its catalog are not real. We made up the 42
+SKUs so they look like the range of a real online outdoor store: tents
+and sleeping bags with low margins, small accessories with high margins,
+jackets and boots in several sizes, and products that sell in summer,
+in winter or in the rainy months. Costs and prices follow the usual
+pattern of outdoor retail, where the list price is about two to three
+times the cost. The GTINs are made up too. Real catalogs have the same
+columns, so everything you learn here works on real data too.
+:::
+
+Three words matter here.
+
+| Word | Meaning | Example |
+|------|---------|---------|
+| **Style** | The product as a shopper thinks of it, with one picture and one description | `DJK-5001` Summit 650 down jacket |
+| **Variant** | One choice within a style, such as a size or a colour | size M |
+| **SKU** | **Stock keeping unit**: one exact thing you can put in a box and ship | `DJK-5001-M` |
+
+Our SKU names are simple: the style id, a dash and the size. A style
+with only one size, like the tent `TNT-1001`, uses the style id as its
+SKU. Many stores also sell colours. Then the colour goes into the SKU
+too, for example `DJK-5001-BLU-M`. Our catalog only varies by size, but
+the idea is the same.
+
+Let us group the SKUs by style and keep the styles that have more than
+one size.
+
+```{python}
+products["style_name"] = products["name"].str.rsplit(", ", n=1).str[0]
+styles = (products.groupby("style_id")
+                  .agg(style_name=("style_name", "first"),
+                       skus=("sku", "count"),
+                       sizes=("size", " ".join))
+                  .query("skus > 1"))
+styles
+```
+
+Six styles come in sizes. The other 24 styles are one SKU each.
+
+Why does the warehouse only see SKUs? Because a shelf holds real boxes.
+A picker cannot pick "a jacket". The picker picks one size M jacket
+from bin A-14. Stock counts, reservations and shipments all work at the
+SKU level. The web page works at the style level: one page, one picture,
+a row of size buttons. When the shopper clicks "M", the page turns the
+style into a SKU, and from then on the order speaks only in SKUs.
+
+## GTIN: the number under the barcode
+
+Every SKU in our catalog has a **GTIN** (Global Trade Item Number). It is
+the number printed under a barcode. In North American stores you mostly
+see the 12-digit version, called a **UPC** (Universal Product Code).
+Most other countries use 13 digits. A database usually stores every GTIN as 14 digits, with zeros
+added on the left. Our catalog does the same.
+
+When a barcode is torn, someone types the number by hand. Scanners also
+misread digits. So the last digit of every GTIN is a **check digit**,
+computed from the other digits. If one digit is wrong, the check digit
+stops matching.
+
+The rule: take all digits except the last one. We call them the
+**body**. Number the digits of the body from the right, starting at 1.
+Multiply odd positions by 3 and even positions by 1, and add up the
+results. The check digit brings that sum up to the next multiple of 10.
+
+$$
+S = \sum_{i=1}^{n} w_i \, d_i,
+\qquad
+w_i =
+\begin{cases}
+3 & \text{if } i \text{ is odd} \\
+1 & \text{if } i \text{ is even}
+\end{cases}
+\qquad
+c = (10 - S \bmod 10) \bmod 10
+$$
+
+- $d_i$ is the digit in position $i$ of the body, counted from the right.
+- $n$ is the number of digits in the body (13 for a 14-digit GTIN).
+- $w_i$ is the weight of position $i$: 3, 1, 3, 1, and so on from the right.
+- $S$ is the weighted sum.
+- $S \bmod 10$ is the remainder after dividing by 10, so the last digit of $S$.
+- $c$ is the check digit. The outer $\bmod 10$ turns a 10 into a 0.
+
+Zeros added on the left change nothing, so one rule works for all
+lengths. Here it is by hand for the size M down jacket.
+
+```{python}
+gtin = products.loc[products["sku"] == "DJK-5001-M", "gtin"].iloc[0]
+body, printed = gtin[:-1], int(gtin[-1])
+
+weights = [3 if i % 2 == 1 else 1 for i in range(len(body), 0, -1)]
+S = sum(int(d) * w for d, w in zip(body, weights))
+c = (10 - S % 10) % 10
+print(f"GTIN {gtin}: S = {S}, check digit = {c}, printed digit = {printed}")
+print("gtin_check_digit:", gtin_check_digit(body), " is_valid_gtin:", is_valid_gtin(gtin))
+```
+
+The `weights` list gives each digit the weight of its position from the
+right. The sum is 32, so the check digit is 8, and it matches.
+
+Now let us spot two typing mistakes: one wrong digit, and two
+neighbouring digits swapped.
+
+```{python}
+wrong_digit = gtin[:9] + "6" + gtin[10:]          # the 5 typed as a 6
+swapped = gtin[:11] + gtin[12] + gtin[11] + gtin[13]   # "18" typed as "81"
+for label, g in [("as printed", gtin), ("wrong digit", wrong_digit), ("swapped", swapped)]:
+    print(f"{label:<12} {g}  valid: {is_valid_gtin(g)}")
+print("All catalog GTINs valid:", products["gtin"].map(is_valid_gtin).all())
+```
+
+Both mistakes fail. The check digit catches every single wrong digit. It
+catches most swaps too, but not a swap of two digits that differ by
+exactly 5, like 2 and 7. Try it in the exercises.
+
+::: {.callout-note title="Why our GTINs start with 02"}
+Real GTINs come from **GS1**, the global standards body for barcodes. A
+brand joins GS1 in its country, gets a **company prefix** and builds its
+GTINs from it. Our sample GTINs start with `02` instead. Drop the zero
+that pads them to 14 digits and the number starts with `2`. GS1 keeps
+numbers that start with `2` for **restricted circulation**: numbers a
+company may use inside its own walls, for example for its own labels.
+No product in world trade carries one. So our sample barcodes can never
+match a real product. A real store would use the GTIN printed by the
+brand, or its own GS1 numbers for its own brand.
+:::
+
+## Attributes and why each one matters
+
+Every column in the catalog is there because some team needs it.
+
+| Column | Who needs it | Why |
+|--------|--------------|-----|
+| `category` | Merchandiser, finance | Reports, promotions by category, margin by category |
+| `weight_lb` | Warehouse, finance | Carriers charge by weight, so it drives shipping cost |
+| `tax_code` | Tax engine | Clothing is taxed differently in some states |
+| `season` | Merchandiser, forecasting | When the product sells best |
+| `unit_cost`, `list_price` | Finance, web page | Profit and the price the shopper sees |
+
+### Weight and shipping cost
+
+Pinecrest charges web shoppers a flat \$7.95, and shipping is free
+from \$99. But the carrier charges Pinecrest by weight and distance, and
+that cost lands in account 6620 Outbound Shipping.
+
+```{python}
+products.sort_values("weight_lb", ascending=False)[
+    ["sku", "style_name", "weight_lb", "list_price"]].head(5)
+```
+
+The family tent weighs 11.5 pounds, the socks 0.3 pounds. A wrong
+weight means a wrong shipping cost on every order. Chapter 10 uses
+weights when we pack and ship.
+
+### Tax code: clothing is special in some states
+
+In the United States, each state sets its own sales tax. A few states do
+not tax most clothing. Pennsylvania is one of them. New York does not tax
+a clothing item that costs less than \$110. California taxes clothing
+like anything else. Our catalog marks clothing with the tax code
+`clothing`, and everything else with `general`.
+
+Let us ask the tax engine, `tax_rate()`, about three products in three
+states.
+
+```{python}
+rows = []
+for sku in ["TNT-1001", "RJK-4001-M", "DJK-5001-M"]:
+    p = products.set_index("sku").loc[sku]
+    for state in ["PA", "NY", "CA"]:
+        rate = tax_rate(state, p["tax_code"], Decimal(str(p["list_price"])))
+        rows.append({"item": p["style_name"], "price": p["list_price"],
+                     "tax_code": p["tax_code"], "state": state, "rate_pct": float(rate) * 100})
+pd.DataFrame(rows).pivot(index=["item", "price", "tax_code"], columns="state", values="rate_pct")
+```
+
+The tent is taxed in all three states. The \$99 rain jacket is clothing
+under \$110, so Pennsylvania and New York charge nothing. The \$189 down
+jacket is over \$110, so New York taxes it at 4%. One wrong tax code,
+and the store charges New York shoppers the wrong amount on every
+jacket.
+
+::: {.callout-important title="Simplified tax rates"}
+Our tax rates are simplified statewide base rates, with no city or
+county taxes added. Real stores buy a tax service that knows thousands
+of local rates and rules. The idea is the same: the catalog gives the
+tax code, the order gives the state and the price.
+:::
+
+### Season: when a product sells
+
+The first edition of this book had one big idea: weather and seasons
+change what people buy. Nobody buys a down jacket in July in Denver.
+Each SKU has a `season`: `summer`, `winter`, `rain` or `all`. The
+function `season_factor()` says how strongly each season sells in each
+month, where 1 is an average month.
+
+```{python}
+#| label: fig-season-factor
+#| fig-cap: "How strongly each season sells by month. Winter items peak in December and January, summer items in July, rain items in April and October."
+months = np.arange(1, 13)
+fig, ax = plt.subplots()
+for season, color in [("summer", GOLD), ("winter", SKY), ("rain", SAGE), ("all", GREY)]:
+    ax.plot(months, season_factor(season, months), marker="o", color=color, label=season)
+ax.set_xticks(months, ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                       "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
+ax.set_title("Season factor by month")
+ax.set_ylabel("Sales compared with an average month")
+ax.legend(ncol=4, loc="upper center")
+plt.show()
+```
+
+A winter item sells almost twice its average in December and very little
+in June. The sample orders in Chapter 18 use these curves. In Chapter 16
+we add real weather and holidays, and in Chapter 24 we use them to
+forecast revenue.
+
+## Cost, price, margin and markup
+
+Each SKU has two money columns. The **unit cost** is what one unit costs
+Pinecrest to buy. The **list price** is the normal price on the web
+store. The difference is the **gross profit** per unit: money left to
+pay for staff, rent, shipping and marketing.
+
+Retail people describe that difference in two ways.
+
+$$
+\text{margin \%} = \frac{p - c}{p}
+\qquad\qquad
+\text{markup \%} = \frac{p - c}{c}
+$$
+
+- $p$ is the selling price of one unit.
+- $c$ is the unit cost.
+- $p - c$ is the gross profit per unit.
+- **Margin** divides the profit by the price. It answers: "Of every
+  dollar the shopper pays, how much do we keep?"
+- **Markup** divides the profit by the cost. It answers: "How much did
+  we add on top of what we paid?"
+
+```{python}
+def margin_pct(price, cost):
+    return (price - cost) / price
+
+def markup_pct(price, cost):
+    return (price - cost) / cost
+
+print(f"Summit 650 jacket: margin {margin_pct(189, 74):.1%}, markup {markup_pct(189, 74):.1%}")
+```
+
+The same jacket has a 60.8% margin and a 155.4% markup. Both are right.
+Finance teams and the income statement use margin, because sales is the
+base there. Buyers often think in markup. Always say which one you mean.
+Our `Product` class has `margin` (in dollars) and `margin_pct` built in.
+
+```{python}
+#| label: fig-margin-category
+#| fig-cap: "Average margin at list price by category. Big items like tents and sleeping bags earn the lowest margin; small accessories the highest."
+by_cat = products.groupby("category")["margin_pct"].mean().sort_values()
+fig, ax = plt.subplots()
+ax.barh(by_cat.index, by_cat.values, color=CORAL)
+ax.xaxis.set_major_formatter(PercentFormatter(1.0))
+ax.set_xlim(0, 0.8)
+ax.set_title("Average margin by category")
+ax.set_xlabel("Margin at list price")
+plt.show()
+```
+
+Tents earn about 55%, and sun and bug products 70%. Expensive items
+face more price comparison, so their margin is thinner. Small items earn
+a high margin, but only a few dollars each.
+
+## Price lists: web and wholesale
+
+A **price list** is a named set of prices. Pinecrest has two. `WEB` is
+100% of the list price. `WHOLESALE` is 55% of the list price, for the
+six outdoor shops that buy from us to resell. The order to cash module
+picks the price list from the customer's channel.
+
+```{python}
+jacket = next(p for p in catalog() if p.sku == "DJK-5001-M")
+for plist in (WEB, WHOLESALE):
+    price = plist.price(jacket)
+    print(f"{plist.name:<10} price ${price:>7}  gross profit ${price - jacket.unit_cost:>7}"
+          f"  margin {margin_pct(price, jacket.unit_cost):.1%}")
+```
+
+The shop pays \$103.95 for the jacket and our margin drops to 28.8%.
+Here is the wholesale margin across the whole catalog.
+
+```{python}
+products["wholesale_price"] = (products["list_price"] * 0.55).round(2)
+products["wholesale_margin"] = margin_pct(products["wholesale_price"], products["unit_cost"])
+print(products["wholesale_margin"].describe()[["min", "50%", "max"]].round(3))
+products.nsmallest(3, "wholesale_margin")[["sku", "list_price", "unit_cost", "wholesale_margin"]]
+```
+
+The median wholesale margin is about 29%. The family tent keeps only 14%.
+So why sell to shops at all?
+
+- **They buy in bulk.** One order of 40 jackets is one pick, one pallet
+  and one invoice.
+- **They need their own margin.** The shop sells the jacket at \$189
+  too. Its gross profit is the gap between our price and the list price.
+- **We spend less per unit.** No card fees, no free shipping to homes, no
+  online ads to find the buyer.
+
+Wholesale customers also pay later, on terms such as net 30. We cover
+that in Chapter 14.
+
+## Promotions
+
+A **promotion** is a temporary price cut. At Pinecrest it is a promo
+code that a shopper types at checkout. Each `Promotion` object has a
+code, a percentage off, a date range, optional categories and a minimum
+order amount.
+
+```{python}
+promos = promotions(2024)
+pd.DataFrame([{"code": p.code, "pct_off": float(p.pct_off), "start": p.start, "end": p.end,
+               "categories": ", ".join(p.categories) or "all",
+               "min_order": float(p.min_order)} for p in promos])
+```
+
+`BLACKFRIDAY25` gives 25% off everything from Thanksgiving to Cyber
+Monday. The method `applies()` checks the date and the category for one
+product.
+
+```{python}
+bf = next(p for p in promos if p.code == "BLACKFRIDAY25")
+rain = next(p for p in promos if p.code == "RAIN15")
+tent = next(p for p in catalog() if p.sku == "TNT-1001")
+print("BLACKFRIDAY25, jacket, 29 Nov:", bf.applies(jacket, date(2024, 11, 29)))
+print("BLACKFRIDAY25, jacket, 5 Dec: ", bf.applies(jacket, date(2024, 12, 5)))
+print("RAIN15, tent, 10 Apr:         ", rain.applies(tent, date(2024, 4, 10)))
+```
+
+The minimum order lives on the whole order, not on one product, so
+`new_order()` checks it. None of our 2024 codes has a minimum. Let us
+add a test code, `GEAR150`, with 15% off orders of \$150 or more, and
+try it on a small order and a large one.
+
+```{python}
+gl, o2c = new_pinecrest()
+o2c.add_customer(Customer("CUS-100245", "Maya Chen", "web", "CA", email="maya@example.com"))
+o2c.add_promotion(Promotion("GEAR150", Decimal("0.15"), date(2024, 11, 1), date(2024, 11, 30),
+                            min_order=Decimal("150")))
+small = o2c.new_order("SO-24000901", date(2024, 11, 15), "CUS-100245", {"HAT-5003": 1},
+                      promo_code="GEAR150")
+large = o2c.new_order("SO-24000902", date(2024, 11, 15), "CUS-100245", {"DJK-5001-M": 1},
+                      promo_code="GEAR150")
+for order in (small, large):
+    print(order.order_id, "merchandise", order.merchandise, "discount", order.discount)
+```
+
+The \$24 beanie gets no discount. The jacket order gets \$28.35 off.
+
+### What 25% off does to the margin
+
+On Black Friday the Summit 650 jacket sells for 75% of \$189.
+
+```{python}
+price, cost, d = jacket.list_price, jacket.unit_cost, bf.pct_off
+sale = price * (1 - d)
+print(f"Full price   ${price:>7.2f}  gross profit ${price - cost:>7.2f}  margin {margin_pct(price, cost):.1%}")
+print(f"Black Friday ${sale:>7.2f}  gross profit ${sale - cost:>7.2f}  margin {margin_pct(sale, cost):.1%}")
+```
+
+The price fell by 25%, but the gross profit per jacket fell 41%, from
+\$115 to \$67.75. A discount comes out of the profit, not the cost. Here is the margin after discount for a few SKUs.
+
+```{python}
+skus = ["TNT-1002", "TNT-1001", "RJK-4001-M", "DJK-5001-M", "HAT-5003"]
+pf = products.set_index("sku").loc[skus]
+table = pd.DataFrame({("full price" if d == 0 else f"{d:.0%} off"):
+                      margin_pct(pf["list_price"] * (1 - d), pf["unit_cost"]) * 100
+                      for d in [0, 0.10, 0.15, 0.20, 0.25]})
+table.round(1)
+```
+
+The family tent drops from 52.7% to 37.0% at 25% off. The beanie still
+keeps 66.7%. A low-margin product loses a larger share of its profit to
+the same discount.
+
+### Break-even: how many more units?
+
+A sale is worth it only if it brings enough extra units. How many? We
+want the same total gross profit at the sale price as at full price.
+
+$$
+Q_0 \,(p - c) = Q_1 \,\big(p(1 - d) - c\big)
+\quad\Rightarrow\quad
+\frac{Q_1}{Q_0} - 1 = \frac{d}{m - d}
+$$
+
+- $Q_0$ is the number of units we would sell at full price.
+- $Q_1$ is the number of units we must sell at the sale price.
+- $p$ is the list price, $c$ the unit cost and $d$ the discount, as a fraction.
+- $m = (p - c)/p$ is the margin at full price.
+- $Q_1/Q_0 - 1$ is the extra volume we need, as a share of $Q_0$.
+
+The formula only works when $d < m$. If the discount is larger than the
+margin, every unit loses money, and no volume can fix it.
+
+```{python}
+def breakeven_lift(m, d):
+    return d / (m - d)
+
+m = float(margin_pct(jacket.list_price, jacket.unit_cost))
+lift = breakeven_lift(m, 0.25)
+print(f"Margin {m:.1%}, 25% off: sell {lift:.0%} more jackets to earn the same gross profit")
+print(f"100 jackets at full price = {100 * (1 + lift):.0f} jackets on Black Friday")
+```
+
+To earn the same gross profit at 25% off, Pinecrest must sell about 70%
+more jackets. The chart shows the same idea for three margins.
+
+```{python}
+#| label: fig-breakeven
+#| fig-cap: "Extra units needed to earn the same gross profit after a discount. The lower the margin, the faster the line climbs."
+discounts = np.linspace(0, 0.40, 41)
+fig, ax = plt.subplots()
+for m_, color in [(0.50, CORAL), (0.60, PLUM), (0.70, SAGE)]:
+    ax.plot(discounts, breakeven_lift(m_, discounts), color=color, label=f"margin {m_:.0%}")
+ax.axvline(0.25, color=GREY, linestyle="--")
+ax.xaxis.set_major_formatter(PercentFormatter(1.0))
+ax.yaxis.set_major_formatter(PercentFormatter(1.0))
+ax.set_title("Break-even volume lift")
+ax.set_xlabel("Discount")
+ax.set_ylabel("Extra units needed")
+ax.legend()
+plt.show()
+```
+
+At 25% off, a product with a 50% margin needs twice the units. A product
+with a 70% margin needs about 56% more. Black Friday brings Pinecrest about
+five times the orders of a normal day, so the sale pays off. But it is a
+choice, and the catalog tells you its price. We measure real
+promotions in Chapter 22.
+
+## Adding the XXL jacket
+
+Back to our story. The merchandiser adds the XXL. A bigger jacket uses
+more fabric and down, so its cost is a little higher: \$78. The price
+stays at \$189. It needs a new GTIN with the next number in our internal
+range.
+
+```{python}
+next_body = "0200" + f"{5043:09d}"
+new_gtin = next_body + str(gtin_check_digit(next_body))
+xxl = Product("DJK-5001-XXL", "Summit 650 down jacket, XXL", "Insulation",
+              unit_cost=Decimal("78.00"), list_price=Decimal("189.00"),
+              style_id="DJK-5001", size="XXL", weight_lb=Decimal("1.3"),
+              gtin=new_gtin, tax_code="clothing", season="winter")
+o2c.add_product(xxl)
+o2c.receive_stock("DJK-5001-XXL", "DEN", 30, on=date(2024, 11, 18), reference="RCV-DJK-XXL")
+
+print("Warehouse:", xxl.sku, xxl.gtin, f"{xxl.weight_lb} lb, on hand DEN",
+      o2c.on_hand("DJK-5001-XXL", "DEN"))
+print("Web page sizes:", [p.size for p in o2c.products.values() if p.style_id == "DJK-5001"])
+print("Tax engine, NY rate:", tax_rate("NY", xxl.tax_code, xxl.list_price))
+print(f"Finance: margin {xxl.margin_pct:.1%}, wholesale price {WHOLESALE.price(xxl)}")
+```
+
+One `Product` row, and every system has what it needs. The warehouse has
+a SKU, a valid barcode and a weight. The web page finds five sizes under
+style `DJK-5001`. The tax engine taxes it in New York, because it costs
+more than \$110. Receiving the 30 jackets posted a journal entry: debit
+1300 Inventory, credit 2010 GR/IR Clearing. That is the procure to pay
+side, which book 2 covers in full.
+
+## Data quality checks
+
+Our sample catalog is clean. Real catalogs are not. Our `Product` class
+guards the door. It refuses a price below cost and a GTIN with a wrong check
+digit.
+
+```{python}
+bad_rows = [
+    dict(unit_cost=Decimal("11.00"), list_price=Decimal("3.40")),               # 34.00 typed as 3.40
+    dict(unit_cost=Decimal("11.00"), list_price=Decimal("34.00"), gtin=wrong_digit),
+]
+for kwargs in bad_rows:
+    try:
+        Product("LGT-9001", "Rechargeable headlamp", "Lights and Safety", **kwargs)
+    except ValueError as err:
+        print("Refused:", err)
+```
+
+But a catalog loaded from a spreadsheet or an old database has no door.
+So we also need checks that run on a whole table. Let us build a small
+broken catalog on purpose, with one problem of each kind.
+
+```{python}
+broken = products.iloc[[0, 1, 8, 9, 16, 17, 37]][
+    ["sku", "name", "category", "unit_cost", "list_price", "weight_lb", "gtin"]].copy()
+broken["status"], broken["on_web"] = "active", True
+copy_row = broken[broken["sku"] == "DJK-5001-M"].assign(name="Summit 650 jacket M (copy)")
+broken = pd.concat([broken, copy_row], ignore_index=True)                 # same SKU twice
+broken.loc[broken["sku"] == "DJK-5001-S", "gtin"] = gtin                  # GTIN pasted from size M
+broken.loc[broken["sku"] == "LGT-9001", "list_price"] = 3.40              # price below cost
+broken.loc[broken["sku"] == "TNT-1001", "weight_lb"] = np.nan             # weight missing
+broken.loc[broken["sku"] == "RJK-4001-S", "status"] = "discontinued"      # still on the web
+broken[["sku", "unit_cost", "list_price", "weight_lb", "gtin", "status"]]
+```
+
+Each check returns the rows that fail, with a short reason. Together
+they make an **exception report**: a list of problems for a person to
+fix.
+
+```{python}
+def check_catalog(df):
+    checks = {
+        "SKU used twice": df["sku"].duplicated(keep=False),
+        "GTIN used by another row": df["gtin"].duplicated(keep=False),
+        "GTIN check digit is wrong": ~df["gtin"].map(is_valid_gtin),
+        "price below cost": df["list_price"] < df["unit_cost"],
+        "weight missing": df["weight_lb"].isna() | (df["weight_lb"] <= 0),
+        "discontinued but still on the web": (df["status"] == "discontinued") & df["on_web"],
+    }
+    found = [df.loc[bad, ["sku", "name"]].assign(problem=reason) for reason, bad in checks.items()]
+    return pd.concat(found, ignore_index=True)
+
+check_catalog(broken)
+```
+
+Every planted problem shows up. The copied jacket row appears twice in
+the GTIN check too, because it shares the GTIN of size M, and so does
+size S. A **discontinued** item is one we will not buy again. It is not
+an error by itself. We may still sell the last units. But a page that
+keeps taking orders for it will create backorders that never fill, like
+the oversold orders in @sec-ch01.
+
+On the clean catalog, the same function finds nothing.
+
+```{python}
+len(check_catalog(products.assign(status="active", on_web=True)))
+```
+
+::: {.callout-warning title="Common mistakes"}
+- **Storing GTINs as numbers.** A spreadsheet drops the leading zero,
+  and `02000000050188` becomes `2000000050188`. Read them as text, for
+  example with `dtype=str` in pandas.
+- **Mixing margin and markup.** "We sell at 50%" can mean a 50% margin
+  (price twice the cost) or a 50% markup (price 1.5 times the cost).
+- **Deleting a discontinued SKU.** Old orders, invoices and returns
+  still point to it. Change its status and keep the row.
+:::
+
+## The catalog and the item master
+
+Book 2 built the **item master**, the list of everything a company buys.
+Our catalog is the selling side of the same idea.
+
+| | Item master (book 2) | Product catalog (this book) |
+|---|---|---|
+| Question | What do we buy, and from whom? | What do we sell, and at what price? |
+| Key | `item_id` | `sku`, grouped by `style_id` |
+| Price | Standard cost, supplier price | Unit cost, list price, price lists, promotions |
+| Codes | UNSPSC, GTIN | GTIN, tax code |
+| Extra columns | Unit of measure, preferred supplier | Size, weight, season, status |
+| Main users | Buyers, storeroom, accounts payable | Merchandisers, web team, warehouse, tax engine |
+
+::: {.callout-tip title="In the real world"}
+In a large ERP, buying and selling share one record per product, with
+different views. SAP calls it the material master, with separate
+purchasing, sales and accounting views. Oracle and PeopleSoft call it
+the item master. E-commerce platforms such as Shopify and Salesforce
+Commerce use the words product and variant, where our SKU is a variant.
+Many online stores keep the selling details in a separate product
+information system and send them to the ERP and the web store, so both
+read the same facts.
+:::
+
+## Summary
+
+- The **product catalog** is the one place where the warehouse, the web
+  page, the tax engine and the ledger read product facts.
+- A **style** is what the shopper sees. A **SKU** is one exact thing you
+  can ship, here the style id plus the size. The warehouse only sees SKUs.
+- A **GTIN** ends in a check digit: weights 3 and 1 from the right, then
+  $c = (10 - S \bmod 10) \bmod 10$. Our GTINs use the `02` internal-use
+  prefix. Real ones come from GS1.
+- `weight_lb` drives shipping cost, `tax_code` drives sales tax (clothing
+  is exempt in some states) and `season` says when a product sells.
+- **Margin** is $(p - c)/p$ and **markup** is $(p - c)/c$. Tents earn
+  the lowest margin, small accessories the highest.
+- `WHOLESALE` is 55% of list. Our median margin there is about 29%.
+- A 25% discount cuts the gross profit of the Summit 650 jacket by 41%.
+  To earn the same profit we must sell $d/(m - d)$ more units, about 70%.
+- pandas checks find duplicate SKUs and GTINs, prices below cost,
+  missing weights and discontinued items still for sale.
+
+## Try it yourself
+
+1. Swap two neighbouring digits in a sample GTIN, where the two digits
+   differ by exactly 5 (for example 2 and 7). Does `is_valid_gtin()`
+   catch it? Use the formula to explain why.
+2. Write a function `markup_to_margin(k)` that turns a markup into a
+   margin. Check it with the Summit 650 jacket. (Hint: $m = k / (1 + k)$.)
+3. For every SKU, compute the margin after `BLACKFRIDAY25` and the
+   break-even volume lift. Which five SKUs need the largest lift?
+4. Add a check to `check_catalog()` for "wholesale price below cost".
+   Plant one bad row in `broken` and make sure your check finds it.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Product catalog | The list of everything a store sells, one row per SKU |
+| Merchandiser | The person who chooses what the store sells, at what price and when |
+| Style | A product as the shopper sees it, with one page and one picture |
+| Variant | One choice within a style, such as a size or a colour |
+| SKU | Stock keeping unit: one exact thing you can ship |
+| GTIN | Global Trade Item Number, the number under a barcode |
+| UPC | The 12-digit GTIN used in North American stores |
+| Check digit | The last digit of a GTIN, computed from the others to catch mistakes |
+| GS1 | The global standards body that gives out real GTINs |
+| Unit cost | What one unit costs the store to buy |
+| List price | The normal selling price on the web store |
+| Gross profit | Price minus cost |
+| Margin | Gross profit as a share of the price |
+| Markup | Gross profit as a share of the cost |
+| Price list | A named set of prices, such as WEB or WHOLESALE |
+| Promotion | A temporary price cut, here a promo code |
+| Break-even volume | The units you must sell at a lower price to earn the same gross profit |
+| Discontinued | A product the store will not buy again |
+| Exception report | A list of data problems for a person to fix |

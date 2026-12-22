@@ -1,0 +1,736 @@
+# What is order to cash {#sec-ch03}
+
+**In this chapter**
+
+- The steps of order to cash, from a shopper's cart to cash in the bank.
+- How selling on the website differs from selling to shops on credit.
+- The steps that touch the general ledger, and why the order itself does not.
+- Who does each step, and which systems they use.
+- One web order and one wholesale order in Python, with the ledger after every step.
+
+## One order on Black Friday
+
+It is 9:40 in the evening on Black Friday, 29 November 2024. Jordan
+Rivera, a shopper in Boulder, Colorado, opens the Pinecrest Outfitters
+website. Jordan wants a warm hat and a headlamp for early morning
+hikes. Two clicks put a merino beanie (\$24.00) and a rechargeable
+headlamp (\$34.00) in the cart. Jordan types a card number and presses
+"Place order". A confirmation email arrives a few seconds later.
+
+For Jordan, the purchase is done. For Pinecrest, a chain of people
+and systems starts to work:
+
+1. The card processor checks the card and puts a hold on \$67.64.
+2. The online store creates a sales order and sets one beanie and one
+   headlamp aside in the Denver fulfillment center.
+3. The next day, a warehouse worker picks the two items from the
+   shelves, packs them in a box and prints a shipping label.
+4. A carrier truck takes the box away. Now the store bills the order
+   and takes the money from the card.
+5. Two business days later, the card processor sends the money to
+   Pinecrest's bank, minus its fee.
+
+Five systems. Several documents. Four journal entries. One small box
+on a doorstep in Boulder. This chain is called **order to cash**, and
+it is the subject of this book.
+
+In @sec-ch01 we saw what happens when a store sells what it does not
+have. In @sec-ch02 we looked at a year of sales data. Now we slow down
+and look at the process that creates all that data, one step at a
+time.
+
+## What the name means
+
+**Order to cash** (often written **O2C**, sometimes OTC) is the
+business process that starts when a customer orders and ends when the
+money is in our bank account. It covers everything in between: stock,
+shipping, billing, payment and returns. For business sales that start
+with a price offer, many companies use the wider name **quote to
+cash**, which adds the quote and the contract before the order.
+
+In this book we say "order to cash" for both kinds of customers.
+Pinecrest sells in two ways, called **channels**:
+
+- **Web** (also called **B2C**, business to consumer): shoppers buy on
+  the website and pay by card at checkout.
+- **Wholesale** (also called **B2B**, business to business): six
+  independent outdoor shops buy in larger amounts, get an invoice and
+  pay later.
+
+Most steps are the same for both. A few steps exist only for business
+customers. We look at the shared steps first.
+
+## The steps
+
+Here are the steps of order to cash for an online store. A web order
+uses the first ten.
+
+1. **Browse and add to cart.** The shopper looks at products and puts
+   some in a **cart**, a list of items the shopper plans to buy. A cart
+   is not an order. Many carts are never bought (chapter 21).
+2. **Checkout.** The shopper gives a ship-to address and a card. The
+   store asks the card processor to **authorize** the card. An
+   **authorization** checks that the card is real and has enough
+   credit, and puts a hold on the amount. The card is **not charged**
+   yet. No money moves.
+3. **Sales order.** The store turns the cart into a **sales order**: a
+   record of what the customer ordered, at which price, to which
+   address. It is our promise to deliver.
+4. **Stock reservation.** The system sets the ordered units aside in
+   one fulfillment center, so no other order can take them. This is a
+   **reservation**. Units on the shelf that are not reserved are
+   **available**. If too few units are available, the rest of the line
+   waits as a **backorder**. Chapter 9 covers this step in detail.
+5. **Pick.** A worker in the **fulfillment center** (the warehouse that
+   ships online orders) walks to the shelves and takes the items. This
+   is **picking**.
+6. **Pack and ship.** The worker puts the items in a box, adds a
+   packing slip and a shipping label, and hands the box to a carrier
+   such as UPS. The system records a **shipment**. The goods are no
+   longer ours. Chapter 10 builds this step.
+7. **Invoice.** The store bills the customer for what was shipped. An
+   **invoice** lists the items, prices, shipping charge and sales tax.
+   For a web order, the invoice is often just the "Your order has
+   shipped" email with a receipt. Chapter 11 covers invoices.
+8. **Capture the card.** Now the store asks the processor to
+   **capture** the authorized amount. A **capture** turns the hold into
+   a real charge. Stores capture when they ship, because an
+   authorization expires after some days.
+9. **Payout.** The **payment processor** (a company like Stripe,
+   Adyen or PayPal that handles card payments for the store) collects
+   all of the day's captures and sends one bank transfer to the store,
+   minus its fees. This transfer is a **payout**. Chapter 12 covers
+   cards, payouts and fees.
+10. **Returns and refunds.** Some customers send items back. The store
+    checks the item and **refunds** the money to the card. Chapter 13
+    covers returns.
+
+A wholesale order follows the same middle steps (sales order,
+reservation, pick, pack and ship, invoice). It changes the start and
+the end:
+
+- **Credit check.** Before we accept the order, we check that the shop
+  can pay. Each shop has a **credit limit**: the most it may owe us at
+  one time. If the open invoices plus the new order are above the
+  limit, the order waits for a person to decide.
+- **Invoice on terms.** The shop does not pay at checkout. The invoice
+  has **payment terms**, such as **net 30**: pay within 30 days of the
+  invoice date. Some terms add a discount for paying early.
+  **2/10 net 30** means 2% off if paid within 10 days, and the full
+  amount within 30 days.
+- **Collections.** If a shop pays late, someone reminds it by email or
+  phone. This is **collections**. Chapter 14 covers credit and
+  collections.
+- **Cash application.** When money arrives in the bank, someone must
+  find which invoices it pays. This matching is **cash application**.
+  A shop may pay three invoices with one bank transfer, so this is not
+  always easy.
+
+```{mermaid}
+%%| label: fig-o2c-steps
+%%| fig-cap: "The steps of order to cash for web and wholesale customers. The coloured steps post a journal entry to the general ledger."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A["Browse and add to cart"] --> B["Checkout: card authorized, not charged"]
+    W1["Shop sends a purchase order"] --> W2["Credit check"]
+    B --> C["Sales order"]
+    W2 --> C
+    C --> D["Stock reservation"]
+    D --> E["Pick"]
+    E --> F["Pack and ship"]
+    F --> G["Invoice"]
+    G --> H{"Web or wholesale?"}
+    H -->|web| I["Capture the card"]
+    I --> J["Processor payout to the bank"]
+    H -->|wholesale| K["Invoice on terms: net 30"]
+    K --> L["Collections, if late"]
+    K --> M["Bank transfer arrives"]
+    L --> M
+    M --> N["Cash application"]
+    J --> R["Returns and refunds"]
+    N --> R
+    classDef money fill:#fbe3de,stroke:#e8604c,color:#5b2a6e
+    class F,G,I,J,N money
+```
+
+## Who talks to whom
+
+A process diagram shows the steps. A **sequence diagram** shows the
+parties and the messages they send each other, in time order, from top
+to bottom. Here is Jordan's order.
+
+```{mermaid}
+%%| label: fig-o2c-sequence
+%%| fig-cap: "Who talks to whom for one web order, from checkout to payout."
+sequenceDiagram
+    participant S as Shopper
+    participant W as Online store
+    participant P as Payment processor
+    participant F as Fulfillment center
+    participant G as ERP (general ledger)
+    S->>W: Cart with beanie and headlamp, Place order
+    W->>P: Authorize 67.64 on the card
+    P-->>W: Approved, amount on hold
+    W-->>S: Order confirmation email
+    W->>G: Sales order, reserve stock (no journal entry)
+    G->>F: Release the order for picking
+    F->>F: Pick, pack and label the box
+    F->>S: Box goes out with the carrier
+    F->>G: Shipment confirmed (Dr 5000, Cr 1300)
+    G->>G: Invoice (Dr 1100, Cr 4000, 4100, 2200)
+    G->>W: Order shipped, ready to charge
+    W->>P: Capture 67.64
+    W-->>S: Your order has shipped email
+    W->>G: Card payment (Dr 1050, Cr 1100)
+    P->>G: Payout two days later (Dr 1000 and 6510, Cr 1050)
+```
+
+The shopper talks only to the online store, but every other party
+must do its part, or the order fails.
+
+## Web and wholesale side by side
+
+| Question | Web (B2C) | Wholesale (B2B) |
+|----------|-----------|-----------------|
+| Who pays? | A person, with a card | A business, by bank transfer (ACH) or check |
+| When? | Authorized at checkout, captured when we ship | 30 or 45 days after the invoice |
+| Sales tax? | Yes, at the rate of the ship-to state | No. The shop resells the goods and gives us a **resale certificate** |
+| Prices? | The web price list (100% of list price), less any promo code | The wholesale price list (55% of list price) |
+| Shipping charge? | \$7.95, free from \$99 of merchandise | None. Wholesale prices include delivery |
+| Order size? | One to five items | Dozens of units |
+| Main risk? | **Fraud**: a stolen card, and a **chargeback** when the real card owner disputes the charge | **Credit risk**: the shop pays late or never pays |
+| Who checks the risk? | The processor's fraud tools, and chapter 28 | Our credit team, with the credit limit |
+
+The **ACH** network is the US system for bank-to-bank transfers. Most
+business payments in the United States use it.
+
+## Where the money moves
+
+A **journal entry** is a record in the general ledger with equal
+debits and credits (book 1, chapter 4 tells the full story). A quick
+reminder: a **debit** raises an asset (like cash) or an expense, and
+lowers a liability or revenue. A **credit** does the opposite.
+
+Only some steps of order to cash post a journal entry. The accounts
+come from `erp_o2c.accounts.PostingRules`, which keeps every account
+number in one place.
+
+| Step | Debit | Credit | Why |
+|------|-------|--------|-----|
+| Cart, checkout, sales order, reservation | none | none | Nothing has moved yet. A promise is not money. |
+| Shipment | 5000 Cost of Goods Sold | 1300 Inventory - Merchandise | The goods left our shelf. Their cost becomes an expense. |
+| Invoice | 1100 Accounts Receivable | 4000 Product Sales - Web (or 4010 Wholesale), 4100 Shipping Income, 2200 Sales Tax Payable | The customer now owes us. We earned the sale and collected tax for the state. |
+| Card payment (capture) | 1050 Card Payments Clearing | 1100 Accounts Receivable | The customer paid by card. The processor holds the money for us. |
+| Payout | 1000 Cash - Operating Bank, 6510 Card Processing Fees | 1050 Card Payments Clearing | The processor sent the money, minus its fee. |
+| ACH payment (wholesale) | 1000 Cash - Operating Bank | 1100 Accounts Receivable | The shop paid straight into our bank. |
+
+**Accounts receivable** (AR) is money that customers owe us. It is an
+asset, because we will collect it.
+
+### Why the order posts nothing
+
+A sales order is a promise: "We will send you these items at this
+price." Nothing has left our shelf. No customer owes us anything yet,
+because we have not delivered. The card authorization is only a hold
+at the shopper's bank. Our own bank account has not changed.
+
+So there is nothing to record in the books. If the shopper cancels an
+hour later, we release the reservation and the hold, and the ledger
+never knew about the order. The ledger records what has happened, not
+what we hope will happen. The order data lives in the order tables,
+which chapter 5 shows.
+
+### Why card money sits in a clearing account
+
+When we capture the card, the customer has paid. But the money is not
+in our bank yet. The processor holds it and pays it out a day or two
+later, in one transfer for hundreds of orders, minus its fees.
+
+So where do we put the money in between? In a **clearing account**:
+an account that holds an amount for a short time and should go back
+to zero when the process completes. Account 1050 Card Payments
+Clearing says "the processor owes us this". Every capture adds to it.
+Every payout takes it away again.
+
+The clearing account is also a check. If 1050 is not zero after the
+payout, some captures were never paid out, or a fee was wrong.
+Chapter 12 shows how to check it against the processor's report.
+
+### Why sales tax is a liability, not revenue
+
+Jordan pays \$1.69 of Colorado sales tax. That money is not ours. We
+collect it for the state of Colorado and must pay it over, usually
+every month. Money we hold and must pay to someone else is a
+**liability**: a debt. So the tax goes to 2200 Sales Tax Payable, not
+to a revenue account.
+
+If we booked tax as revenue, our sales would look bigger than they
+are. Keeping tax in a liability account means the balance of 2200
+always shows how much we owe the states right now.
+
+## The mirror: procure to pay
+
+Every sale has two sides. When Wasatch Trail Supply buys rain jackets
+from Pinecrest, Wasatch runs **procure to pay**: ask for goods, order
+them, receive them, check the bill and pay it. Book 2 of this series
+builds that side. Pinecrest also runs procure to pay itself when it
+buys tents from its own suppliers.
+
+| Procure to pay (book 2, the buyer) | Order to cash (this book, the seller) |
+|------------------------------------|----------------------------------------|
+| Requisition: an internal request to buy | Cart: the shopper's list before ordering |
+| Purchase order sent to the supplier | Sales order received from the customer |
+| Goods receipt (Dr inventory) | Shipment (Cr inventory) |
+| Supplier invoice, accounts payable (we owe) | Customer invoice, accounts receivable (they owe us) |
+| Payment to the supplier | Cash receipt from the customer |
+| GR/IR clearing: goods in, bill not yet in | Card clearing: customer paid, processor not yet paid out |
+
+Each document on the left has a twin on the right. The buyer's
+accounts payable is the seller's accounts receivable. If you know one
+side, the other is easy to learn.
+
+## Who does what, and with which system
+
+| Role | Department | What they do |
+|------|-----------|--------------|
+| Shopper or shop buyer | (customer) | Places the order |
+| E-commerce manager | D100 Online Store | Runs the website, prices and promo codes |
+| Wholesale account manager | D200 Wholesale | Takes orders from the six shops |
+| Warehouse associate | D300 Fulfillment | Picks, packs and ships |
+| Customer service agent | D400 Customer Service | Answers "where is my order", handles returns |
+| Credit and collections analyst | D900 Administration | Sets credit limits, chases late payments |
+| AR accountant | D900 Administration | Applies cash, reconciles card clearing and AR |
+
+As in book 2, no single person should do every step of a money
+process. This rule is called **segregation of duties**. The person who
+issues refunds should not also be the person who reconciles the card
+clearing account. Otherwise a fake refund to a friend's card could
+stay hidden.
+
+| System | Example products | What it does in order to cash |
+|--------|------------------|-------------------------------|
+| Shop platform | Shopify, Adobe Commerce (Magento), Salesforce Commerce Cloud | Catalog, cart, checkout, order confirmation |
+| Payment processor | Stripe, Adyen, PayPal | Authorize, capture, refund, payout, fraud checks |
+| Warehouse system (WMS) | Manhattan, Blue Yonder, the ERP's own module | Pick lists, packing, labels |
+| ERP | Oracle, SAP, PeopleSoft, NetSuite, and our `erp_o2c` | Sales orders, stock, invoices, AR, general ledger |
+| Tax service | Avalara, Vertex | Finds the right tax rate for each address |
+| Carrier | UPS, FedEx, USPS | Moves the box, sends tracking updates |
+
+A **WMS** (warehouse management system) runs the work inside a
+warehouse. In our code, one Python object, `OrderToCash`, plays the
+shop platform, the warehouse system and the ERP, and posts into the
+general ledger from book 1.
+
+## Jordan's order in Python
+
+Now we follow Jordan's order through the code. `new_pinecrest()`
+builds a fresh ledger with opening balances and an `OrderToCash`
+object with the catalog, the six wholesale shops and the opening stock
+already loaded. Chapter 4 explains how to set up the packages.
+
+```{python}
+from datetime import date
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from erp_o2c import Customer
+from erp_o2c.sample_data import new_pinecrest
+from erp_o2c.charts import use_book_style, CORAL, PLUM, money_axis
+
+use_book_style()
+gl, o2c = new_pinecrest()
+
+print(gl.company, gl.business_unit, "|", len(o2c.products), "SKUs,",
+      len(o2c.customers), "customers |", len(gl.lines_frame()), "ledger lines")
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, Jordan Rivera and Wasatch Trail Supply are not
+real. The products, prices and opening stock come from
+`erp_o2c.sample_data`. They are built to look like a real online
+outdoor store: list prices like those of mid-range outdoor brands,
+wholesale at 55% of list, a flat \$7.95 shipping charge with free
+shipping from \$99, a card fee of 2.9% plus 30 cents (a common
+published rate for online card payments), and 2/10 net 30 terms, which
+are common in US wholesale. Real ERP data has the same shape: one
+order, one shipment, one invoice, one payment, each with its own
+number. So everything you learn here works on real data too.
+:::
+
+The ledger has one opening entry with four lines: cash, inventory,
+equipment and the owners' capital. To see what each step adds, we
+write a small helper. `new_lines` returns only the ledger lines posted
+since the last time we called it. We also keep a list, `history`, with
+two balances after each step, for a chart at the end.
+
+```{python}
+COLS = ["entry_id", "source", "reference", "account", "account_name",
+        "department", "location", "debit", "credit"]
+seen = len(gl.lines_frame())
+history = []
+
+def new_lines():
+    global seen
+    lines = gl.lines_frame()
+    out = lines.iloc[seen:][COLS]
+    seen = len(lines)
+    return out
+
+def snapshot(step):
+    history.append({"step": step,
+                    "Accounts receivable (1100)": float(gl.balance("1100")),
+                    "Card clearing (1050)": float(gl.balance("1050"))})
+
+snapshot("Start")
+```
+
+### The customer and the cart
+
+First, Jordan becomes a customer. A web customer has no payment terms
+(`terms_days=0`), so the order is paid by card. The name is made up,
+and the email uses `example.com`, a domain kept for examples.
+
+```{python}
+jordan = o2c.add_customer(Customer(
+    "CUS-100245", "Jordan Rivera", "web", "CO",
+    city="Boulder", email="jordan.rivera@example.com"))
+
+order = o2c.new_order("SO-24112937", date(2024, 11, 29), "CUS-100245",
+                      {"HAT-5003": 1, "LGT-9001": 1})
+for line in order.lines:
+    print(line.line_no, line.sku, o2c.products[line.sku].name,
+          line.qty, line.unit_price)
+print("Merchandise:", order.merchandise, "| shipping:", o2c.shipping_charge(order))
+```
+
+`new_order` builds the order with prices from the web price list.
+The merchandise is \$58.00, under the \$99 free shipping line, so the
+order will pay \$7.95 for shipping. At checkout, the card is authorized
+for the total with tax. Our module does not model the authorization
+itself, because it posts nothing. Chapter 8 builds the checkout.
+
+### Placing the order and reserving stock
+
+Colorado is not a western state in our routing rule, so the order
+ships from DEN, the Denver Fulfillment Center. We look at the
+available stock of both items before and after `place_order`.
+
+```{python}
+def stock(skus, location="DEN"):
+    return pd.DataFrame([{"sku": s, "on_hand": o2c.on_hand(s, location),
+                          "available": o2c.available(s, location)} for s in skus])
+
+skus = ["HAT-5003", "LGT-9001"]
+before = stock(skus)
+o2c.place_order(order, "DEN")
+after = stock(skus)
+snapshot("Order")
+before.merge(after, on="sku", suffixes=("_before", "_after"))
+```
+
+On hand did not change: both items are still on the shelf. But
+available went down by one each, because those units are now promised
+to Jordan. This is the difference between on hand and available that
+@sec-ch01 was about.
+
+And the ledger?
+
+```{python}
+new_lines()
+```
+
+Nothing. The table is empty. A sales order is a promise, not money.
+
+### Shipping
+
+On Saturday, 30 November, the Denver team picks and packs the order.
+Like many online stores, Pinecrest runs its warehouse on weekends in
+the holiday season. The box leaves with UPS.
+
+```{python}
+shp = o2c.ship("SHP-310001", "SO-24112937", date(2024, 11, 30), "DEN")
+snapshot("Shipment")
+print(shp.shipment_id, order.status, "| cost of goods:", shp.cost)
+print("On hand now:", o2c.on_hand("HAT-5003", "DEN"), "beanies,",
+      o2c.on_hand("LGT-9001", "DEN"), "headlamps")
+new_lines()
+```
+
+The first journal entry. Cost of goods sold goes up by \$17.00 (the
+beanie cost \$6.00 and the headlamp \$11.00) and inventory goes down by
+the same amount. The lines carry location DEN, and the expense carries
+department D100 Online Store, so later reports can show the cost by
+warehouse and by channel. The source `OM` means order management.
+
+### The invoice
+
+The invoice bills what was shipped. Here sales tax appears for the
+first time.
+
+```{python}
+inv = o2c.invoice("INV-510001", "SHP-310001")
+snapshot("Invoice")
+for l in inv.lines:
+    print(l.sku, l.amount, "tax", l.tax)
+print("Merchandise", inv.merchandise, "+ shipping", inv.shipping,
+      "+ tax", inv.tax, "= total", inv.total)
+new_lines()
+```
+
+The tax uses Colorado's rate of 2.9%. This is a **simplified** rate:
+the statewide base rate only. In real life, Colorado cities, counties
+and special districts add their own rates on top, and a real store
+uses a tax service to find them. Our module rounds the tax on each
+line and does not tax shipping. Chapter 15 covers sales tax.
+
+The entry debits accounts receivable by the full \$67.64. Revenue is
+split in two: \$58.00 of product sales (4000) and \$7.95 of shipping
+income (4100). The \$1.69 of tax goes to the liability 2200.
+
+### Capturing the card
+
+The same day, the store captures the card. In the module,
+`receive_payment` with `method="card"` records the capture.
+
+```{python}
+pmt = o2c.receive_payment("PMT-610001", date(2024, 11, 30), "INV-510001",
+                          method="card")
+snapshot("Card capture")
+print(pmt.payment_id, pmt.method, pmt.amount, "| invoice", inv.status)
+new_lines()
+```
+
+Accounts receivable is back to zero for this invoice. The money now
+sits in 1050 Card Payments Clearing, waiting for the processor.
+
+### The payout
+
+The processor pays out on Tuesday, 3 December, two business days
+later. It sends one bank transfer for all captures, minus its fee of
+2.9% plus 30 cents per payment.
+
+```{python}
+po = o2c.payout("PYO-241203", date(2024, 12, 3))
+snapshot("Payout")
+print("Gross", po.gross, "- fees", po.fees, "= net", po.net)
+print("Card clearing balance:", gl.balance("1050"))
+new_lines()
+```
+
+The bank receives \$65.38. The \$2.26 fee is an expense in 6510. Card
+clearing is zero again. Jordan's order is complete, with four
+journal entries: shipment, invoice, capture and payout.
+
+Let's see accounts receivable and card clearing rise and fall over the
+steps.
+
+```{python}
+#| label: fig-o2c-balances
+#| fig-cap: "Accounts receivable and card clearing after each step of Jordan's order. Each account fills up and then empties."
+h = pd.DataFrame(history).set_index("step")
+fig, ax = plt.subplots(figsize=(8, 4))
+x = range(len(h))
+ax.bar([i - 0.2 for i in x], h["Accounts receivable (1100)"], width=0.4,
+       color=CORAL, label="Accounts receivable (1100)")
+ax.bar([i + 0.2 for i in x], h["Card clearing (1050)"], width=0.4,
+       color=PLUM, label="Card clearing (1050)")
+ax.set_xticks(list(x))
+ax.set_xticklabels(h.index, rotation=20, ha="right")
+ax.set_ylabel("Debit balance")
+ax.set_title("One web order: AR fills, then card clearing, then both empty")
+money_axis(ax)
+ax.legend(loc="upper left")
+plt.tight_layout()
+plt.show()
+```
+
+The order step shows nothing. The invoice fills accounts receivable,
+the capture moves the amount into card clearing, and the payout
+empties it into the bank. On Black Friday, Pinecrest runs this cycle
+for thousands of orders at once.
+
+## A wholesale order in Python
+
+On Cyber Monday, 2 December, Wasatch Trail Supply in Salt Lake City
+orders winter stock: 12 Cascade rain jackets in size M and 6 Summit
+650 down jackets in size L. Wasatch has terms of 2/10 net 30 and a
+credit limit of \$60,000.
+
+### Credit check
+
+Before we accept the order, we check the credit limit. The module does
+not do this inside `place_order` (chapter 14 adds it), so we write the
+check here. We add the shop's open invoices to the new order and
+compare the sum with the limit.
+
+```{python}
+wasatch = o2c.customers["CUS-W002"]
+w_order = o2c.new_order("SO-24120214", date(2024, 12, 2), "CUS-W002",
+                        {"RJK-4001-M": 12, "DJK-5001-L": 6})
+open_items = o2c.ar_open_items(date(2024, 12, 2))
+owed = open_items.loc[open_items.customer_id == "CUS-W002", "open_amount"].sum()
+exposure = owed + float(w_order.merchandise)
+print(f"Open invoices {owed:,.2f} + new order {w_order.merchandise:,.2f}"
+      f" = {exposure:,.2f} | limit {wasatch.credit_limit:,.2f}")
+print("Credit check:", "pass" if exposure <= wasatch.credit_limit else "hold")
+for line in w_order.lines:
+    print(line.sku, line.qty, "x", line.unit_price, "=", line.amount)
+```
+
+The prices are 55% of list. The rain jacket lists at \$99.00 on the
+website, but Wasatch pays \$54.45 and sells it in its own shop at
+about the full list price.
+
+### Ship and invoice
+
+Utah is not in our western group, so this order also ships from
+Denver. It ships on 3 December, and the invoice goes out the same day.
+
+```{python}
+o2c.place_order(w_order, "DEN")
+w_shp = o2c.ship("SHP-310002", "SO-24120214", date(2024, 12, 3), "DEN")
+w_inv = o2c.invoice("INV-510002", "SHP-310002")
+print(w_inv.invoice_id, "total", w_inv.total, "| tax", w_inv.tax,
+      "| shipping", w_inv.shipping, "| due", w_inv.due_date)
+new_lines()
+```
+
+Two entries this time: the shipment and the invoice. The invoice has
+no shipping line and no tax line. Wasatch is tax exempt, because it
+resells the goods, and wholesale prices include delivery. The sale
+goes to 4010 Product Sales - Wholesale with department D200, so we can
+always tell the two channels apart.
+
+### Open items
+
+The invoice is now an **open item**: an invoice that is not fully
+paid. The list of open items is the **AR sub-ledger**, the detail
+behind the one AR number in the general ledger.
+
+```{python}
+o2c.ar_open_items(date(2024, 12, 6))
+```
+
+On 6 December the invoice is open, and `days_overdue` is negative:
+it is not due for another 27 days. Chapter 15 turns this table into
+an aging report.
+
+### Paying by ACH with the discount
+
+Wasatch pays on 12 December, nine days after the invoice date. That is
+inside the 10-day window, so it takes the 2% discount. The money
+arrives by ACH, straight into our bank account.
+
+```{python}
+w_pmt = o2c.receive_payment("PMT-610002", date(2024, 12, 12), "INV-510002",
+                            method="ach")
+print(w_pmt.payment_id, w_pmt.method, "paid", w_pmt.amount,
+      "| discount", w_pmt.discount, "| invoice", w_inv.status)
+new_lines()
+```
+
+The bank gets \$1,251.56. The \$25.54 discount goes to 4910 Sales
+Discounts, an account that reduces revenue. Accounts receivable goes
+down by the full \$1,277.10, because the invoice is fully settled. No
+clearing account and no processor fee this time. The shop paid us
+directly.
+
+We told the module which invoice the money was for. In real life,
+the bank statement shows only the shop's name and \$1,251.56. Someone
+must find the invoice and see that 2% was taken. That is cash
+application.
+
+## The trial balance
+
+The **trial balance** lists every account with its total debit or
+credit. If the books are right, the two columns are equal.
+
+```{python}
+tb = gl.trial_balance()
+print("Debits:", f"{tb.debit.sum():,.2f}", "| Credits:", f"{tb.credit.sum():,.2f}")
+tb
+```
+
+Debits equal credits. Accounts receivable (1100) and card clearing
+(1050) do not appear, because their balances are zero. Revenue sits
+in web sales, wholesale sales and shipping income, less the sales
+discount. The \$1.69 of tax waits in 2200 until we pay Colorado.
+
+Last, we check that the AR sub-ledger agrees with the AR account in
+the general ledger. This **reconciliation** is one of the most
+important checks in order to cash.
+
+```{python}
+o2c.reconcile(date(2024, 12, 31))
+```
+
+Both are zero. With thousands of orders, a difference here means an
+invoice or payment reached one book but not the other.
+
+::: {.callout-tip title="In the real world"}
+In our code, revenue appears when the invoice posts, right after the
+shipment. It does not appear when Jordan clicks "Place order". This is
+how most online stores work. Under the accounting rules for revenue
+(ASC 606 in the United States, IFRS 15 in many other countries), a
+store earns revenue when control of the goods passes to the customer.
+For most online orders, that is when the goods ship. Some stores wait
+until delivery instead, and shoppers who pay in advance for goods not
+yet shipped create a liability, not revenue. Gift cards, returns and
+preorders make this harder. Chapter 11 covers revenue recognition.
+:::
+
+## Summary
+
+- **Order to cash** is the process from a customer's order to cash in
+  the bank. **Quote to cash** adds the quote for business sales.
+- A web order goes through cart, checkout (authorize), sales order,
+  reservation, pick, pack and ship, invoice, capture, payout, and
+  sometimes a return and refund.
+- A wholesale order adds a **credit check**, an **invoice on terms**,
+  **collections** when late and **cash application** when paid.
+- The sales order posts nothing. A promise is not money. Reserving
+  stock lowers **available**, not **on hand**.
+- Four kinds of steps post: shipment (Dr 5000, Cr 1300), invoice
+  (Dr 1100, Cr 4000 or 4010, 4100, 2200), payment (Dr 1050 for a card
+  or 1000 for ACH, Cr 1100) and payout (Dr 1000 and 6510, Cr 1050).
+- **Card clearing** (1050) holds captured card money until the
+  processor pays out. It should return to zero.
+- **Sales tax** is a liability (2200). We collect it for the state.
+- Order to cash is the mirror of procure to pay from book 2.
+
+## Try it yourself
+
+1. Add a third item to Jordan's order, such as a pair of merino socks
+   (`SOK-6002`, 2 units). Does the order still pay for shipping? What
+   if you add a rain jacket (`RJK-4001-M`) instead?
+2. Create a web customer in California and place the same order. Which
+   fulfillment center should it ship from? What is the tax, and why
+   is it different?
+3. Let Wasatch pay on 20 December instead of 12 December. What amount
+   does `receive_payment` expect now, and what is the balance of 4910?
+4. Use the promo code `BLACKFRIDAY25` on Jordan's order
+   (`promo_code="BLACKFRIDAY25"` in `new_order`). Print the unit
+   prices, the shipping charge and the invoice total. What changed?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Order to cash (O2C) | The process from a customer's order to cash in the bank |
+| Quote to cash | Order to cash plus the quote and contract for business sales |
+| Channel | A way of selling: web (B2C) or wholesale (B2B) |
+| Authorization | A check and a hold on a card at checkout. No money moves |
+| Capture | Turning the card hold into a real charge, usually at shipment |
+| Sales order | The record of what a customer ordered, our promise to deliver |
+| Reservation | Units set aside for an order. They lower available, not on hand |
+| Backorder | The part of an order line we cannot cover from available stock |
+| Shipment | The record that goods left the fulfillment center |
+| Invoice | The bill to the customer for what was shipped |
+| Payment processor | A company that handles card payments and pays out to the store |
+| Payout | One bank transfer from the processor, net of its fees |
+| Card clearing | Account for card money captured but not yet paid out |
+| Accounts receivable (AR) | Money customers owe us |
+| Payment terms | When a business customer must pay, such as net 30 or 2/10 net 30 |
+| Credit limit | The most a business customer may owe us at one time |
+| Cash application | Matching money received to the invoices it pays |
+| Sales tax payable | Tax collected for the state, a liability until we pay it |

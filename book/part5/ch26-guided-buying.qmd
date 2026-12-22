@@ -1,0 +1,858 @@
+# Guided buying: product recommendations {#sec-ch26}
+
+**In this chapter**
+
+- What a **recommender** is, and where an online store shows one: the home page, the product page and the cart.
+- Four simple recommenders, each explained in plain words before the code: most popular, context (region, month and weather), item to item, and customer to customer.
+- How to test recommenders fairly: replay 2025 day by day, so each guess uses only the past, and score **hit rate at 5** and **coverage**.
+- Why the context recommender wins on our sample data, and why personal history usually matters much more in a real shop.
+- How to put business rules on top of a model (stock, margin, cart, slow sellers), and how a recommended add-on flows into the general ledger.
+
+## A rainy Tuesday in Seattle
+
+It is a wet morning in November 2025. A shopper in Seattle opens the Pinecrest Outfitters
+website on a phone. The home page has room for five products. Which five should it show?
+
+The shopper taps the Cascade rain jacket. The product page also has a row of five: "Goes well
+with". Then the jacket goes into the cart, and the cart page has one more row: "Don't forget".
+That is three places, fifteen slots, and a few seconds of the shopper's attention.
+
+The merchandising team wants every slot to help the shopper find what they need. The first
+edition of this book called this **guided buying**. It listed guided buying by weather, by event,
+and a "biased" version that pushes promoted items. Today most people call the tool behind it a
+**recommender**: a program that picks a short list of items for one shopper at one moment.
+
+| Page | What the shopper is doing | What we know | Recommender that fits |
+|---|---|---|---|
+| Home page | Just arrived, browsing | Region, date, weather, maybe past orders | Most popular, context, customer to customer |
+| Product page | Looking at one item | The item on the screen | Item to item |
+| Cart | About to pay | Every item in the cart | Item to item, with rules |
+
+We build four recommenders in this chapter, from the simplest to the most personal. Then we test
+them on 2025, add the rules a real store needs, and follow one recommended add-on into the ledger.
+
+```{mermaid}
+%%| label: fig-ch26-flow
+%%| fig-cap: "Guided buying: a model scores every style, business rules filter and reorder the list, and the shop shows the top five. An add-on that sells flows into the ledger."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A["Page view: home, product or cart"] --> B["Context: region, month, weather"]
+    A --> C["Shopper: past orders, cart"]
+    B --> D["Model scores all 30 styles"]
+    C --> D
+    D --> E["Rules: in stock, not in cart, margin on ties, one slow seller"]
+    E --> F["Top 5 on the page"]
+    F --> G["Add to cart, checkout, fulfill"]
+    G --> H["Journal entries: sales, COGS, tax"]
+```
+
+## Baskets of styles
+
+A shopper sees a **style** on the website, such as "Cascade rain jacket", and then picks a size
+(@sec-ch06). So we recommend styles, not SKUs. Pinecrest sells 30 styles in 42 SKUs. One
+**basket** is the set of styles in one web order.
+
+```{python}
+import time
+from datetime import date, datetime
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from erp_o2c import Customer
+from erp_o2c.geo import home_location
+from erp_o2c.sample_data import new_pinecrest
+from erp_o2c.simulate import cached_simulation
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis
+
+use_book_style()
+pd.set_option("display.width", 120)
+pd.set_option("display.max_columns", 12)
+pd.set_option("display.float_format", "{:,.3f}".format)
+sim = cached_simulation()
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its 56,139 web customers are not real. The orders come from the
+simulator in @sec-ch18. It plays out three years day by day. Each day and region gets a set of
+product weights from popularity, the season, the weather (rain, snow, cold snaps, heat) and local
+events. Shoppers come back at their own pace, from their own state. Real ERP data has the same
+tables and the same kinds of patterns, so everything you learn here works on real data too. One
+thing is missing on purpose, and it matters a lot in this chapter: the simulated shoppers have no
+personal taste. We look at that closely below.
+:::
+
+We keep web orders that are not fraud and not cancelled, and lines with at least one unit
+shipped or waiting. Each line gets its style. `bk` holds one row per order and style.
+
+```{python}
+prod = sim["products"]
+styles = prod.drop_duplicates("style_id").set_index("style_id")
+styles["name"] = styles.name.str.replace(r", (S|M|L|XL|8|9|10|11)$", "", regex=True)
+styles["margin"] = styles.list_price - styles.unit_cost        # dollars per unit at list price
+STYLES = list(styles.index)
+S = len(STYLES)
+s_of = {s: i for i, s in enumerate(STYLES)}                    # style id -> column number
+
+oh, ol = sim["order_header"], sim["order_line"]
+web = oh[(oh.channel == "web") & ~oh.is_fraud & (oh.status != "cancelled")]
+lines = ol[ol.qty > ol.qty_cancelled].merge(
+    web[["order_id", "order_date", "customer_id", "region", "ship_to_state", "new_customer"]],
+    on="order_id")
+lines["s"] = lines.sku.map(prod.set_index("sku").style_id).map(s_of)
+bk = lines.drop_duplicates(["order_id", "s"]).copy()
+print(f"{web.order_id.nunique():,} web orders, {len(bk):,} order-style rows, {S} styles")
+print(f"{bk.groupby('order_id').s.size().mean():.2f} styles per order on average")
+```
+
+A basket is small. Most orders hold one or two styles. That is normal for an outdoor store, and
+it is why a recommendation can add real value: there is room in the box for one more thing.
+
+Each order also needs its context: the region, the month and the weather in that region on the
+order day. We sort each region-day into one of four **weather states**, checked in this order:
+snow, rain, cold (8 °F or more below normal, as in @sec-ch16), else dry.
+
+```{python}
+REGIONS = ["West", "Mountain", "Midwest", "South", "Northeast"]
+WEATHER = ["dry", "rain", "snow", "cold"]
+wx = sim["weather"].copy()
+wx["wstate"] = np.select([wx.snow, wx.rain, wx.temp_anomaly_f <= -8], ["snow", "rain", "cold"], "dry")
+wx_state = wx.set_index(["date", "region"]).wstate
+
+bk["wstate"] = [wx_state[(d, r)] for d, r in zip(bk.order_date, bk.region)]
+bk["r"] = bk.region.map(REGIONS.index)
+bk["m"] = bk.order_date.dt.month - 1
+bk["k"] = bk.wstate.map(WEATHER.index)
+customers = np.sort(bk.customer_id.unique())
+bk["c"] = np.searchsorted(customers, bk.customer_id)            # customer row number
+wx.wstate.value_counts(normalize=True).round(3)
+```
+
+Most region-days are dry. Rain comes on about one day in four. Snow is rare, but it moves snow
+gear a lot.
+
+## A fair test: replay 2025 day by day
+
+Before we build anything, we decide how to score it. Here is the test.
+
+1. Take web orders from 2025 placed by **returning customers**: shoppers who ordered before. We
+   take a random sample of 3,000 of them, so the test runs fast.
+2. For each order, pretend the shopper just opened the home page on the order day. Each
+   recommender picks 5 styles, using **only data from before that day**.
+3. If at least one of the 5 styles is in the order, it is a **hit**.
+
+This is a split by time, as in every chapter of Part 5. We never let a model see the future.
+In a store, a recommender only knows yesterday's sales, so the test must work the same way.
+
+$$
+\text{HR@5} = \frac{1}{N}\sum_{o=1}^{N} \mathbb{1}\left[\, R_o \cap B_o \neq \emptyset \,\right]
+$$
+
+- $N$ is the number of test orders, here 3,000.
+- $R_o$ is the set of 5 styles recommended before order $o$.
+- $B_o$ is the set of styles the shopper really bought in order $o$.
+- $\mathbb{1}[\dots]$ is 1 when the two sets share at least one style, else 0.
+
+Hit rate alone can fool us. A recommender that shows the same five best sellers to everyone gets
+a decent hit rate and never helps anyone find the other 25 styles. So we also count
+**coverage**: how many different styles a recommender shows across all test orders. The highest
+possible coverage here is 30.
+
+To keep the test honest, we keep all counts in one `History` object. It starts with 2023 and
+2024. Then we walk through 2025 one day at a time: first we ask the recommenders about that
+day's test orders, and only then do we add that day's orders to the history.
+
+```{python}
+class History:
+    """Everything the shop has seen so far, as counts. Recommenders read only this."""
+    def __init__(self):
+        self.pop = np.zeros(S)                       # orders that hold each style
+        self.rm = np.zeros((5, 12, S))               # ... by region and month
+        self.wk = np.zeros((4, S))                   # ... by weather state
+        self.wk_expected = np.zeros((4, S))          # what region and month alone predict
+        self.co = np.zeros((S, S))                   # orders that hold both styles
+        self.n_orders = 0
+        self.cust = np.zeros((len(customers), S), np.float32)   # customer x style counts
+        self.norm = np.zeros(len(customers), np.float32)
+        self.last = {}                               # customer -> styles of the last order
+```
+
+The `add` method takes new order-style rows and updates every count. The one line that needs a
+word is `wk_expected`. It holds how often each style *would* sell in those weather states if
+only the region and month mattered. We use it in a moment to measure the weather's own effect.
+
+```{python}
+def add(self, rows):
+    np.add.at(self.pop, rows.s.values, 1)
+    np.add.at(self.rm, (rows.r.values, rows.m.values, rows.s.values), 1)
+    np.add.at(self.wk, (rows.k.values, rows.s.values), 1)
+    for (r, m, k), n in rows.groupby(["r", "m", "k"]).size().items():
+        self.wk_expected[k] += n * self.rm[r, m] / self.rm[r, m].sum()
+    X = pd.crosstab(rows.order_id, rows.s).reindex(columns=range(S), fill_value=0).values
+    self.co += X.T @ X                               # one-hot baskets -> pair counts
+    self.n_orders += len(X)
+    np.add.at(self.cust, (rows.c.values, rows.s.values), 1)
+    seen = np.unique(rows.c.values)
+    self.norm[seen] = np.linalg.norm(self.cust[seen], axis=1)
+    last = rows[rows.order_date == rows.groupby("c").order_date.transform("max")]
+    self.last.update(last.groupby("c").s.agg(set).to_dict())
+
+History.add = add
+```
+
+`X.T @ X` is the pair count trick from @sec-ch25: with one row per basket and a 1 for each style
+in it, the product counts, for every pair of styles, the baskets that hold both.
+
+Now the test cases. Each case has the context of one order, the styles the shopper bought
+(`target`) and the styles already on the screen or in the cart (`cart`). On the home page the
+cart is empty.
+
+```{python}
+returning_2025 = bk[(bk.order_date >= "2025-01-01") & ~bk.new_customer]
+test_ids = returning_2025.order_id.drop_duplicates().sample(3000, random_state=26)
+first = returning_2025.drop_duplicates("order_id").set_index("order_id")
+home_cases = pd.DataFrame({
+    "order_id": test_ids.values,
+    "day": first.loc[test_ids, "order_date"].values,
+    "r": first.loc[test_ids, "r"].values, "m": first.loc[test_ids, "m"].values,
+    "k": first.loc[test_ids, "k"].values, "c": first.loc[test_ids, "c"].values,
+    "state": first.loc[test_ids, "ship_to_state"].values,
+    "target": returning_2025.groupby("order_id").s.agg(frozenset).loc[test_ids].values})
+home_cases["cart"] = [frozenset()] * len(home_cases)
+home_cases.head(3)
+```
+
+The replay function walks through 2025 and returns the 5 styles each recommender picked for
+each case. It is the only place where time moves.
+
+```{python}
+def replay(cases, recommenders, start="2025-01-01", end="2025-12-31"):
+    h = History()
+    h.add(bk[bk.order_date < start])
+    picks = {name: [None] * len(cases) for name in recommenders}
+    by_day = cases.reset_index(drop=True).groupby("day").groups
+    for day in pd.date_range(start, end):
+        for i in by_day.get(day, []):
+            ctx = cases.iloc[i]
+            for name, rec in recommenders.items():
+                picks[name][i] = rec(h, ctx)
+        h.add(bk[bk.order_date == day])              # only now does the day become the past
+    return pd.DataFrame(picks)
+
+def score(cases, picks):
+    hits = {n: [len(set(p) & t) > 0 for p, t in zip(picks[n], cases.target)] for n in picks}
+    return pd.DataFrame({"hit_rate_at_5": pd.DataFrame(hits).mean(),
+                         "coverage": [picks[n].explode().nunique() for n in picks]})
+```
+
+`top()` is a small helper every recommender uses: it takes one score per style and returns the
+best `k`, skipping any style we must not show.
+
+```{python}
+def top(scores, k=5, skip=()):
+    scores = np.asarray(scores, float).copy()
+    scores[list(skip)] = -np.inf
+    return list(np.argsort(-scores, kind="stable")[:k])
+```
+
+## Recommender 1: most popular
+
+The **baseline** is the simplest recommender that could work: show the five styles that appear
+in the most orders so far. Everyone sees the same list. Every other recommender must beat it, or
+it is not worth its code.
+
+```{python}
+def rec_popular(h, ctx):
+    return top(h.pop, skip=ctx["cart"])
+
+h_2024 = History()
+h_2024.add(bk[bk.order_date < "2025-01-01"])
+styles.name.iloc[rec_popular(h_2024, {"cart": []})].tolist()
+```
+
+These are the five best sellers of 2023 and 2024. Each has a high base popularity in the
+catalog, and two of them sell all year round.
+
+## Recommender 2: context
+
+The context recommender asks: what sells **here, this month, in this weather**? It builds the
+score in two steps.
+
+1. Start with each style's share of orders in the shopper's region and calendar month, from
+   earlier years and earlier days of this month.
+2. Multiply by the **weather lift**: how much more (or less) the style sells in today's weather
+   state than region and month alone predict.
+
+$$
+\text{score}(s) = \underbrace{\frac{n_{r,m,s} + 1}{n_{r,m} + S}}_{\text{region and month share}}
+\times \underbrace{\frac{n_{w,s} + 1}{e_{w,s} + 1}}_{\text{weather lift}}
+$$
+
+- $s$ is a style, $r$ the shopper's region, $m$ the month and $w$ today's weather state there.
+- $n_{r,m,s}$ counts past orders in region $r$ and month $m$ that hold style $s$. $n_{r,m}$ is
+  the sum over all styles.
+- $S = 30$ is the number of styles. The $+1$ and $+S$ keep a style with no sales yet from getting
+  a share of exactly zero. This is called **smoothing**.
+- $n_{w,s}$ counts past orders on days with weather $w$ that hold style $s$, and $e_{w,s}$ is
+  how many we expected from region and month alone (`wk_expected`).
+
+The weather lift is the same idea as the fair lift of @sec-ch16. Rain falls more often in winter
+in the West, so a simple "rain day versus dry day" ratio would mix rain with winter. Comparing
+with the region-and-month expectation keeps the season out of the weather lift.
+
+```{python}
+def context_scores(h, ctx):
+    share = (h.rm[ctx["r"], ctx["m"]] + 1) / (h.rm[ctx["r"], ctx["m"]].sum() + S)
+    weather_lift = (h.wk[ctx["k"]] + 1) / (h.wk_expected[ctx["k"]] + 1)
+    return share * weather_lift
+
+def rec_context(h, ctx):
+    return top(context_scores(h, ctx), skip=ctx["cart"])
+
+seattle = {"r": 0, "m": 10, "k": WEATHER.index("rain"), "cart": []}   # West, November, rain
+styles.name.iloc[rec_context(h_2024, seattle)].tolist()
+```
+
+For a rainy November day in the West, the list changes. Four of the five are rain gear, and the
+down jacket stays because November is a cold month. The chart shows the weather lift that the history learned from
+2023 and 2024, by category.
+
+```{python}
+#| label: fig-ch26-weather-lift
+#| fig-cap: "Weather lift by category, learned from 2023 and 2024. 1.0 means the weather changes nothing beyond the region and month. Rain lifts rain gear, snow lifts snow gear and insulation."
+lift_style = (h_2024.wk + 1) / (h_2024.wk_expected + 1)
+lift_cat = pd.DataFrame(lift_style.T, index=styles.category, columns=WEATHER).groupby(level=0).mean()
+fig, ax = plt.subplots(figsize=(7, 4.2))
+im = ax.imshow(lift_cat.values, cmap="RdPu", vmin=0.6, vmax=1.8, aspect="auto")
+ax.set_xticks(range(4), WEATHER)
+ax.set_yticks(range(len(lift_cat)), lift_cat.index)
+for (i, j), v in np.ndenumerate(lift_cat.values):
+    ax.text(j, i, f"{v:.2f}", ha="center", va="center", fontsize=9,
+            color="white" if v > 1.45 else "#3b3042")
+ax.grid(False)
+ax.set_title("Weather lift by category and weather state")
+fig.colorbar(im, ax=ax, label="Weather lift")
+plt.tight_layout()
+plt.show()
+```
+
+Snow lifts snow gear by about 70%, rain lifts rain gear by about half, and a cold snap lifts
+insulation by about a quarter. On dry days rain gear sells about 20% less than usual. The other
+categories lose a little share on wet days, because the rain gear takes it. These lifts are smaller
+than the day-level lifts of @sec-ch16, because here we measure each style's *share* of the orders,
+and shares must add up to the whole. The model did not get these numbers from a rule book. It
+counted them in the order history.
+
+## Recommender 3: item to item
+
+The item-to-item recommender answers the product page question: "Shoppers who bought this also
+bought...". It uses the pair counts in `h.co` and the **lift** of each pair, which @sec-ch25
+explains in detail.
+
+$$
+\text{lift}(a, b) = \frac{n_{ab} \cdot N}{n_a \cdot n_b}
+$$
+
+- $n_{ab}$ is the number of baskets that hold both styles $a$ and $b$.
+- $n_a$ and $n_b$ are the baskets that hold each style, and $N$ is the number of baskets.
+- A lift of 1 means the two styles meet as often as chance predicts. Above 1, they go together.
+
+The **seed** is the style on the screen, or the styles in the cart. On the home page a returning
+shopper has no cart yet, so we use the styles of their last order: "Because you bought...". The
+score of a style is its average lift with the seed styles. Seed styles are never recommended.
+
+```{python}
+def lift_matrix(h):
+    n = np.diag(h.co)
+    L = h.co * h.n_orders / np.outer(n, n)
+    np.fill_diagonal(L, 0)
+    return L
+
+def rec_item(h, ctx):
+    seed = set(ctx["cart"]) or h.last.get(ctx["c"], set())
+    if not seed:
+        return rec_popular(h, ctx)
+    return top(lift_matrix(h)[list(seed)].mean(axis=0), skip=seed | set(ctx["cart"]))
+
+jacket = s_of["RJK-4001"]
+styles.name.iloc[rec_item(h_2024, {"cart": [jacket], "c": -1})].tolist()
+```
+
+On the jacket page, the top three partners are other rain styles. The last two, a lantern and a
+backpack, look like noise. Do any of these really belong together? Before we look, one warning.
+Most baskets hold a single style, and a one-style basket can never hold a pair. So even when two
+styles have no link at all, they meet less often than the simple chance formula says. We can
+compute that "no link" level from the basket sizes alone.
+
+```{python}
+k = bk.groupby("order_id").s.size()
+no_link = (k * (k - 1)).mean() / k.mean() ** 2
+print(f"Lift of two unrelated styles with our basket sizes: about {no_link:.2f}")
+```
+
+So in our data a lift of about 0.8 means "no link", not 1. @fig-ch26-pair-lift shows the lift
+between categories.
+
+```{python}
+#| label: fig-ch26-pair-lift
+#| fig-cap: "Average lift between categories, 2023 and 2024. Styles of the same season go together (winter with winter, summer with summer) and winter and summer styles avoid each other. No pair is far above the no-link level."
+L = pd.DataFrame(lift_matrix(h_2024), index=styles.category, columns=styles.category)
+L = L.replace(0, np.nan).T.groupby(level=0).mean().T.groupby(level=0).mean()
+fig, ax = plt.subplots(figsize=(7, 5))
+im = ax.imshow(L.values, cmap="RdPu", vmin=0.5, vmax=1.2)
+ax.set_xticks(range(len(L)), L.columns, rotation=60, ha="right")
+ax.set_yticks(range(len(L)), L.index)
+ax.grid(False)
+ax.set_title("Lift between categories")
+fig.colorbar(im, ax=ax, label="Average lift")
+plt.tight_layout()
+plt.show()
+```
+
+The pattern is the season. Snow gear goes with insulation because both sell in winter, and tents
+go with camp kitchen because both sell in summer. Winter and summer styles meet less often than
+unrelated styles would. The highest category lifts are only a little above 1, against a no-link
+level of about 0.8. No pair is close to the strong pairs a real store sees, like a stove and fuel,
+or boots and socks. @sec-ch25 explains
+why: the simulator picks each item of a basket on its own, given the day.
+
+## Recommender 4: customer to customer
+
+The last recommender is the most personal. For a returning shopper it asks: **which shoppers
+bought like this one, and what else did they buy?** This is called **collaborative filtering**.
+We describe each customer by a row of 30 numbers: how many orders held each style. Two customers
+are similar when their rows point in the same direction. We measure that with **cosine
+similarity**.
+
+$$
+\cos(u, v) = \frac{\sum_{s} u_s v_s}{\sqrt{\sum_s u_s^2}\,\sqrt{\sum_s v_s^2}}
+$$
+
+- $u$ and $v$ are the style rows of two customers. $u_s$ is how many of $u$'s orders held style $s$.
+- The top is large when both bought the same styles. The bottom divides by the length of each
+  row, so a customer with many orders does not look similar to everyone.
+- The result runs from 0 (nothing in common) to 1 (the same mix of styles).
+
+We take the 50 most similar customers, the **neighbours**. Each style gets the sum of the
+neighbours' counts, weighted by how similar each neighbour is. Styles the shopper already bought
+are skipped: they already have them.
+
+```{python}
+def rec_c2c(h, ctx, n_neighbours=50):
+    c = ctx["c"]
+    me = h.cust[c]
+    if me.sum() == 0:                                  # no history yet: fall back
+        return rec_popular(h, ctx)
+    sims = (h.cust @ me) / (h.norm * np.linalg.norm(me) + 1e-9)
+    sims[c] = 0                                        # not my own neighbour
+    nb = np.argpartition(-sims, n_neighbours)[:n_neighbours]
+    scores = sims[nb] @ h.cust[nb] + 1e-6 * h.pop      # popularity breaks ties
+    owned = set(np.flatnonzero(me))
+    return top(scores, skip=owned | set(ctx["cart"]))
+```
+
+The matrix has one row for each of the 56,000 customers, but only 30 columns, so one product
+with the shopper's row takes about a millisecond. A real store with 100,000 products would store
+the matrix as a sparse matrix and precompute neighbours each night.
+
+## Running the replay
+
+Now we replay 2025 once with all four recommenders on the same 3,000 home page cases.
+
+```{python}
+recommenders = {"most popular": rec_popular, "context": rec_context,
+                "item to item": rec_item, "customer to customer": rec_c2c}
+t = time.time()
+home_picks = replay(home_cases, recommenders)
+home_score = score(home_cases, home_picks)
+print(f"replay took {time.time() - t:.1f} s")
+home_score
+```
+
+The product page is a different test. There the shopper looks at one style, and we want the
+*other* styles of the order. We use 2,000 orders with at least two styles. The first style of
+the order is the page the shopper is on, and the rest is the target.
+
+```{python}
+multi = bk[bk.order_date >= "2025-01-01"].groupby("order_id").s.agg(list)
+multi = multi[multi.str.len() >= 2].sample(2000, random_state=7)
+info = bk.drop_duplicates("order_id").set_index("order_id").loc[multi.index]
+page_cases = pd.DataFrame({"order_id": multi.index, "day": info.order_date.values,
+                           "r": info.r.values, "m": info.m.values, "k": info.k.values,
+                           "c": info.c.values,
+                           "cart": [frozenset(x[:1]) for x in multi],
+                           "target": [frozenset(x[1:]) - frozenset(x[:1]) for x in multi]})
+page_picks = replay(page_cases, {k: recommenders[k] for k in ["most popular", "context", "item to item"]})
+page_score = score(page_cases, page_picks)
+page_score
+```
+
+```{python}
+#| label: fig-ch26-hit-rate
+#| fig-cap: "Offline test on 2025. Left: hit rate at 5 on the home page (3,000 returning shoppers) and the product page (2,000 orders). Right: how many of the 30 styles each recommender showed at least once."
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 3.8), gridspec_kw={"width_ratios": [1.6, 1]})
+names = home_score.index
+x = np.arange(len(names))
+ax1.bar(x - 0.2, home_score.hit_rate_at_5, 0.4, color=PLUM, label="Home page")
+ax1.bar(x[:3] + 0.2, page_score.hit_rate_at_5, 0.4, color=CORAL, label="Product page")
+ax1.set_xticks(x, [n.replace(" to ", "\nto ") for n in names])
+ax1.set_ylabel("Hit rate at 5")
+ax1.set_ylim(0, 0.65)
+ax1.set_title("Hit rate at 5")
+ax1.legend(loc="upper center", ncol=2)
+ax2.barh(names, home_score.coverage, color=SAGE)
+ax2.set_xlim(0, 30)
+ax2.set_xlabel("Different styles shown")
+ax2.set_title("Coverage, home page")
+ax2.invert_yaxis()
+plt.tight_layout()
+plt.show()
+```
+
+## Reading the scores honestly
+
+```{python}
+hr = home_score.hit_rate_at_5
+print(f"Home page: context {hr['context']:.1%}, most popular {hr['most popular']:.1%}, "
+      f"customer to customer {hr['customer to customer']:.1%}, "
+      f"item to item {hr['item to item']:.1%}")
+owned_before = [len(set(np.flatnonzero(h_2024.cust[c])) & t) > 0
+                for c, t in zip(home_cases.c, home_cases.target)]
+print(f"Test orders that repeat a style the shopper bought by the end of 2024: {np.mean(owned_before):.1%}")
+```
+
+Three things stand out.
+
+**Context wins.** It beats the most popular list on both pages, and it shows far more different
+styles, because each region, month and weather state gets its own list.
+
+**Customer to customer loses to the baseline.** It shows many styles, but it hits less often than
+the most popular list.
+
+**Item to item is the weakest.** Lift ranks the partners that go *unusually* well with the seed.
+Those are often small, seasonal styles. Lift is a good way to find links. Used alone, it is a poor
+way to rank what to show, because it ignores how much a style sells. Many stores rank by
+confidence, or mix lift with popularity, and require a minimum number of shared baskets.
+
+None of this is a surprise once we read the simulator.
+
+::: {.callout-important title="What the simulator put in"}
+`simulate_pinecrest()` picks the items of every web basket from one set of weights: popularity
+× season of the month × weather multiplier of the shopper's region that day × local events.
+It draws them without looking at who the shopper is. A returning shopper is chosen only for
+*when* they come back, and their state. Their earlier orders do not change what they buy. So:
+
+- Region, month and weather are the only real signal, and the context recommender uses exactly
+  that. It should win, and it does.
+- A shopper's history is noise. Similar customers are similar by chance, so customer to customer
+  cannot beat context. It also skips styles the shopper bought before, and in the sample data
+  shoppers buy those again at the normal rate (the line above shows how often).
+- Pairs exist only through the shared season and weather, so item-to-item lifts stay near 1.
+:::
+
+In a real shop the picture is usually the other way round. People have taste. A climber buys
+climbing gear again and again. A family that bought a four-person tent comes back for sleeping
+bags in four sizes. Many shops find that a shopper's own history, and the history of similar
+shoppers, is the strongest signal of all, and that context mostly helps new visitors with no
+history. That is why large stores run customer-to-customer and item-to-item models side by side,
+and test them against each other on live traffic.
+
+### Do shoppers keep their size?
+
+One more test of personal taste is size. A real shopper who wears a medium jacket usually wears a
+medium fleece too. A store can then show the right size first. We check it in the sample data:
+for each customer, we compare the size of a sized item with the size they picked in their
+previous order with a sized item. Letter sizes (S to XL) and shoe sizes (8 to 11) are compared
+separately.
+
+```{python}
+sized = lines.merge(prod[["sku", "size"]], on="sku")
+sized = sized[sized["size"] != ""].copy()
+sized["kind"] = np.where(sized["size"].str.isdigit(), "shoe size", "letter size")
+per_order = sized.sort_values("order_date").drop_duplicates(["customer_id", "order_id", "kind"])
+per_order["prev_size"] = per_order.groupby(["customer_id", "kind"])["size"].shift()
+pairs = per_order.dropna(subset=["prev_size"])
+size_check = pairs.groupby("kind").apply(lambda g: pd.Series({
+    "pairs": len(g),
+    "same_size": (g["size"] == g.prev_size).mean(),
+    "if_random": (g["size"].value_counts(normalize=True) ** 2).sum()}))
+size_check
+```
+
+`if_random` is the chance that two sizes match if each is drawn on its own from the overall size
+mix: the sum of the squared shares of each size. The observed share of same-size pairs is almost
+exactly that number. In the sample data, customers do not keep their size from one order to the
+next. The simulator draws every SKU from the size mix of the catalog. Real shoppers keep their size
+most of the time, and real stores use that.
+
+```{python}
+#| label: fig-ch26-size
+#| fig-cap: "Share of repeat sized purchases with the same size as the previous one, against the share we would expect if sizes were drawn at random. In the sample data the two are the same."
+fig, ax = plt.subplots(figsize=(6, 3.2))
+xk = np.arange(len(size_check))
+ax.bar(xk - 0.2, size_check.same_size, 0.4, color=PLUM, label="Observed: same size again")
+ax.bar(xk + 0.2, size_check.if_random, 0.4, color=GREY, label="Expected if random")
+ax.set_xticks(xk, size_check.index)
+ax.set_ylim(0, 1)
+ax.set_ylabel("Share of repeat purchases")
+ax.set_title("Do shoppers keep their size?")
+ax.legend(loc="upper right")
+plt.show()
+```
+
+## Business rules on top of the model
+
+A model only ranks. A store also has rules that a model does not know. We add four.
+
+| Rule | Why |
+|---|---|
+| Never show a style that is out of stock at the shopper's home center | A click that ends in "out of stock" or a backorder is worse than no click |
+| When two scores tie, prefer the higher margin | The shopper does not lose anything, and the store earns more |
+| Never show a style that is already in the cart | It wastes a slot |
+| Keep one slot for a slow seller | Slow styles never get shown, so they never sell, so they never get shown |
+
+The last rule is about a loop that every recommender creates: what is shown sells, and what sells
+gets shown. Stores keep a small share of slots for new or slow items to break the loop. Pinecrest
+launched no new styles in the sample years, so we use slow sellers: the bottom third of styles by
+orders so far. The first edition's "biased" guided buying, which pushed promoted items, is the
+same kind of rule: the store adds its own goals on top of the model.
+
+The stock rule needs the stock at the home center (@sec-ch09): Reno for western states, Denver
+for the rest. `stock_weekly` holds on-hand units every Sunday, so we look up the last Sunday on
+or before the day and sum the sizes of each style.
+
+```{python}
+sw = sim["stock_weekly"].merge(prod[["sku", "style_id"]], on="sku")
+style_stock = sw.pivot_table(index=["week", "location"], columns="style_id",
+                             values="on_hand", aggfunc="sum")[STYLES]
+
+def in_stock(day, location):
+    sunday = day - pd.Timedelta(days=(day.weekday() + 1) % 7)
+    return style_stock.loc[(sunday, location)].values > 0
+
+print(f"Style-weeks out of stock at a center, 2025: "
+      f"{(style_stock.loc['2025'] == 0).values.mean():.1%}")
+```
+
+Here is the final ranking function. It takes the context scores, removes what may not be shown,
+breaks ties by margin, and keeps one slot for the best slow seller.
+
+```{python}
+MARGIN = styles.margin.values
+
+def guided_buying(h, ctx, k=5):
+    scores = context_scores(h, ctx)
+    allowed = in_stock(ctx["day"], home_location(ctx["state"]))
+    allowed[list(ctx["cart"])] = False
+    rel = np.round(50 * scores / scores[allowed].max())    # steps of 2%: a tie is the same step
+    order = [s for s in np.lexsort((-MARGIN, -rel)) if allowed[s]]
+    picks = order[:k]
+    slow = set(np.argsort(h.pop)[: S // 3])                 # bottom third by orders so far
+    if not slow & set(picks):
+        best_slow = next((s for s in order if s in slow), None)
+        if best_slow is not None:
+            picks[-1] = best_slow
+    return picks
+```
+
+- `rel` puts each score on a scale of 0 to 50, where 50 is the best allowed style. Two styles on
+  the same step are within 2% of each other, which we treat as a tie.
+- `np.lexsort` sorts by the last key first: highest step, then highest margin.
+- If no slow seller made the list, the best slow seller (by context score) takes the fifth slot.
+
+We replay 2025 again for the home page cases, with the plain context recommender next to the
+final ranking, and count how often the plain one shows a style with no stock at the home center.
+
+```{python}
+final_picks = replay(home_cases, {"context": rec_context, "context + rules": guided_buying})
+final_score = score(home_cases, final_picks)
+out_of_stock = [sum(not in_stock(d, home_location(st))[s] for s in p)
+                for d, st, p in zip(home_cases.day, home_cases.state, final_picks["context"])]
+final_score["out_of_stock_shown"] = [sum(out_of_stock), 0]
+final_score
+```
+
+The plain context recommender showed a style with no stock at the home center in 833 of its
+15,000 slots. The rules remove all of them and raise coverage from 22 to 29 styles. They cost a
+little hit rate: 2.4 points. The next section looks at what they do to margin.
+
+## Following the money
+
+Every slot on a page has a value: the margin of what it sells. Here margin is the list price minus
+the unit cost of one unit (@sec-ch06). We compare the margin of the styles each recommender
+shows, and the margin of the styles that were shown *and* bought.
+
+```{python}
+all_picks = pd.concat([home_picks[["most popular", "context"]], final_picks[["context + rules"]]], axis=1)
+money = pd.DataFrame({
+    "avg_margin_shown": {n: MARGIN[np.concatenate(all_picks[n].values)].mean() for n in all_picks},
+    "margin_hits_per_100_views": {n: 100 * np.mean([MARGIN[list(set(p) & t)].sum()
+                                                   for p, t in zip(all_picks[n], home_cases.target)])
+                                  for n in all_picks}})
+money
+```
+
+The most popular list shows the highest margin per style. Its fixed five include the two jackets,
+with margins of \$57 and \$115 a unit. The context recommender often shows cheaper rain and summer
+items, so its average margin per shown style falls from \$43.80 to \$38.62. The margin rule wins
+most of that back: \$42.21. On margin from shown styles that were bought, context with rules is
+highest: \$2,511 per 100 views against \$2,409 for the most popular list, about 4% more.
+
+`margin_hits_per_100_views` adds up the margin of the shown styles that the shopper bought, per
+100 home page views. It is only a rough guide. We do not know whether the shopper bought because
+of the recommendation, or would have bought anyway. Only a live test can tell, as the callout
+below explains.
+
+```{python}
+#| label: fig-ch26-margin
+#| fig-cap: "Margin per unit of the styles shown on the home page, and margin of shown styles that the shopper bought, per 100 views. 2025 replay, 3,000 returning shoppers."
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(9, 3.4))
+colors = [GREY, PLUM, CORAL]
+a1.bar(money.index, money.avg_margin_shown, color=colors)
+a1.set_title("Average margin of a shown style")
+money_axis(a1)
+a2.bar(money.index, money.margin_hits_per_100_views, color=colors)
+a2.set_title("Margin of hits per 100 views")
+money_axis(a2)
+for a in (a1, a2):
+    a.tick_params(axis="x", labelsize=9)
+plt.tight_layout()
+plt.show()
+```
+
+### One recommended add-on, into the ledger
+
+Back to the shopper in Seattle. We pick a rainy weekday in the West in November 2025 and ask the
+final ranking function what to show in the cart, with the Cascade rain jacket already in it.
+
+```{python}
+west = wx[(wx.region == "West") & (wx.date.dt.month == 11) & (wx.date.dt.year == 2025)]
+rainy_day = west[west.rain & (west.date.dt.day_of_week < 5)].date.iloc[0]
+h_nov = History()
+h_nov.add(bk[bk.order_date < rainy_day])
+cart_ctx = {"r": 0, "m": 10, "k": WEATHER.index("rain"), "c": -1, "day": rainy_day,
+            "state": "WA", "cart": [s_of["RJK-4001"]]}
+cart_recs = guided_buying(h_nov, cart_ctx)
+print(rainy_day.date())
+shown = styles.iloc[cart_recs][["name", "category", "list_price", "margin"]].copy()
+shown["slow_seller"] = [s in set(np.argsort(h_nov.pop)[: S // 3]) for s in cart_recs]
+shown
+```
+
+The cart row is all rain and cold-weather gear, with the jacket left out because it is already in
+the cart. The insulated gloves in the fifth slot are the slow-seller slot at work. The shopper
+takes the first suggestion, the packable rain poncho. If a style comes in sizes, we pick size M,
+else the only SKU. Then the cart goes through the order to cash steps of Part 2: `checkout()` places the
+order and authorizes the card (@sec-ch08), and `fulfill()` ships, invoices and captures the card
+on the same day (@sec-ch11).
+
+```{python}
+add_on_style = STYLES[cart_recs[0]]
+add_on_skus = prod[prod.style_id == add_on_style].sku.tolist()
+add_on = next((s for s in add_on_skus if s.endswith("-M")), add_on_skus[0])
+ON = rainy_day.date()
+
+gl, o2c = new_pinecrest(opening_date=date(2025, 1, 1))
+o2c.add_customer(Customer("CUS-300101", "Jordan Lee", "web", "WA", "Seattle",
+                          email="jordan.lee@example.com"))
+cart = o2c.new_cart("CART-25110801", datetime(ON.year, ON.month, ON.day, 8, 12), customer_id="CUS-300101")
+cart.add("RJK-4001-M", 1)
+cart.add(add_on, 1)                                   # the recommended add-on
+print({k: str(v) for k, v in o2c.cart_totals(cart, ON).items()})
+order = o2c.checkout("CART-25110801", "SO-25110801", ON)
+invoice = o2c.fulfill(order.order_id, ON, n=25110801)
+print(order.order_id, order.location, invoice.invoice_id, invoice.total)
+```
+
+The order ships from Reno, the home center for Washington. Here are the journal entries it posted.
+Sales tax uses Washington's simplified statewide rate, with no local taxes.
+
+```{python}
+je = gl.lines_frame()
+je = je[je.source != "GL"][["date", "source", "reference", "account", "account_name", "debit", "credit"]]
+je
+```
+
+Three entries, each balanced:
+
+- **OM, the shipment:** debit 5000 cost of goods sold, credit 1300 inventory, for both units at
+  average cost.
+- **AR, the invoice:** debit 1100 accounts receivable for the total, credit 4000 web sales for the
+  merchandise and credit 2200 sales tax payable.
+- **AR, the card capture:** debit 1050 card clearing, credit 1100, so the invoice is paid.
+
+The add-on line shows up in two places: in web sales, and in cost of goods sold. The difference is
+the margin we counted in the replay. This is the series' promise: a recommendation is not just a
+number on a dashboard. When it sells, it reaches the general ledger.
+
+```{python}
+addon_line = next(l for l in order.lines if l.sku == add_on)
+cost = o2c.products[add_on].unit_cost
+print(f"Add-on {add_on}: sold for {addon_line.amount}, cost {cost}, margin {addon_line.amount - cost}")
+```
+
+::: {.callout-tip title="In the real world"}
+- **Offline tests come first, live tests decide.** A replay like ours tells you which ideas are
+  worth trying. Only an **A/B test** tells you what a recommender is worth: half the shoppers see
+  the new list, half the old one, and you compare sales and margin per visit. A shopper who buys a
+  recommended item might have bought it anyway.
+- **Position matters.** Shoppers click the first slot much more than the fifth. Many stores
+  measure hits with a weight for the position.
+- **Cold start.** A brand-new shopper has no history and a brand-new product has no sales. Context
+  and popularity cover the first case. A slot for new items, as in our rules, covers the second.
+- **Explain the row.** "Because it is raining in Seattle" or "Goes with your rain jacket" helps the
+  shopper trust the list. Rules and models that you can explain are easier to fix, too.
+- **Personal data.** Purchase history is personal data (@sec-ch07). Use customer ids in models,
+  keep names and emails out, and follow the store's privacy notice.
+:::
+
+## Summary
+
+- A **recommender** picks a short list of items for one shopper at one moment. Stores show them on
+  the home page, the product page and in the cart. The first edition called this guided buying.
+- We built four simple recommenders: most popular (the baseline), context (region and month share
+  times a weather lift), item to item (lift of pairs) and customer to customer (cosine similarity
+  between customers' style rows, skipping what they own).
+- A fair test **replays time**: every guess uses only data from before the order day. We score
+  **hit rate at 5** and **coverage**.
+- On the sample data, context wins and customer to customer does not beat it, because the
+  simulator draws every basket from the day's season, region, weather and events, with no personal
+  taste. Shoppers in the sample data do not even keep their size. Real shops usually find personal
+  history much stronger.
+- Business rules sit on top of the model: in stock at the home center, not in the cart, margin on
+  ties and one slot for a slow seller. Compared with the plain context list, they cost a little hit
+  rate, show no empty shelves, raise coverage and win back margin.
+- A recommended add-on that sells posts like any other line: web sales, sales tax and cost of goods
+  sold in the general ledger.
+
+## Try it yourself
+
+1. Add yesterday's weather to the context. The simulator lifts rain gear the day after rain and
+   snow gear the day after snow. Give each order a second weather state for the day before, and
+   multiply by its lift too. Does the hit rate rise?
+2. Change the item-to-item score from lift to **confidence**, $n_{ab} / n_a$. Run the product page
+   test again. How close does it come to the most popular list, and why?
+3. Build customer to customer on a customer-by-**category** matrix (10 columns) instead of styles,
+   and stop skipping owned styles. Does it get closer to the context recommender?
+4. Give the slow-seller slot to only one page view in five (use `np.random.default_rng(26)`). How
+   do coverage and margin per 100 views change?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Guided buying | The first edition's name for showing each shopper the products that fit them |
+| Recommender | A program that picks a short list of items for one shopper at one moment |
+| Style | What the shopper sees on the website; its sizes are separate SKUs |
+| Baseline | The simplest method that could work; a model must beat it |
+| Context | What we know about the moment: region, month, weather |
+| Weather lift | How much more a style sells in a weather state than region and month alone predict |
+| Smoothing | Adding a small count to every style so that no share is exactly zero |
+| Lift (of a pair) | How much more often two styles meet in one basket than chance predicts |
+| Collaborative filtering | Recommending what similar customers bought |
+| Cosine similarity | How closely two rows of numbers point in the same direction, from 0 to 1 |
+| Neighbours | The customers most similar to the shopper |
+| Hit rate at 5 | Share of orders where at least one of the 5 shown styles was bought |
+| Coverage | How many different items a recommender shows across all shoppers |
+| Slow seller | A style with few orders; it needs a reserved slot to be seen at all |
+| A/B test | A live test where two groups of shoppers see two versions and we compare results |

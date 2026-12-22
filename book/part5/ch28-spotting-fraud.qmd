@@ -1,0 +1,922 @@
+# Spotting fraud orders {#sec-ch28}
+
+**In this chapter**
+
+- What card fraud looks like at an online store, who pays for it, and the three answers to a risky order: approve, review or decline.
+- How to build features that are known at checkout, and why chargebacks and ship dates must never be features.
+- Why accuracy is useless when only one order in 200 is fraud, and how precision, recall and the precision-recall curve replace it.
+- A points scorecard a person can read, then logistic regression and gradient boosting, all split by time.
+- How to pick the threshold by cost, and how a stopped fraud order changes the general ledger.
+
+## An order at 3:14 in the morning
+
+It is Tuesday, 12 March 2024. At 3:14 a.m. a new account places an
+order on the Pinecrest Outfitters website. Three family tents and two
+down sleeping bags, express shipping, more than \$1,600 with tax. The
+card is approved by the issuing bank. The billing address is in Ohio.
+The parcel should go to Florida.
+
+Nothing about this order is impossible. A family could be planning a
+big camping trip. But the store has seen orders like it before. Some
+of them ended, six weeks later, with a **chargeback**: the real card
+owner told the bank "I did not buy this", the money went back, and the
+tents were gone (@sec-ch12).
+
+The question for this chapter is simple to say:
+
+> At checkout, before we ship, which orders look like card fraud, and
+> what should we do with them?
+
+We answer it with three years of Pinecrest data. We build a scorecard
+that a person can read, then two machine learning models. Then we
+choose what to do with each score by counting dollars, not by guessing.
+
+## Card fraud and who pays for it
+
+**Card fraud** at an online store usually means a thief who has stolen
+card details and uses them to buy goods. Online orders are
+**card-not-present** payments: the store never sees the plastic card or
+the person. Card network rules generally put the loss of card-not-present
+fraud on the merchant, not on the issuing bank. So the store pays.
+
+@sec-ch12 showed the chargeback in the ledger. Here is the full damage
+of one fraud order that ships:
+
+| What we lose | Why |
+|---|---|
+| The goods | They are gone. We paid our supplier for them (cost of goods sold). |
+| The carrier charge | We paid UPS to deliver them to the thief. |
+| The card fee | The processor kept 2.9% + \$0.30 at capture and does not return it. |
+| The \$15 chargeback fee | The processor charges it on every chargeback. |
+| The sales tax | We collected it in the order total and still owe it to the state. |
+| The sale amount | The chargeback takes the whole payment back. |
+
+The last line needs care. The sale amount was booked as revenue when we
+shipped. The chargeback takes that money back, so in the end we earned
+nothing. The real loss to profit is the goods, the carrier, the fees and
+the tax. We see this clearly in the ledger later in the chapter.
+
+The store can act before the parcel leaves. At checkout the card is only
+**authorized**, not charged (@sec-ch08). If we cancel the order, we
+**void** the authorization and nothing has cost us anything. So there
+is a window between checkout and shipping where a decision is cheap.
+
+### Approve, review or decline
+
+Every web order gets a **fraud score** at checkout: a number that says
+how much it looks like fraud. Then one of three things happens.
+
+- **Approve.** Most orders. They go straight to the warehouse.
+- **Review.** A person on the fraud team looks at the order. They may
+  call the shopper, send an email, or check the address. If it looks
+  fine, they release it. If not, they cancel it.
+- **Decline.** The score is so high that we cancel at once.
+
+```{mermaid}
+%%| label: fig-fraud-flow
+%%| fig-cap: "What happens to a web order between checkout and shipping. The fraud score sends it to one of three paths. Only approved and released orders reach the warehouse, where the card is captured."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A[Shopper checks out] --> B[Card authorized, no money moves]
+    B --> C[Fraud score from checkout facts]
+    C -->|score below review threshold| D[Approve]
+    C -->|between the two thresholds| E[Review queue]
+    C -->|score above decline threshold| F[Decline]
+    E -->|looks genuine| D
+    E -->|looks like fraud| F
+    D --> G[Ship, invoice, capture the card]
+    F --> H[Cancel the order, void the authorization]
+    G -->|weeks later, if it was fraud| I[Chargeback: amount plus fee]
+```
+
+Each path has a cost. A review costs a few minutes of a person's time.
+A decline of an honest shopper costs a sale, and maybe the customer. An
+approved fraud order costs the goods and fees. Our job is to find the
+two **thresholds** (the score cut-offs) that make the total cost as
+small as possible.
+
+## The data
+
+```{python}
+from datetime import date
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import precision_recall_curve, average_precision_score
+from erp_o2c.simulate import cached_simulation, build_ledger
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, GREY, money_axis
+
+use_book_style()
+sim = cached_simulation()
+oh, ol = sim["order_header"], sim["order_line"]
+web = oh[oh.channel == "web"].copy()
+web.groupby(web.order_date.dt.year).agg(orders=("order_id", "size"),
+                                         fraud=("is_fraud", "sum"),
+                                         fraud_rate=("is_fraud", "mean"))
+```
+
+The simulator from @sec-ch18 marks each web order with `is_fraud`.
+About one order in 200 is fraud: a few hundred orders in more than
+100,000. Wholesale orders are never fraud, because the six shops buy on
+credit terms and are known to us, so we keep only web orders.
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its shoppers are not real. The orders come
+from the simulator in @sec-ch18, which plays out three years of an
+online store day by day. A small share of orders, 0.5%, is placed with
+a stolen card, and 85% of those that ship come back as chargebacks 20 to
+60 days later, with a \$15 fee. This mimics a real store, where fraud
+is rare, arrives as a dispute weeks after the sale, and costs the
+merchant the goods. Real ERP and processor data have the same tables
+(orders, order lines, payments, chargebacks), so everything you learn
+here works on real data too. The numbers are not facts about any real
+store.
+:::
+
+### What the simulator put in
+
+Before we build a model, we should know what it can find. We read
+`simulate.py`. A fraud order is different from an honest one in these
+ways, and in no others:
+
+| Signal | Honest order | Fraud order |
+|---|---|---|
+| Customer | new or returning | always a new account |
+| Time of day | follows the normal day | half between midnight and 6 a.m. |
+| Shipping | 8% express | 55% express |
+| Bill-to state | 4% differ from the ship-to state | 70% differ |
+| Products | the usual mix for the season and weather | items of \$140 or more are six times more likely |
+| Lines | one to five, mostly one | one more line, up to four |
+| Quantity | mostly 1 | 2 or 3 of every item |
+| Out of stock | half the shoppers cancel the line | always waits for the backorder |
+
+Device, region and promo code are not chosen by a fraud rule. Fraud
+orders use WELCOME10 more often only because every fraud order is a new
+customer, and new customers get that code.
+
+This fraud is very easy to spot. Every signal points the same way, and
+the size of the basket alone gives most of it away. **Real fraud is
+messier.** Thieves test small orders first. They use the real owner's
+billing address when they have it. They order at normal hours. And,
+most important, real fraud changes when you block it: when a store
+starts to review all night-time orders, the fraud moves to the evening.
+So expect our scores to be far better than any real fraud model, and
+read this chapter for the method, not for the numbers.
+
+## Features known at checkout
+
+A **feature** is a fact the model uses to predict. The **label** is the
+answer it learns: fraud or not. The most important rule is the
+**moment of prediction**. We score the order at checkout, so every
+feature must be known at checkout. Anything that happens later is off
+limits.
+
+| Known at checkout (allowed) | Known only later (never a feature) |
+|---|---|
+| New or returning customer | Chargeback, and its date or reason |
+| Hour of the order | Ship date, delivery date, late flag |
+| Shipping method | Order status (shipped, backordered, cancelled) |
+| Bill-to and ship-to state | Returns and refunds |
+| Lines, units, prices, merchandise total | Payment capture and payout |
+| Device, promo code | Carrier cost of the parcel |
+
+::: {.callout-warning title="Leakage: the model that knows the future"}
+Using a fact from after the moment of prediction is called **data
+leakage**. It is the most common mistake in fraud models. A chargeback
+is almost the definition of the label, so a model with "has a
+chargeback" as a feature looks perfect in testing and is useless at
+checkout, where no chargeback exists yet. Ship and delivery dates leak
+too, in a quieter way: an order that is still not shipped may be one the
+fraud team already stopped. In the sample data, fraud orders never cancel
+a line that is out of stock, so even the order status carries a trace
+of the answer.
+:::
+
+We build one row per web order. Line facts come from `order_line`,
+grouped by order. We use the unit price the shopper saw, which is known
+at checkout.
+
+```{python}
+def checkout_features(orders, lines):
+    """One row per web order, using only facts known at checkout."""
+    per_order = lines.assign(pricey=lines.unit_price >= 140).groupby("order_id").agg(
+        n_lines=("line_no", "size"), units=("qty", "sum"),
+        max_price=("unit_price", "max"), pricey_lines=("pricey", "sum"))
+    f = orders.merge(per_order, on="order_id")
+    X = pd.DataFrame({
+        "new_customer": f.new_customer.astype(int),
+        "night": (f.order_ts.dt.hour < 6).astype(int),
+        "express": (f.shipping_method == "express").astype(int),
+        "bill_differs": (f.bill_to_state != f.ship_to_state).astype(int),
+        "n_lines": f.n_lines, "units": f.units,
+        "merchandise": f.merchandise, "max_price": f.max_price,
+        "pricey_lines": f.pricey_lines,
+        "mobile": (f.device == "mobile").astype(int),
+        "welcome10": (f.promo_code == "WELCOME10").astype(int)})
+    return f, X
+
+f, X = checkout_features(web, ol)
+y = f.is_fraud.astype(int).to_numpy()
+year = f.order_date.dt.year.to_numpy()
+print(X.shape, "orders x features;", y.sum(), "fraud orders")
+```
+
+### Split by time
+
+Fraud changes over time, so we must test the way we will use the model:
+learn from the past, score the future. We train on 2023 and 2024 and
+test on 2025. We never shuffle orders across years.
+
+There is a second reason in fraud work. A chargeback arrives 20 to 60
+days after shipping. On 1 January 2025, some December orders that are
+fraud do not have their chargeback yet. Their label is not **mature**.
+In a real store you stop the training window about two months before
+today. Our simulator knows the truth for every order, so we can skip
+this, but remember it.
+
+```{python}
+train, test = year <= 2024, year == 2025
+print(f"train: {train.sum():,} orders, {y[train].sum()} fraud")
+print(f"test:  {test.sum():,} orders, {y[test].sum()} fraud")
+```
+
+@fig-fraud-signals compares the training orders. Each pair of bars
+shows how often a flag is true among honest orders and among fraud
+orders.
+
+```{python}
+#| label: fig-fraud-signals
+#| fig-cap: "Share of training orders (2023 and 2024) with each flag, honest versus fraud. Every flag is much more common among fraud orders. The simulator built them that way."
+flags = pd.DataFrame({
+    "New customer": X.new_customer == 1, "Night (0-6 a.m.)": X.night == 1,
+    "Express shipping": X.express == 1, "Bill-to state differs": X.bill_differs == 1,
+    "6 units or more": X.units >= 6, "Merchandise $500+": X.merchandise >= 500,
+    "2+ items of $140+": X.pricey_lines >= 2})
+share = flags[train].groupby(y[train]).mean().T.rename(columns={0: "Honest", 1: "Fraud"})
+fig, ax = plt.subplots(figsize=(8, 4))
+pos = np.arange(len(share))
+ax.barh(pos + 0.2, share["Honest"] * 100, height=0.4, color=SAGE, label="Honest orders")
+ax.barh(pos - 0.2, share["Fraud"] * 100, height=0.4, color=CORAL, label="Fraud orders")
+ax.set_yticks(pos, share.index.str.replace("$", r"\$", regex=False))
+ax.invert_yaxis()
+ax.set_xlabel("Share of orders with the flag (%)")
+ax.set_title("Fraud flags in the training orders")
+ax.legend(loc="lower right")
+plt.show()
+```
+
+## Why accuracy is useless here
+
+**Accuracy** is the share of orders a model gets right. Look at the
+laziest possible model: "approve everything, nothing is fraud".
+
+```{python}
+approve_all = np.zeros(test.sum(), dtype=int)
+print(f"Accuracy of 'approve everything' in 2025: {(approve_all == y[test]).mean():.2%}")
+```
+
+It is right on more than 99.5% of orders, and it never catches a single
+thief. When one class is this rare, the data is called **imbalanced**,
+and accuracy mostly measures how rare the rare class is. We need
+measures that look only at the fraud and at the orders we flag.
+
+Say a model flags some orders for a closer look. Count three groups:
+
+- $TP$, **true positives**: flagged orders that really are fraud.
+- $FP$, **false positives**: flagged orders that are honest.
+- $FN$, **false negatives**: fraud orders that were not flagged.
+
+$$
+\text{precision} = \frac{TP}{TP + FP} \qquad \text{recall} = \frac{TP}{TP + FN}
+$$
+
+- **Precision** is the share of flagged orders that are really fraud.
+  Low precision means the review team wastes time on honest shoppers.
+- **Recall** is the share of all fraud that we flag. Low recall means
+  thieves get through.
+
+A lower threshold flags more orders: recall goes up and precision goes
+down. A **precision-recall curve** draws this trade-off for every
+threshold. Its area, called **average precision** (AP), sums it up in
+one number between 0 and 1. A model that guesses at random has an AP
+equal to the fraud rate, about 0.005.
+
+In Python, for a set of flags:
+
+```{python}
+def precision_recall(flagged, is_fraud):
+    tp = (flagged & (is_fraud == 1)).sum()
+    fp = (flagged & (is_fraud == 0)).sum()
+    fn = (~flagged & (is_fraud == 1)).sum()
+    return tp / max(tp + fp, 1), tp / max(tp + fn, 1)
+```
+
+## Model 1: a points scorecard
+
+Many fraud teams start with rules, and they keep them even after they
+add a model. A **scorecard** gives points for each warning sign and adds
+them up. A reviewer can see exactly why an order scored high.
+
+We could pick the points by feel. A better way is to let the training
+data set them. For each flag $k$ we compare how common it is among fraud
+orders and among honest orders:
+
+$$
+\text{points}_k = \operatorname{round}\left( \ln \frac{P(\text{flag}_k \mid \text{fraud})}{P(\text{flag}_k \mid \text{honest})} \right)
+$$
+
+- $P(\text{flag}_k \mid \text{fraud})$ is the share of fraud orders with flag $k$.
+- $P(\text{flag}_k \mid \text{honest})$ is the share of honest orders with it.
+- $\ln$ is the natural logarithm. A flag that is $e \approx 2.7$ times
+  more common among fraud earns 1 point, $e^2 \approx 7.4$ times earns 2,
+  $e^3 \approx 20$ times earns 3.
+
+This is the idea behind the **weight of evidence** used in credit
+scorecards. The same formula in Python, using the flags of the chart:
+
+```{python}
+ratio = share["Fraud"] / share["Honest"]
+points = np.log(ratio).round().astype(int)
+scorecard = pd.DataFrame({"honest": share["Honest"].round(3),
+                          "fraud": share["Fraud"].round(3),
+                          "times_more_common": ratio.round(1), "points": points})
+scorecard
+```
+
+The score of an order is the sum of the points of its flags. Here is
+how the scorecard does on the 2025 orders, for each cut-off.
+
+```{python}
+score = flags.astype(int).to_numpy() @ points.to_numpy()
+rows = []
+for cut in range(points.sum(), 0, -2):
+    flagged = score[test] >= cut
+    prec, rec = precision_recall(flagged, y[test])
+    rows.append({"review if score >=": cut, "orders flagged": flagged.sum(),
+                 "per day": round(flagged.sum() / 365, 1),
+                 "precision": round(prec, 3), "recall": round(rec, 3)})
+pd.DataFrame(rows)
+```
+
+Read it from the top. A high cut-off flags few orders, nearly all fraud,
+but misses many thieves. A low cut-off catches almost all fraud, but
+sends many honest orders to review. A table like this is the first
+thing a fraud team should build, because everyone can read it.
+
+## Model 2: logistic regression
+
+**Logistic regression** gives every feature a weight, adds them up, and
+turns the sum into a probability between 0 and 1:
+
+$$
+p = \frac{1}{1 + e^{-(b_0 + b_1 x_1 + b_2 x_2 + \dots + b_n x_n)}}
+$$
+
+- $p$ is the predicted chance that the order is fraud.
+- $x_1, \dots, x_n$ are the features of the order.
+- $b_1, \dots, b_n$ are the weights the model learns; $b_0$ is the starting point.
+- $e$ is Euler's number, about 2.718. The fraction squeezes any sum into
+  the range 0 to 1.
+
+It is a scorecard with weights learned from the data instead of rounded
+points. Money amounts are skewed (a few orders are very large), so we
+take their logarithm first. We also put every feature on the same scale,
+so the weights can be compared.
+
+```{python}
+def log_money(X):
+    return X.assign(merchandise=np.log1p(X.merchandise), max_price=np.log1p(X.max_price))
+
+logit = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+logit.fit(log_money(X[train]), y[train])
+p_logit = logit.predict_proba(log_money(X[test]))[:, 1]
+weights = pd.Series(logit[-1].coef_[0], index=X.columns).sort_values(ascending=False)
+weights.round(2)
+```
+
+The largest weights go to the merchandise total, the new customer flag
+and the number of units. The bill-to state, express shipping and night
+hours follow. Device and promo code have weights near zero, as the
+simulator intended. The negative weights of the number of lines and the
+highest price are not "good signs". These features overlap with the
+merchandise total, so the model uses them to correct it. When features
+overlap, read single weights with care.
+
+## Model 3: gradient boosting
+
+**Gradient boosting** builds many small decision trees, one after the
+other. Each new tree tries to fix the mistakes of the trees before it.
+It can find combinations, such as "new customer *and* two pricey items
+*and* express", that a weighted sum cannot. We keep it small so it runs
+in about a second.
+
+```{python}
+boost = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, max_leaf_nodes=15,
+                                       early_stopping=False, random_state=28)
+boost.fit(X[train], y[train])
+p_boost = boost.predict_proba(X[test])[:, 1]
+
+results = pd.DataFrame({
+    "average precision": [average_precision_score(y[test], s) for s in
+                          (score[test], p_logit, p_boost)],
+    "accuracy at p >= 0.5": [np.nan, ((p_logit >= 0.5) == y[test]).mean(),
+                             ((p_boost >= 0.5) == y[test]).mean()]},
+    index=["Scorecard", "Logistic regression", "Gradient boosting"])
+results.round(4)
+```
+
+Look at the accuracy column. Both models score above 99.9%, but so does
+almost any model on this data, so it tells us little. Average precision
+separates them. Recall the random baseline of about 0.005: all three
+are far above it.
+
+@fig-pr-curve draws the three precision-recall curves.
+
+```{python}
+#| label: fig-pr-curve
+#| fig-cap: "Precision-recall curves on the 2025 test orders. Each point is one threshold. Further up and to the right is better. The scorecard has only a few possible scores, so its curve has steps."
+fig, ax = plt.subplots(figsize=(8, 4))
+for name, s, color in [("Scorecard", score[test], GOLD),
+                       ("Logistic regression", p_logit, PLUM),
+                       ("Gradient boosting", p_boost, CORAL)]:
+    prec, rec, _ = precision_recall_curve(y[test], s)
+    ap = average_precision_score(y[test], s)
+    ax.plot(rec, prec, color=color, linewidth=2, label=f"{name} (AP {ap:.3f})")
+ax.axhline(y[test].mean(), color=GREY, linestyle="--", linewidth=1, label="Random guess")
+ax.set_xlabel("Recall: share of fraud flagged")
+ax.set_ylabel("Precision: share of flags that are fraud")
+ax.set_title("Precision and recall, 2025 orders")
+ax.legend(loc="lower left")
+plt.show()
+```
+
+The two models catch nearly all fraud with very few false alarms. The
+scorecard is clearly behind once recall passes about 60%. In real data
+all the curves sit much lower, because real fraud hides in combinations
+of weaker signals.
+
+### Orders to review per day
+
+The fraud team does not think in precision. It thinks in work: how many
+orders land in the queue each morning? @fig-review-per-day turns each
+threshold into orders per day.
+
+```{python}
+#| label: fig-review-per-day
+#| fig-cap: "Average orders flagged per day in 2025 for each probability threshold, and how many of them are fraud. Lower thresholds send more orders to review, mostly honest ones."
+cuts = np.logspace(-6, 0, 61)[:-1]
+per_day = pd.DataFrame({
+    "flagged": [(p_boost >= c).sum() / 365 for c in cuts],
+    "fraud": [((p_boost >= c) & (y[test] == 1)).sum() / 365 for c in cuts]}, index=cuts)
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(per_day.index, per_day.flagged, color=PLUM, linewidth=2, label="Orders flagged")
+ax.plot(per_day.index, per_day.fraud, color=CORAL, linewidth=2, label="Of which fraud")
+ax.set_xscale("log")
+ax.set_ylim(bottom=0)
+ax.set_xlabel("Probability threshold (log scale)")
+ax.set_ylabel("Orders per day")
+ax.set_title("Review queue size, gradient boosting, 2025")
+ax.legend()
+plt.show()
+```
+
+At a threshold of 0.5, the queue holds about one order every two days,
+and almost all of them are fraud. Even at 0.001 it stays below one a
+day. Only at very low thresholds, near one in a million, does it grow
+to several orders a day. A real store with this many orders would see a
+much longer queue, because real scores are not so sure of themselves.
+
+## Choosing the thresholds by cost
+
+The default threshold of 0.5 has no business meaning. The right
+threshold depends on what each mistake costs. We need three numbers.
+
+| Cost | What it is | How we get it |
+|---|---|---|
+| $L_i$, loss on a shipped fraud order | goods + carrier charge + card fee + \$15 chargeback fee + sales tax | from the order, its lines and its shipment |
+| $R$, cost of one review | a person's time | **assumption: \$3 per review** |
+| $M_i$, cost of declining an honest order | the gross margin we lose: merchandise minus cost of goods | from the order and its lines |
+
+We also need to know how good the reviewers are. **Assumption: a
+reviewer catches 90% of the fraud orders sent to them** and releases
+every honest order. We call this catch rate $c$. Both assumptions are labelled in the code, so you
+can change them.
+
+::: {.callout-important title="These two numbers are assumptions"}
+The \$3 review cost and the 90% catch rate are not in the sample data.
+They are round numbers for the example. A real fraud team measures its
+own: minutes per review times the cost of an hour, and how many
+reviewed orders still become chargebacks. A declined honest shopper may
+also never come back. We do not count that lost future value here, so
+our decline cost is on the low side.
+:::
+
+```{python}
+REVIEW_COST = 3.00        # assumption: dollars of staff time per manual review
+CATCH_RATE = 0.90         # assumption: share of reviewed fraud the team stops
+CHARGEBACK_FEE = 15.00    # the processor's fee (@sec-ch12)
+
+sh = sim["shipments"]
+cogs = ol.assign(c=ol.unit_cost * (ol.qty - ol.qty_cancelled)).groupby("order_id").c.sum()
+money_ = f[["order_id", "merchandise", "shipping_method", "total", "tax"]].copy()
+money_["cogs"] = money_.order_id.map(cogs)
+money_["carrier"] = money_.order_id.map(sh.set_index("order_id").carrier_cost)
+money_["carrier"] = money_.carrier.fillna(money_.groupby("shipping_method").carrier.transform("median"))
+card_fee = money_.total * 0.029 + 0.30
+loss = (money_.cogs + money_.carrier + card_fee + CHARGEBACK_FEE + money_.tax).to_numpy()
+margin = (money_.merchandise - money_.cogs).to_numpy()
+print(f"Mean loss on a fraud order: ${loss[y == 1].mean():,.2f}")
+print(f"Mean margin on an honest order: ${margin[y == 0].mean():,.2f}")
+```
+
+The carrier charge is known only after shipping, so it is not a
+feature, but we may use it to price the damage. Orders that never
+shipped get the typical charge of their shipping method.
+
+### The cost of a policy
+
+A **policy** is a pair of thresholds: review from $t_r$, decline from
+$t_d$. For each order $i$ with score $p_i$ the cost is:
+
+| Action | Fraud order | Honest order |
+|---|---|---|
+| Approve ($p_i < t_r$) | $L_i$ | 0 |
+| Review ($t_r \le p_i < t_d$) | $R + (1 - c) \cdot L_i$ | $R$ |
+| Decline ($p_i \ge t_d$) | 0 | $M_i$ |
+
+The total cost is the sum over all orders. Before any search, the table
+already tells us where the review threshold should be. Reviewing pays
+off when the expected saving is larger than the cost of the review:
+
+$$
+p \cdot c \cdot L > R \quad\Longleftrightarrow\quad p > \frac{R}{c \cdot L}
+$$
+
+- $p$ is the chance the order is fraud.
+- $c$ is the catch rate, 0.9.
+- $L$ is the loss if the fraud ships, $R$ the review cost.
+
+With a loss of several hundred dollars and a \$3 review, the break-even
+chance is below 1%. So we should review orders that are far less likely
+than 50% to be fraud. This is the main lesson of cost-based thresholds:
+when a miss is expensive and a check is cheap, check a lot.
+
+The same reasoning sets the decline threshold. Declining beats a review
+when the expected lost margin is smaller than the review cost plus the
+fraud the reviewer misses: $(1 - p) \cdot M < R + p \cdot (1 - c) \cdot L$.
+With an average margin under \$100 and a loss of several hundred
+dollars, that happens when $p$ is somewhere above one half. Rather than
+solve it order by order, we search a grid of both thresholds.
+
+```{python}
+def policy_cost(p, fraud, loss_i, margin_i, t_review, t_decline):
+    """Total cost of one policy on a set of scored orders."""
+    review = (p >= t_review) & (p < t_decline)
+    decline = p >= t_decline
+    approve = ~(review | decline)
+    is_fraud = fraud == 1
+    return pd.Series({
+        "fraud losses": loss_i[is_fraud & approve].sum()
+                        + (1 - CATCH_RATE) * loss_i[is_fraud & review].sum(),
+        "review cost": REVIEW_COST * review.sum(),
+        "lost margin": margin_i[~is_fraud & decline].sum(),
+        "reviews per day": review.sum() / 365, "declines": decline.sum(),
+        "honest declined": (~is_fraud & decline).sum()})
+
+print(f"Break-even chance for the average fraud order: "
+      f"{REVIEW_COST / (CATCH_RATE * loss[y == 1].mean()):.4f}")
+```
+
+The function takes the scores, the labels, the losses $L_i$ and the
+margins $M_i$ of one year's orders, and the two thresholds.
+
+### Pick on 2024, check on 2025
+
+We must not choose the thresholds by looking at 2025, because that is
+our test. So we hold out 2024: we fit the model on 2023 alone, score
+2024, and search for the cheapest pair of thresholds there. Then we use
+the model trained on 2023 and 2024 with those thresholds on 2025.
+
+```{python}
+fit23 = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, max_leaf_nodes=15,
+                                       early_stopping=False, random_state=28)
+fit23.fit(X[year == 2023], y[year == 2023])
+val = year == 2024
+p_val = fit23.predict_proba(X[val])[:, 1]
+
+review_grid = np.logspace(-6, -0.1, 50)
+decline_grid = [0.5, 0.8, 0.9, 0.95, 0.99, 1.01]     # 1.01 means "never decline"
+search = pd.DataFrame([{"t_review": tr, "t_decline": td,
+                        **policy_cost(p_val, y[val], loss[val], margin[val], tr, td)}
+                       for tr in review_grid for td in decline_grid if td > tr])
+search["total"] = search[["fraud losses", "review cost", "lost margin"]].sum(axis=1)
+best = search.loc[search.total.idxmin()]
+best[["t_review", "t_decline", "total", "reviews per day", "declines"]]
+```
+
+Now the real test. We apply the chosen thresholds to the 2025 scores of
+the model trained on 2023 and 2024, and compare with two simple
+policies: approve every order, and review every order from a new
+customer.
+
+```{python}
+t_r, t_d = best.t_review, best.t_decline
+L, M = loss[test], margin[test]
+compare = pd.DataFrame({
+    "Approve everything": policy_cost(p_boost, y[test], L, M, 2.0, 2.0),
+    "Review all new customers": policy_cost(X.new_customer[test].to_numpy(), y[test], L, M, 0.5, 2.0),
+    "Model, chosen thresholds": policy_cost(p_boost, y[test], L, M, t_r, t_d)}).T
+compare["total"] = compare[["fraud losses", "review cost", "lost margin"]].sum(axis=1)
+compare.round(0)
+```
+
+"Approve everything" is what Pinecrest does today: every fraud order
+ships, and the losses run to six figures. Reviewing all new customers
+catches most fraud, but about half of all orders come from new
+customers, so the review bill is huge. The model's scores are so sure
+of themselves that it declines most fraud orders outright, declines
+almost no honest ones, and sends fewer than a hundred orders a year to
+review. Its total cost is a few hundred dollars.
+
+That last result says more about the simulator than about fraud
+models. To see the trade-off a real team lives with, we draw the cost
+curve twice: once for the scorecard, where honest and fraud orders
+overlap, and once for the model. The scorecard team only reviews; it
+never declines on points alone.
+
+```{python}
+sc_cuts = np.arange(1, points.sum() + 1)
+sc_cost = pd.DataFrame([policy_cost(score[test].astype(float), y[test], L, M, c, 99)
+                        for c in sc_cuts], index=sc_cuts)
+curve = pd.DataFrame([policy_cost(p_boost, y[test], L, M, tr, max(t_d, tr))
+                      for tr in review_grid], index=review_grid)
+for table in (sc_cost, curve):
+    table["total"] = table[["fraud losses", "review cost", "lost margin"]].sum(axis=1)
+best_cut = sc_cost.total.idxmin()
+print(f"Scorecard: cheapest cut-off {best_cut} points, cost ${sc_cost.total.min():,.0f}, "
+      f"{sc_cost.loc[best_cut, 'reviews per day']:.1f} reviews per day")
+print(f"Model: lowest point of the 2025 curve ${curve.total.min():,.0f} "
+      f"at threshold {curve.total.idxmin():.4f}; chosen on 2024: {t_r:.4f}")
+```
+
+```{python}
+#| label: fig-cost-curve
+#| fig-cap: "Total cost in 2025, split into fraud losses, review cost and lost margin. Left: the scorecard, reviewing every order at or above a cut-off. Right: gradient boosting, for each review threshold, with the decline threshold chosen on 2024. Dashed lines mark the chosen settings. A low cut-off pays for many reviews; a high one lets fraud ship."
+fig, axes = plt.subplots(1, 2, figsize=(9, 4))
+for ax, table in zip(axes, (sc_cost, curve)):
+    ax.plot(table.index, table.total, color=PLUM, linewidth=2.5, label="Total cost")
+    ax.plot(table.index, table["fraud losses"], color=CORAL, label="Fraud losses")
+    ax.plot(table.index, table["review cost"], color=SKY, label="Review cost")
+    ax.plot(table.index, table["lost margin"], color=SAGE, label="Lost margin")
+    money_axis(ax)
+axes[0].axvline(best_cut, color=GREY, linestyle="--", linewidth=1)
+axes[0].set_xlabel("Review if score is at least")
+axes[0].set_ylabel("Cost in 2025")
+axes[0].set_title("Scorecard")
+axes[0].legend(fontsize=8)
+axes[1].axvline(t_r, color=GREY, linestyle="--", linewidth=1)
+axes[1].set_xscale("log")
+axes[1].set_xlabel("Review threshold (log scale)")
+axes[1].set_title("Gradient boosting")
+plt.show()
+```
+
+The scorecard curve has the classic shape. On the left, a low cut-off
+sends thousands of honest orders to review, and the review bill climbs.
+On the right, a high cut-off lets fraud ship, and the losses climb. The
+cheapest cut-off sits in the valley between them. Even the scorecard
+cuts the loss of "approve everything" by a large share.
+
+The model's curve sits far lower, and its bottom is wide and flat. The
+threshold chosen on 2024 is not exactly the cheapest one for 2025, but
+it costs only a little more, because it lies in that flat part. So the
+choice carried over to a new year. In a real store,
+check this every month, because fraud changes and the curve moves.
+
+::: {.callout-tip title="In the real world"}
+- **The labels come from what you let through.** Once a store declines
+  orders, it never learns whether they were fraud. Next year's training
+  data only has labels for approved orders. Many teams approve a tiny
+  random share of high-score orders on purpose, to keep learning.
+- **Fraudsters react.** A rule that works today pushes fraud to the
+  places the rule does not look. Watch the fraud rate among approved
+  orders, not only the model's test score.
+- **Processors help.** Card processors run their own fraud scores and
+  checks, such as the address check (AVS) and the card security code
+  (CVV). A store's own model adds what only the store knows: its
+  customers, its products and its stock.
+:::
+
+## Fraud in the ledger
+
+Every module in this series posts to the general ledger. What does a
+fraud order look like there? We build two fraud orders on a fresh
+Pinecrest and send them down two different paths of @fig-fraud-flow.
+
+The first one is the order from the start of the chapter, and it
+ships. A thief with a new account orders three family tents and two
+sleeping bags at night. We ship, invoice and capture the
+card. `fulfill()` does these three steps in one call. We call them one
+by one so the carrier charge posts too (@sec-ch10). Then the processor
+pays out, and five weeks later the chargeback arrives.
+
+```{python}
+from erp_o2c import Customer
+from erp_o2c.sample_data import new_pinecrest
+
+gl, o2c = new_pinecrest()
+o2c.add_customer(Customer("CUS-300001", "Sample Thief", "web", "FL", email="new1@example.com"))
+cart = o2c.new_cart("CART-900001", pd.Timestamp("2024-03-12 03:14"), "CUS-300001", "FL")
+cart.add("TNT-1002", 3)
+cart.add("SLP-2001", 2)
+start = len(gl.lines_frame())
+o2c.checkout("CART-900001", "SO-24900001", date(2024, 3, 12))
+o2c.ship("SHP-900001", "SO-24900001", date(2024, 3, 13), carrier="UPS 2nd Day Air",
+         post_carrier_cost=True)
+o2c.invoice("INV-900001", "SHP-900001")
+o2c.receive_payment("PMT-900001", date(2024, 3, 13), "INV-900001", method="card")
+o2c.payout("PYO-240315", date(2024, 3, 15))
+o2c.chargeback("CB-900001", date(2024, 4, 17), "PMT-900001", reason="fraud")
+o2c.payout("PYO-240418", date(2024, 4, 18))
+cols = ["date", "reference", "account", "account_name", "debit", "credit"]
+shipped = gl.lines_frame().iloc[start:]
+shipped[cols]
+```
+
+Follow the story in the entries:
+
+1. **Checkout** posts nothing. The card is only authorized.
+2. **Shipment**: Dr 5000 cost of goods, Cr 1300 inventory. The tents
+   leave. The carrier charge goes to 6620 and accounts payable.
+3. **Invoice** and **capture**: the sale is booked as revenue in 4000,
+   tax goes to 2200, and the money waits in 1050.
+4. **Payout**: the bank gets the money minus the card fee in 6510.
+5. **Chargeback**: Dr 6650 chargeback losses for the whole payment plus
+   the \$15 fee, Cr 1050.
+6. **Next payout**: there is nothing to pay out, so the processor takes
+   the chargeback from our bank. Cash goes down.
+
+What did this order do to profit? We add up the income statement
+accounts, revenue minus expenses.
+
+```{python}
+pl = shipped[shipped.account_type.isin(["revenue", "expense"])]
+print(f"Effect on profit: ${(pl.credit - pl.debit).sum():,.2f}")
+pl.groupby(["account", "account_name"])[["debit", "credit"]].sum()
+```
+
+The revenue in 4000 and the sale amount inside 6650 cancel out. What is
+left is the loss from the table at the start of the chapter: the goods,
+the carrier, the card fee, the chargeback fee and the sales tax. That is
+why we priced $L_i$ this way.
+
+The second fraud order is caught. The score sends it to review, the
+reviewer cannot reach the shopper, and cancels it.
+
+```{python}
+o2c.add_customer(Customer("CUS-300002", "Sample Thief", "web", "TX", email="new2@example.com"))
+cart = o2c.new_cart("CART-900002", pd.Timestamp("2024-03-20 02:40"), "CUS-300002", "TX")
+cart.add("TNT-1002", 3)
+cart.add("SLP-2001", 2)
+before = len(gl.lines_frame())
+o2c.checkout("CART-900002", "SO-24900002", date(2024, 3, 20))
+held = o2c.reserved[("TNT-1002", o2c.orders["SO-24900002"].location)]
+o2c.cancel_order("SO-24900002", date(2024, 3, 20), reason="fraud review: no answer",
+                 by="fraud-team")
+print("Tents reserved during review:", held)
+print("Authorization:", o2c.authorizations["SO-24900002"].status)
+print("Order status:", o2c.orders["SO-24900002"].status)
+print("New journal lines:", len(gl.lines_frame()) - before)
+```
+
+The authorization is voided, the tents go back to available stock, and
+not one journal line was posted. The order log keeps the record of who
+cancelled it and why, which is what an auditor would ask for. A held
+order costs the review time and nothing else. This is why the decision
+must happen before the warehouse ships.
+
+## What the policy would have saved in 2025
+
+Now back to the full sample data. `build_ledger` from @sec-ch18 posts
+the chargebacks each month to account 6650: the lost amounts plus all
+the fees.
+
+```{python}
+big_gl = build_ledger(sim)
+cb_2025 = float(big_gl.balance("6650", date(2025, 12, 31)) - big_gl.balance("6650", date(2024, 12, 31)))
+print(f"Chargeback losses (6650) in the 2025 ledger: ${cb_2025:,.2f}")
+```
+
+The ledger counts chargebacks by the date they arrive. Some of them
+belong to orders from late 2024, and some 2025 orders get their
+chargeback in 2026. To judge the policy, we follow the 2025 orders
+instead.
+
+```{python}
+cb = sim["chargebacks"]
+cb = cb[cb.reason == "fraud"].merge(f[["order_id"]].assign(row=np.arange(len(f))), on="order_id")
+cb = cb[test[cb.row]]
+p_all = np.full(len(f), np.nan)
+p_all[test] = p_boost
+p_cb = p_all[cb.row]
+stopped = np.where(p_cb >= t_d, 1.0, np.where(p_cb >= t_r, CATCH_RATE, 0.0))
+pol = compare.loc["Model, chosen thresholds"]
+saved = pd.Series({
+    "Fraud chargebacks on 2025 orders (amount + fee)": (cb.amount + cb.fee).sum(),
+    "Of these, expected to be stopped by the policy": ((cb.amount + cb.fee) * stopped).sum(),
+    "Loss avoided (goods, carrier, fees, tax)": compare.loc["Approve everything", "total"]
+                                                - pol["fraud losses"],
+    "Less: review cost": -pol["review cost"],
+    "Less: margin lost on declined honest orders": -pol["lost margin"]})
+saved["Net saving to profit"] = saved.iloc[2:].sum()
+saved.map(lambda v: f"{v:,.0f}")
+```
+
+Read the two halves separately.
+
+- The first two lines are the **ledger view**. They show how much less
+  would have landed in account 6650. This number is large, because a
+  chargeback takes back the whole sale amount.
+- The last lines are the **profit view**. A stopped fraud order also
+  means a sale that is never booked as revenue. So the true gain is
+  the loss we avoid (goods, carrier, fees and tax), minus the review
+  bill and the margin on honest orders we declined.
+
+Finance sees the first number in the chargeback account. The owner
+should judge the project by the second.
+
+::: {.callout-warning title="Common mistakes"}
+- **Leaky features.** Chargebacks, refunds, ship and delivery dates and
+  order status are all known only after checkout.
+- **Random train and test split.** Fraud changes over time. Split by
+  date, and leave room for chargebacks to arrive.
+- **Judging by accuracy.** On imbalanced data, "approve everything" wins
+  on accuracy. Use precision, recall and cost.
+- **Threshold 0.5 by default.** The right threshold comes from the cost
+  of each mistake, and it is often far below 0.5.
+- **Counting the sale amount as the loss.** The chargeback takes back
+  revenue you booked. The profit loss is the goods, shipping, fees and
+  tax.
+- **Choosing the threshold on the test year.** That makes the result
+  look better than it will be. Pick on a hold-out year, test on the next.
+:::
+
+## Summary
+
+- Card-not-present fraud usually costs the merchant. A fraud order that
+  ships loses the goods, the carrier charge, the card fee, a \$15
+  chargeback fee and the sales tax.
+- The window between checkout (authorization) and shipping (capture) is
+  where a decision is cheap. A cancelled order voids the authorization
+  and posts nothing.
+- Features must be known at checkout. Chargebacks, ship dates, delivery
+  dates and order status are leakage.
+- With fraud at about 0.5% of orders, accuracy is useless. Precision,
+  recall, the precision-recall curve and orders to review per day tell
+  the real story.
+- A points scorecard, built with the weight-of-evidence formula, is easy
+  to read and already strong. Logistic regression and gradient boosting
+  do better on the 2025 test orders.
+- The thresholds come from costs: review when $p > R / (c \cdot L)$.
+  We chose them on 2024 and checked them on 2025.
+- The simulator's fraud is far easier to spot than real fraud, and it
+  never adapts. Real fraud models score lower and need watching every
+  month.
+
+## Try it yourself
+
+1. Make the fraud harder. Drop `merchandise`, `max_price`,
+   `pricey_lines` and `units` from the features and refit both models.
+   How much average precision do you lose? Which features take over?
+   This is a rough picture of thieves who keep their baskets small.
+2. Change the assumptions: a review costs \$8 and catches only 70% of
+   fraud. Run the threshold search again. Does the review threshold go
+   up or down? Does declining become more attractive?
+3. Use the order's own loss instead of one threshold: review when
+   $p_i \cdot c \cdot L_i > R$. Compare its 2025 cost with the
+   two-threshold policy. Why can a per-order rule do better?
+4. Count the scorecard's flags on the 2025 fraud orders that the model
+   missed. What do these orders have in common? Would a person on the
+   fraud team have caught them?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Card-not-present | A card payment where the store never sees the card or the person, such as an online order |
+| Chargeback | The card owner disputes a payment and the bank takes the money back from the store, plus a fee |
+| Fraud score | A number given at checkout that says how much an order looks like fraud |
+| Review queue | Orders held for a person to check before they ship |
+| Threshold | The score cut-off where the action changes: approve, review or decline |
+| Data leakage | Using facts from after the moment of prediction as features |
+| Imbalanced data | Data where one class is very rare, such as fraud |
+| Precision | Of the flagged orders, the share that are really fraud |
+| Recall | Of the fraud orders, the share that were flagged |
+| Average precision | The area under the precision-recall curve, one number from 0 to 1 |
+| Scorecard | A list of warning signs with points, added up into a score |
+| Weight of evidence | The log of how much more common a flag is in one class than the other |
+| Label maturity | Waiting until the outcome (here, the chargeback) has had time to arrive |

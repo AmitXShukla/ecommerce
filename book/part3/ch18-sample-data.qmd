@@ -1,0 +1,786 @@
+# Sample data: three years of online selling {#sec-ch18}
+
+**In this chapter**
+
+- Why we simulate a store instead of drawing random rows, and why a fixed seed matters.
+- How the simulator plays out one day at Pinecrest Outfitters, step by step.
+- The rules inside it: order counts, returning shoppers, product mix, promotions, fraud, stock, late parcels, returns and wholesale payments.
+- How to check that the data is clean and that it behaves like a real store.
+- How to post three years into the general ledger, save the tables as CSV files and load them back.
+
+## A store we can open to everyone
+
+Parts 4 and 5 ask real questions. Which customers will buy again? Which
+orders look like fraud? How much revenue comes in next month if it
+rains? To answer them, we need years of orders, shipments, returns and
+payments. Real store data holds names, addresses and card payments, so
+nobody can publish it. We make our own **sample data**: made-up data
+created with code, shaped like the real thing.
+
+The first edition did this too. Its Julia notebooks had a `sampleSize`
+variable at the top of each cell, so readers could make bigger files.
+One notebook made weather rows with a random date, a random state and a
+temperature anywhere from 54 to 104 degrees. That is fine for practice
+with queries. It is not fine for prediction, as the first chart shows.
+
+```{python}
+from datetime import date
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import matplotlib.dates as mdates
+import matplotlib.pyplot as plt
+from erp_o2c.simulate import (cached_simulation, simulate_pinecrest, build_ledger, load_csv,
+                              CAPACITY, RETURN_RATE, WHOLESALE_HABITS, TROUBLED_SHOP)
+from erp_o2c.sample_data import WEEKDAY, MONTH, event_multiplier
+from erp_o2c.statements import income_statement, account_balances
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, GREY, money_axis
+
+use_book_style()
+pd.set_option("display.width", 120)
+pd.set_option("display.max_columns", 12)
+pd.set_option("display.float_format", "{:,.2f}".format)
+
+def year_axis(ax):
+    """One tick per year on a date axis."""
+    ax.xaxis.set_major_locator(mdates.YearLocator())
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
+
+sim = cached_simulation()        # loads pinecrest_sim.pkl, or simulates once (about 26 seconds)
+t = sim.tables
+oh, ol = t["order_header"], t["order_line"]
+```
+
+`cached_simulation()` runs the simulator once and keeps the result in a
+file next to the chapter, `pinecrest_sim.pkl`. The next run loads the
+file in under a second. Delete the file to simulate again.
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its customers and every number in these tables are
+made up. We generate them with Python so they look like the sales data of
+a real online store: more orders in December and on Black Friday, rain
+jackets after rainy days, shoppers who come back at their own pace,
+stockouts when suppliers are late, parcels that arrive late in a snowy
+week, boots returned in the wrong size, and one wholesale shop that stops
+paying. The *shapes* are realistic. The *numbers* are not statistics
+about any real company. Real ERP data has the same tables and the same
+kinds of events, so everything you learn here works on real data too.
+:::
+
+```{python}
+#| label: fig-random-weather
+#| fig-cap: "Daily temperature, 2023 to 2025. Grey: random rows in the style of the first edition, any day can have any temperature. Coral: the simulated Mountain region, with winters, summers and cold snaps that last a few days."
+rng = np.random.default_rng(1)
+days = pd.date_range("2023-01-01", "2025-12-31")
+random_temp = rng.integers(54, 105, len(days))
+mountain = t["weather"].query("region == 'Mountain'").set_index("date").temp_f
+
+fig, ax = plt.subplots(figsize=(8, 3.2))
+ax.plot(days, random_temp, color=GREY, lw=0.5, label="Random rows")
+ax.plot(mountain.index, mountain, color=CORAL, lw=0.9, label="Simulated, Mountain region")
+ax.set_title("Random rows have no seasons")
+ax.set_ylabel("Temperature (F)")
+ax.set_ylim(0, 125)
+year_axis(ax)
+leg = ax.legend(loc="upper left", ncol=2)
+for line in leg.get_lines():
+    line.set_linewidth(2)
+plt.show()
+```
+
+The grey line has no winter. With random orders too, a down jacket
+would sell as well in July as in January. A model trained on that data
+learns nothing, because nothing causes anything. Bigger files only add
+more noise.
+
+## Why a simulator
+
+A **simulator** is a small program world that follows the rules of a
+business, one day at a time. We write down how the store works, and the
+computer plays it out for three years. It has three things random rows
+do not have.
+
+| A simulator has | What it means | Why later chapters need it |
+|---|---|---|
+| Rules | Orders follow the weekday, the month, holidays and the weather | Forecasts in chapter 24 learn these shapes |
+| Causes | A late supplier causes a stockout, a stockout causes a cancelled line | Models learn why, not only what |
+| Consistency | Every shipment has an order, every payment has a shipment, the ledger balances | Joins and reconciliations work, as in a real ERP |
+
+The simulator draws many random numbers: how many orders today, which
+products, which shopper. Random numbers in a computer start from a
+**seed**, a starting number for the random number generator. The same
+seed always gives the same numbers. Our default seed is 2023, so your
+tables match ours row by row, and every number in Parts 4 and 5 is the
+same on your machine.
+
+```{python}
+a = simulate_pinecrest(seed=2023, end="2023-01-31")
+b = simulate_pinecrest(seed=2023, end="2023-01-31")
+c = simulate_pinecrest(seed=7, end="2023-01-31")
+print("Same seed, same orders:", a["order_header"].equals(b["order_header"]))
+print("Seed 2023:", len(a["order_header"]), "orders in January 2023")
+print("Seed 7:   ", len(c["order_header"]), "orders in January 2023")
+```
+
+A different seed gives different noise but the same story, because the
+story is in the rules. A one-month run is not the first month of the
+three-year run, because the random draws come in a different order.
+
+## One day at Pinecrest
+
+The code is in `erp_o2c.simulate`, in one function:
+`simulate_pinecrest()`. It loops over every day from 1 January 2023 to
+31 December 2025. @fig-day-loop shows what happens inside one day.
+
+```{mermaid}
+%%| label: fig-day-loop
+%%| fig-cap: "One day in the simulator. Each box is a block of code in simulate_pinecrest(). After the last day, the money tables are built from what happened."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A["Supplier deliveries arrive, waiting orders are filled first"] --> B["Customer returns arrive and are inspected"]
+    B --> C["Web orders, region by region: weather and events change the count and the mix"]
+    C --> D["Wholesale orders, on weekdays"]
+    D --> E["Ship within capacity, add transit days and delays"]
+    E --> F{"Is it Monday?"}
+    F -- "yes" --> G["Reorder from suppliers"]
+    F -- "no" --> H["Web funnel for the day, stock count on Sundays"]
+    G --> H
+    H -- "next day" --> A
+    H -.-> I["After the last day: card payments, chargebacks, wholesale invoices, customers, marketing"]
+```
+
+Weather, holidays and local events are made first, before the loop.
+@sec-ch16 looks at them in detail, and @sec-ch17 covers stock and
+reorders. Now we walk through each rule in plain words.
+
+## Rule 1: how many orders today
+
+Each day has an expected number of web orders. It starts from a base of
+78 orders a day, grows 14% a year, and is multiplied by three factors
+from `erp_o2c.sample_data`.
+
+$$
+\lambda_t = b \times (1 + g)^{y_t} \times w_{d(t)} \times m_{M(t)} \times e_t,
+\qquad N_t \sim \text{Poisson}(\lambda_t)
+$$
+
+where:
+
+- $\lambda_t$ is the expected number of orders on day $t$.
+- $b$ is the base, 78 orders a day, and $g$ is the growth, 0.14.
+- $y_t$ is the time since 1 January 2023, in years.
+- $w_{d(t)}$ is the weekday factor (`WEEKDAY`): 1.10 on Monday down to
+  0.85 on Saturday.
+- $m_{M(t)}$ is the month factor (`MONTH`): 0.75 in February, 1.40 in
+  December.
+- $e_t$ is the event factor (`event_multiplier`): 5.5 on Black Friday,
+  4.5 on Cyber Monday, 2.0 in the summer sale, 0.8 from 18 December
+  when it is too late for holiday delivery.
+- $N_t$ is the real number of orders. A **Poisson distribution** gives a
+  random whole number whose average is $\lambda_t$. It is the usual
+  model for "how many arrivals in a period".
+
+The orders are then split across the five regions by the population
+weight of their states. A region's count goes up 6% on a rainy day,
+12% on a snowy day, and 20% on the day of a local outdoor event and
+the day before. The same formula in Python:
+
+```{python}
+def expected_orders(day, base=78.0, growth=0.14, first=date(2023, 1, 1)):
+    years = (day - first).days / 365.25
+    return (base * (1 + growth) ** years * WEEKDAY[day.weekday()]
+            * MONTH[day.month - 1] * event_multiplier(day))
+
+per_day = oh[oh.channel == "web"].groupby("order_date").size()
+for d in [date(2024, 3, 12), date(2024, 7, 16), date(2024, 11, 29),
+          date(2024, 12, 2), date(2024, 12, 21)]:
+    print(f"{d:%a %d %b %Y}  expected {expected_orders(d):6.0f}   simulated {per_day[pd.Timestamp(d)]:5d}")
+```
+
+The simulated counts sit close to the formula. The small gaps come from
+the Poisson draw itself and from the rain, snow and local event bumps.
+
+## Rule 2: new and returning shoppers
+
+Each order comes from a new shopper or from someone who bought before.
+The chance of a new shopper starts at 62% and falls by 8 points a year,
+down to a floor of 42%. A young store mostly sees new faces. An older
+store has a base of loyal customers.
+
+When the order comes from a returning shopper, the simulator must pick
+*who*. Every customer gets a personal **pace** when they first buy: a
+random number from a gamma distribution, usually below 1, sometimes 3 or
+4. A high pace means a keen outdoor person. The chance of being picked
+today is:
+
+$$
+r_c = p_c \times e^{-\text{gap}_c / 240} \times [\text{gap}_c > 3]
+$$
+
+where:
+
+- $r_c$ is the weight of customer $c$ in today's draw.
+- $p_c$ is the customer's personal pace.
+- $\text{gap}_c$ is the number of days since their last order.
+- $e^{-\text{gap}/240}$ is the **recency** factor. It is 1 the day after
+  an order, about 0.6 after four months, and 0.2 after a year. People
+  who bought lately are more likely to buy again.
+- $[\text{gap}_c > 3]$ is 1 if the gap is more than three days, else 0.
+  Nobody comes back the next morning.
+
+```{python}
+gaps = np.array([5, 30, 120, 240, 365, 730])
+for pace in (0.3, 1.0, 3.0):
+    weights = pace * np.exp(-gaps / 240) * (gaps > 3)
+    print(f"pace {pace}: " + "  ".join(f"{g}d={w:.2f}" for g, w in zip(gaps, weights)))
+```
+
+This is the idea behind **RFM** (recency, frequency, monetary value) in
+chapter 20, and behind "who will buy again" in chapter 27. Here the
+rule is known, so those chapters can check whether a model finds it. A
+new customer also gets a state, a marketing channel and a usual device
+(mobile 60% of the time).
+
+## Rule 3: which products
+
+Each region has its own product mix every day. A product's chance of
+being picked is its weight:
+
+$$
+q_{i,r,t} = \text{pop}_i \times s_i(M) \times h_i(\text{weather}_{r,t}) \times v_{i,r,t}
+$$
+
+where:
+
+- $\text{pop}_i$ is the product's popularity (`popularity()` in `sample_data`).
+- $s_i(M)$ is the season factor of the product in month $M$: summer
+  gear peaks in July, winter gear in December, rain gear in spring and fall.
+- $h_i$ is the weather factor of region $r$ on day $t$. Rain gear gets
+  $1 + 1.6 \times \text{rain today} + 0.8 \times \text{rain yesterday}$.
+  Snow gear and insulation rise with snow and with cold snaps. Sun and
+  bug items rise above 85 degrees. On a dry, mild Thursday or Friday,
+  tents and sleeping bags get 1.25: people plan a weekend outside.
+- $v_{i,r,t}$ is 1.6 for the categories of a local event in the region
+  that day or the next day, else 1.
+
+```{python}
+def rain_gear_factor(rain_today, rain_yesterday):
+    return 1 + 1.6 * rain_today + 0.8 * rain_yesterday
+
+for today, yesterday in [(0, 0), (0, 1), (1, 0), (1, 1)]:
+    print(f"rain today={today} yesterday={yesterday}: weight x {rain_gear_factor(today, yesterday):.1f}")
+```
+
+Two wet days in a row make rain gear 3.4 times as likely as on a dry
+day. An order has one to five lines, most often one. Small items such as
+socks and sunscreen are often bought two to four at a time.
+
+## Rule 4: promotions and fraud
+
+The **promo codes** come from `promotions(year)` (@sec-ch06). When a
+campaign code is live (RAIN15 in Rain Ready Week, SUMMER20 in the summer
+sale, BLACKFRIDAY25 from Thanksgiving to Cyber Monday), 55% of orders use
+it, and 70% in the Black Friday window. A campaign code only discounts
+lines in its categories. At other times, 35% of new shoppers use
+WELCOME10.
+
+**Fraud orders** are orders placed with a stolen card. 0.5% of orders
+are fraud, and they look different on purpose, so chapter 28 has
+something to find:
+
+| Signal | Normal order | Fraud order |
+|---|---|---|
+| Customer | new or returning | always a new account |
+| Products | the usual mix | six times more likely to pick items of \$140 or more |
+| Quantity | mostly 1 | 2 or 3 of each item |
+| Time | follows the day | half are placed between midnight and 6 a.m. |
+| Shipping | 8% express | 55% express |
+| Billing state | 4% differ from the ship-to state | 70% differ |
+
+```{python}
+web = oh[oh.channel == "web"].assign(
+    express=lambda d: d.shipping_method == "express",
+    night=lambda d: d.order_ts.dt.hour < 6,
+    other_bill_state=lambda d: d.bill_to_state != d.ship_to_state)
+web.groupby("is_fraud")[["total", "express", "night", "other_bill_state"]].mean()
+```
+
+Fraud orders are never returned. Instead, after the loop, 85% of the
+shipped ones come back as **chargebacks** 20 to 60 days after shipping,
+with a \$15 fee (@sec-ch12). A few honest orders get a "not received"
+dispute too, and Pinecrest wins 60% of those.
+
+## Rule 5: stock, capacity and late parcels
+
+Each fulfillment center starts with about nine weeks of stock. An order
+goes to its home center (@sec-ch09), or to the other one if only that
+one can fill every line. A short line is either **backordered** (the
+shopper waits) or cancelled, half and half. When a supplier delivery
+arrives, waiting lines are filled first come, first served.
+
+Every Monday each center reorders a product when its **stock position**
+(on hand plus on order minus waiting lines) falls below the recent
+daily demand times the lead time plus ten days. It orders enough for
+eight weeks, or ten before winter. 6% of supplier deliveries arrive one
+to three weeks late. @sec-ch17 explains reorder points and lead times.
+
+Shipping follows three rules. Orders placed after 2 p.m. ship the next
+day. The centers do not ship on Sundays. Each center can ship a fixed
+number of orders a day:
+
+```{python}
+print({loc: f"{cap:,} orders a day, growing 10% a year" for loc, cap in CAPACITY.items()})
+busiest = oh.groupby(["ship_date", "ship_from"]).size().max()
+print(f"Busiest day in the data: {busiest} orders from one center")
+```
+
+With this seed the limit never bites: the busiest day is Cyber Monday
+2024 in Denver. Delays come from elsewhere. Transit time depends on the
+carrier **zone** (@sec-ch10), from one day for nearby states to five
+days across the country. Express takes one or two days. Then three
+delays may add days:
+
+- each transit day with snow in the destination region: a 60% chance of one more day;
+- shipping between 1 and 23 December: a 35% chance of one more day, for peak volume;
+- any parcel: a 3% chance of one to three more days (a lost scan, a wrong depot).
+
+The **promised date** is the ship day plus normal transit plus one day
+of buffer. An order is **late** if it arrives after the promised date.
+
+## Rule 6: returns
+
+After a web order ships, each line may come back, once, with one unit.
+The chance depends on the category (`RETURN_RATE`): footwear 12%,
+insulation 10%, rain gear 8%, tents 6%, everything else 4%. Orders
+placed from 15 November to 24 December are 35% more likely to come back,
+because gifts get exchanged. The return arrives 4 to 27 days after
+delivery. Items with a size are returned for "wrong size" seven times in
+ten. Damaged items go to shrinkage; the rest go back on the shelf
+(@sec-ch13).
+
+## Rule 7: wholesale shops and their habits
+
+On each weekday, each of the six wholesale shops orders with a chance of
+one in nine, so about every two weeks. An order has 5 to 12 products in
+cases of 6, 12 or 18, at 55% of list price. The mix follows the season
+two months ahead, because shops buy before their customers do. Freight
+is free, and the promised date is seven days out.
+
+Each shop pays in its own way.
+
+```{python}
+names = t["wholesale_customers"].set_index("customer_id").name
+habits = pd.DataFrame(WHOLESALE_HABITS, index=["takes_discount", "mean_days_late", "spread"]).T
+habits.insert(0, "shop", names)
+habits
+```
+
+Wasatch Trail Supply takes the 2% early payment discount three times in
+four. Lake Champlain Outdoor pays about 16 days late. The days late are
+drawn from a normal curve around the shop's mean.
+
+Hood River Paddle and Pack (`CUS-W004`) is the **troubled shop**. From
+1 March 2025 its mean days late climbs: $30 + d/8$, where $d$ is the
+number of days since 1 March. Invoices from early July 2025 are never
+paid, so its last payment arrives in August. From 1 September its
+account is on hold and it places no more orders. Chapter 29 tries to
+spot this early.
+
+## Rule 8: the funnel and marketing
+
+The **web funnel** (@sec-ch08) counts visits, product views, carts,
+checkouts and orders for each day and device. The simulator builds it
+backwards from the orders. Mobile visits convert at about 1.9%, desktop
+at about 3.6%, more during campaigns. Marketing spend is also built
+backwards: the new customers from each channel times a cost per new
+customer, such as \$32 for search and \$41 for social.
+
+## What we got
+
+`sim.summary()` lists every table with its rows and columns. We add one
+line on what each table holds.
+
+```{python}
+about = {
+    "calendar": "one row per day: weekday, holiday, retail event, demand factor",
+    "weather": "one row per day and region: temperature, rain, snow",
+    "local_events": "outdoor events by region and the categories they lift",
+    "products": "the 42 SKUs of the catalog",
+    "customers": "one row per web customer: state, first order, channel, device",
+    "wholesale_customers": "the six shops with terms and credit limits",
+    "order_header": "one row per order, web and wholesale",
+    "order_line": "one row per order line, with cancelled quantity",
+    "shipments": "one row per shipped order: carrier, zone, cost, delivery date",
+    "payments": "one card capture per shipped web order, with fee and payout date",
+    "returns": "one row per returned unit",
+    "chargebacks": "card disputes, with fee and won or lost",
+    "wholesale_invoices": "one invoice per wholesale shipment, with paid date",
+    "purchase_receipts": "supplier orders and when they arrived",
+    "opening_stock": "stock on 1 January 2023 by SKU and center",
+    "stock_weekly": "on hand and on order every Sunday, by SKU and center",
+    "web_funnel": "one row per day and device: sessions to orders",
+    "marketing": "spend and new customers per month and channel",
+}
+summary = sim.summary()
+summary["what it is"] = summary.table.map(about)
+print(summary.to_string(index=False))
+```
+
+Over three years: 113,757 orders, 56,139 web customers, 13,284 returned
+units and 519 chargebacks. 1,590 orders were cancelled because nothing
+was in stock, and 356 are still waiting at the end of 2025.
+
+## Is the data clean?
+
+Never trust a data set, even one you made yourself. Before any analysis,
+run checks that must always be true. If one fails, stop and find out why.
+
+```{python}
+shipped = oh[oh.ship_date.notna()]
+cancelled = ol[ol.order_id.isin(oh.order_id[oh.status == "cancelled"])]
+checks = {
+    "order ids are unique": oh.order_id.is_unique,
+    "order line keys are unique": not ol.duplicated(["order_id", "line_no"]).any(),
+    "every line has a header": ol.order_id.isin(oh.order_id).all(),
+    "ship date on or after order date": (shipped.ship_date >= shipped.order_date).all(),
+    "delivery after ship date": (shipped.delivery_date > shipped.ship_date).all(),
+    "cancelled orders have every unit cancelled": (cancelled.qty_cancelled == cancelled.qty).all(),
+    "one shipment row per shipped order": t["shipments"].order_id.is_unique
+                                          and len(t["shipments"]) == len(shipped),
+    "every payment has a shipped web order": t["payments"].order_id.isin(shipped.order_id).all(),
+    "stock on hand is never negative": (t["stock_weekly"].on_hand >= 0).all(),
+}
+for name, ok in checks.items():
+    print(f"{'PASS' if ok else 'FAIL'}  {name}")
+assert all(checks.values())
+```
+
+In a real data pipeline these checks run after every load, and the load
+fails if one is false. Chapter 19 writes the same checks in SQL.
+
+## Does it behave like a store?
+
+Clean is not enough. The data must also *look* like a store. We check
+five things that anyone who has run an online shop would expect.
+
+**Revenue grows and peaks in November and December.**
+
+```{python}
+#| label: fig-monthly-revenue
+#| fig-cap: "Merchandise shipped per month, by channel. Web sales grow each year and peak in November and December. Wholesale is smaller and steadier."
+rev = (shipped.groupby([shipped.ship_date.dt.to_period("M"), "channel"]).merchandise.sum()
+       .unstack().to_timestamp())
+fig, ax = plt.subplots(figsize=(8, 3.6))
+ax.plot(rev.index, rev.web, color=CORAL, lw=2, label="Web")
+ax.plot(rev.index, rev.wholesale, color=PLUM, lw=2, label="Wholesale")
+money_axis(ax)
+ax.set_title("Monthly merchandise revenue by channel")
+ax.set_ylabel("Merchandise shipped")
+year_axis(ax)
+ax.legend()
+plt.show()
+yearly = rev.groupby(rev.index.year).sum()
+print(yearly.assign(web_growth=yearly.web.pct_change() * 100).round(0))
+```
+
+Web revenue grows about 17% and then 14%, close to the 14% growth rule.
+
+**More orders come from returning customers as the store ages.**
+
+```{python}
+#| label: fig-returning-share
+#| fig-cap: "Share of web orders from customers who bought before, by month. It rises from about a third to almost 60% as the customer base grows."
+honest = web[~web.is_fraud]
+returning = 1 - honest.groupby(honest.order_date.dt.to_period("M")).new_customer.mean()
+fig, ax = plt.subplots(figsize=(8, 3.2))
+ax.plot(returning.index.to_timestamp(), returning * 100, color=SAGE, lw=2)
+ax.set_ylim(0, 70)
+ax.set_title("Orders from returning customers")
+ax.set_ylabel("Percent of web orders")
+year_axis(ax)
+plt.show()
+orders_per_customer = honest.groupby("customer_id").size()
+print(pd.cut(orders_per_customer, [0, 1, 2, 5, 100], labels=["1", "2", "3-5", "6+"]).value_counts(normalize=True).sort_index())
+```
+
+The share follows the rule for new shoppers. The orders per customer
+are more interesting. Six in ten customers buy only once, and about 6%
+buy six times or more. Real stores show the same long tail: a few loyal
+customers place a large share of the orders.
+
+**Parcels are late more often in December.**
+
+```{python}
+#| label: fig-late-share
+#| fig-cap: "Share of shipped orders delivered after the promised date, by month. December is the worst month by far. January and February are next, because of snow."
+ship_month = shipped.groupby(shipped.order_date.dt.to_period("M")).late.mean() * 100
+fig, ax = plt.subplots(figsize=(8, 3.2))
+ax.bar(ship_month.index.to_timestamp(), ship_month, width=20, color=GOLD)
+ax.set_title("Late deliveries by month of order")
+ax.set_ylabel("Percent late")
+year_axis(ax)
+plt.show()
+why = shipped.assign(december=shipped.order_date.dt.month == 12,
+                     waited_over_2_days=(shipped.ship_date - shipped.order_date).dt.days > 2)
+print(why.groupby(["december", "waited_over_2_days"]).late.agg(["mean", "size"]).round(2))
+```
+
+About 7% of orders arrive late over the three years, and about a quarter
+in December. The table shows why. Almost every order that waited more
+than two days to ship is late. Over the three Decembers, about 2,800
+orders waited that long for out-of-stock items. The carrier's peak delay
+adds the rest.
+
+**Return rates differ by category, with a holiday bump.** We count the
+share of shipped web lines with a return and put it next to the rule.
+We leave out orders from December 2025, whose returns have not arrived yet.
+
+```{python}
+#| label: fig-return-rate
+#| fig-cap: "Share of shipped web order lines that came back, by category, against the base rate in RETURN_RATE (grey). The data sits close to the base rate. Most categories are a little above it, because holiday orders come back more often."
+lines = ol.merge(web[["order_id", "is_fraud", "status", "order_date"]], on="order_id")
+lines = lines[~lines.is_fraud & (lines.status == "shipped") & (lines.qty > lines.qty_cancelled)
+              & (lines.order_date < "2025-12-01")]
+returned = set(zip(t["returns"].order_id, t["returns"].line_no))
+lines["returned"] = [k in returned for k in zip(lines.order_id, lines.line_no)]
+rate = lines.groupby("category").returned.mean().sort_values() * 100
+base = rate.index.map(lambda c: RETURN_RATE.get(c, 0.04) * 100)
+fig, ax = plt.subplots(figsize=(8, 3.6))
+ax.barh(rate.index, rate, color=SKY, label="Simulated")
+ax.scatter(base, rate.index, color=GREY, zorder=3, label="Base rate")
+ax.set_title("Return rate by category")
+ax.set_xlabel("Percent of shipped lines returned")
+ax.legend(loc="lower right")
+plt.tight_layout()
+plt.show()
+```
+
+**Each wholesale shop pays in its own way, and one gets worse.**
+
+```{python}
+#| label: fig-wholesale-late
+#| fig-cap: "Left: average days late of paid wholesale invoices, by shop (negative means paid early). Right: Hood River Paddle and Pack, days late by invoice date. From spring 2025 it pays later and later, then stops paying."
+wi = t["wholesale_invoices"]
+paid = wi[wi.paid_date.notna()]
+late = paid.groupby("customer_id").days_late.mean()
+w4 = wi[wi.customer_id == TROUBLED_SHOP]
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 3.6), gridspec_kw={"width_ratios": [1, 1.3]})
+ax1.barh(names[late.index], late, color=[CORAL if c == TROUBLED_SHOP else PLUM for c in late.index])
+ax1.axvline(0, color=GREY, lw=1)
+ax1.set_title("Average days late")
+ax2.scatter(w4.invoice_date, w4.days_late, color=CORAL, s=14)
+for d in w4[w4.paid_date.isna()].invoice_date:
+    ax2.axvline(d, color=GREY, lw=0.6, ls=":")
+ax2.set_title("Hood River Paddle and Pack")
+ax2.set_ylabel("Days late (dotted: never paid)")
+ax2.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 7]))
+ax2.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
+ax2.tick_params(axis="x", rotation=30)
+plt.tight_layout()
+plt.show()
+```
+
+Wasatch and Puget Sound often pay early to earn the discount. The others
+pay on time or a little late. Hood River's average looks harmless, 13 days,
+but the right chart shows the real story. Averages hide trends.
+
+## Into the general ledger
+
+The tables are documents. Accounting needs journal entries. The function
+`build_ledger(sim)` turns three years of documents into **summary
+entries**: one entry per month for each kind of activity. Many ERPs post
+busy sub-ledgers this way to keep the ledger small. The entries are the
+ones you posted one by one in Part 2: sales, cost of goods sold, card
+payouts and fees, returns, chargebacks, wholesale invoices and payments.
+It adds supplier receipts and payments, running costs such as payroll
+and rent, quarterly sales tax, and the write-off of Hood River's unpaid
+invoices at the end of 2025.
+
+Every entry has equal debits and credits, so the trial balance must
+balance (book 1 explains why).
+
+```{python}
+gl = build_ledger(sim)
+tb = gl.trial_balance()
+print(f"Total debits:  {tb.debit.sum():>16,.2f}")
+print(f"Total credits: {tb.credit.sum():>16,.2f}")
+assert round(tb.debit.sum() - tb.credit.sum(), 2) == 0
+tb[tb.type.isin(["asset", "liability"])]
+```
+
+Now an income statement for each year, with `income_statement()` from
+`erp_o2c.statements`.
+
+```{python}
+rows = []
+for year in (2023, 2024, 2025):
+    inc = income_statement(gl, date(year, 1, 1), date(year, 12, 31)).set_index("line").amount
+    rows.append({"year": year, "revenue": inc["Total revenue"],
+                 "cost_of_goods": inc["Cost of Goods Sold"],
+                 "expenses": inc["Total expenses"], "net_income": inc["Net income"]})
+years = pd.DataFrame(rows).set_index("year")
+years["net_margin_pct"] = years.net_income / years.revenue * 100
+years
+```
+
+Revenue grows from about \$5.5 million to \$7.2 million. Net income
+grows faster, from \$257 thousand to \$913 thousand, because rent,
+software and most payroll stay the same while sales grow.
+
+Two balances deserve a closer look.
+
+**Inventory in the ledger is a little above the stock on the shelves.**
+Account 1300 holds \$225,217 on 31 December 2025. The last stock count,
+on Sunday 28 December, values the shelves at less. Why? The simulator
+takes units off the shelf count when it *reserves* them for an order.
+The ledger moves their cost out of 1300 only when the order *ships*
+(@sec-ch09 and @sec-ch10). Reserved units are still ours until they
+leave the building. We can check this on 28 December, straight from the
+tables.
+
+```{python}
+d = pd.Timestamp("2025-12-28")
+cost = t["products"].set_index("sku").unit_cost
+os_, rc, sh, rt = t["opening_stock"], t["purchase_receipts"], t["shipments"], t["returns"]
+book = ((os_.qty * os_.unit_cost).sum()
+        + (rc.qty * rc.unit_cost)[rc.receipt_date <= d].sum()
+        - sh.cogs[sh.ship_date <= d].sum()
+        + rt.unit_cost[(rt.return_date <= d) & (rt.condition == "resaleable")].sum())
+count = t["stock_weekly"].query("week == @d")
+shelf = (count.on_hand * count.sku.map(cost)).sum()
+open_orders = oh[(oh.order_date <= d) & (oh.status != "cancelled") & ~(oh.ship_date <= d)]
+in_open = ol[ol.order_id.isin(open_orders.order_id)]
+print(f"Book inventory:          {book:>10,.2f}")
+print(f"Shelf count:             {shelf:>10,.2f}")
+print(f"Gap (reserved, unshipped): {book - shelf:>8,.2f}")
+print(f"All units in open orders:  {((in_open.qty - in_open.qty_cancelled) * in_open.unit_cost).sum():>8,.2f}")
+```
+
+The gap is smaller than the value of every unit in open orders. Some
+backordered units were never on the shelf, so they were never taken off.
+
+**Card clearing is money in transit.** Account 1050 should be close to
+zero, because the processor pays out two business days after capture
+(@sec-ch12). At the end of 2025 it is not zero. It holds the captures
+of the last days of December, which are paid out in January.
+
+```{python}
+bal = account_balances(gl, date(2025, 12, 31)).set_index("account").balance
+pay = t["payments"]
+print(f"GL 1050 card clearing:      {bal['1050']:>10,.2f}")
+print(f"Captures paid out in 2026:  {pay.amount[pay.payout_date > '2025-12-31'].sum():>10,.2f}")
+```
+
+They agree to the cent. The same kind of check works for accounts
+receivable: 1100 equals the open wholesale invoices of the five shops
+that still pay.
+
+## Saving and sharing the data
+
+Other tools need files. `sim.save_csv(folder)` writes one CSV file per
+table, and `load_csv(folder)` reads them back and turns the date
+columns into real dates. We write to a folder inside the chapter
+directory.
+
+```{python}
+paths = sim.save_csv("pinecrest_csv")
+size_mb = sum(p.stat().st_size for p in paths) / 1e6
+print(f"{len(paths)} files, {size_mb:.1f} MB")
+for p in sorted(paths, key=lambda p: -p.stat().st_size)[:4]:
+    print(f"  {p.name:22s} {p.stat().st_size / 1e6:5.1f} MB")
+
+back = load_csv("pinecrest_csv")
+print("Same row counts:", all(len(back[k]) == len(t[k]) for k in t))
+print("order_date type:", back["order_header"].order_date.dtype)
+print("Empty promo codes read back as missing:", back["order_header"].promo_code.isna().sum())
+```
+
+Look at the last line. An empty text in a CSV file comes back as a
+missing value, not an empty string. `order_ts` also comes back as text,
+because `load_csv` only converts the date columns. Check the types after
+every load.
+
+The CSV files (about 54 MB) and the `pinecrest_sim.pkl` cache are not
+committed to git, because the same seed makes the same rows again. Add
+`pinecrest_csv/` and `*.pkl` to your own `.gitignore` file. Chapter 19 loads these CSV files into
+a Postgres database and asks sales questions of them in SQL.
+
+::: {.callout-warning title="Limits of this data"}
+A simulator only knows the rules we gave it. Keep these limits in mind
+when you read model results in Part 5.
+
+- **Prices never change**, except for promo codes. There are no price
+  tests, no clearance sales and no cost increases from suppliers.
+- **No competitors.** Nobody else has a sale on Black Friday, and no
+  rival steals customers.
+- **One currency** (US dollars) and US customers only.
+- **Simple taxes.** Statewide base rates only, no local taxes, and no
+  tax on shipping charges.
+- **The weather effects are built in.** A model *will* find that rain
+  sells rain gear, because we wrote that rule. Finding it proves the
+  model works. It does not prove the effect is that strong in a real
+  store.
+- **The funnel and marketing are built backwards** from the orders. They
+  are good for measuring rates, but more visits or more ad spend do not
+  *cause* more orders here.
+- **Capacity never fills** with this seed, so late parcels come from
+  stockouts and carriers, not from the warehouses.
+
+Real data is messier: typos, changed orders, duplicate customers and
+missing scans. You will need more checks, not fewer.
+:::
+
+## Summary
+
+- Random rows have no seasons, no causes and no links between tables,
+  so they cannot teach prediction. A simulator follows business rules
+  day by day, and a fixed seed (2023) makes every run the same.
+- Each day, deliveries and returns arrive, orders come in, the centers
+  ship, and on Mondays they reorder. Money tables are built after the loop.
+- Order counts follow a Poisson draw around base times growth, weekday,
+  month and event factors. Returning shoppers are picked by personal
+  pace times recency, $e^{-\text{gap}/240}$.
+- The product mix follows popularity, season, weather and local events.
+  Fraud orders are new, expensive, night-time, express and billed to
+  another state.
+- Stockouts cause cancelled lines and backorders. Carrier delays and
+  backorders make about 7% of parcels late, and a quarter in December.
+  Returns depend on the category. Hood River Paddle and Pack stops paying
+  in 2025.
+- Validation checks prove the data is clean. Reality checks prove it
+  behaves like a store. The ledger balances, and its balances tie to the
+  tables.
+- `save_csv()` and `load_csv()` move the data to files for chapter 19.
+
+## Try it yourself
+
+1. Use `expected_orders()` to find the expected count for every day of
+   2025. Plot it against the simulated daily count. On which days is the
+   gap largest, and which rule explains it?
+2. Find the share of Rain Gear among the order lines of the West region
+   on rainy days and on dry days. Is the ratio close to what the weather
+   factor says? Why is it smaller?
+3. Run `simulate_pinecrest(seed=7, end="2023-06-30")` and count the
+   cancelled orders per month. Do stockouts happen in the same months as
+   with seed 2023?
+4. Make a table of chargebacks per month and compare it with fraud orders
+   per month. How many weeks after the fraud does the chargeback come?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Sample data | Made-up data created with code, used to learn and test |
+| Simulator | A small program world that plays out business rules day by day |
+| Seed | The starting number of a random number generator; the same seed gives the same data |
+| Poisson distribution | A random count of arrivals in a period around an expected average |
+| Pace | A shopper's personal tendency to buy often |
+| Recency | How long ago a customer last bought |
+| Fraud order | An order paid with a stolen card |
+| Chargeback | A card payment taken back after a dispute |
+| Backorder | An order line that waits for new stock |
+| Stock position | On hand plus on order minus what waiting orders need |
+| Promised date | The day we tell the shopper the parcel will arrive |
+| Summary entry | One journal entry that posts the total of many documents |
+| Money in transit | Card money captured but not yet paid out by the processor |

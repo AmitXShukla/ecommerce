@@ -1,0 +1,728 @@
+# Customers: cohorts, RFM and lifetime value {#sec-ch20}
+
+**In this chapter**
+
+- What a **cohort** is, and why an average over all customers can hide what is really happening.
+- How to build a retention matrix and a cohort heatmap from one SQL query and a few lines of pandas.
+- How to compare repeat rates by marketing channel and device in a fair way.
+- How to score customers on recency, frequency and money spent (RFM), and turn the scores into segments a store can act on.
+- How to measure customer lifetime value (CLV), compare it with the cost of winning a customer, and answer a budget question with numbers.
+
+## "Do they ever come back?"
+
+It is the first week of January 2026 at Pinecrest Outfitters. The books for 2025 are closed. The
+marketing lead brings a plan to the budget meeting. Social media ads, the lead says, bring in the
+most new shoppers. The plan is to spend much more on them in 2026.
+
+The finance director has two questions:
+
+> "Do those shoppers ever come back? And what is one of them worth to us, compared with what we
+> pay to get them?"
+
+Both questions are about the life of a customer: the first order, the orders that follow, and the
+day they stop buying. Monthly order reports (@sec-ch02) cannot answer them, because they mix old and
+new customers. This chapter builds three standard tools of customer analytics:
+
+| Tool | Question it answers | Who uses it |
+|---|---|---|
+| Cohorts and retention | Do new shoppers come back, and how fast do they drift away? | Marketing, finance, the founder |
+| RFM segments | Which customers are active, which are slipping, and what should we send each group? | Email and loyalty teams |
+| Lifetime value (CLV) | What is a new customer worth, and how much may we pay to win one? | Finance, marketing budget owners |
+
+At the end we answer the finance director with numbers.
+
+```{mermaid}
+%%| label: fig-ch20-flow
+%%| fig-cap: "From the order table to three views of the customer. Each view feeds a different decision."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A["order_header and customers (SQL)"] --> B["One row per order, with customer_id and channel"]
+    B --> C["Cohorts: retention by month since the first order"]
+    B --> D["RFM: recency, frequency, money as of 31 Dec 2025"]
+    B --> E["CLV: margin per customer in 12 and 24 months"]
+    C --> F["Is the store keeping its customers?"]
+    D --> G["Who gets which email or offer?"]
+    E --> H["How much may we pay for a new customer?"]
+```
+
+## Getting the orders
+
+We use the same database as @sec-ch19: SQLite by default, or Postgres when `O2C_DATABASE_URL`
+points to a server. `ensure_loaded(engine)` loads the simulated tables once.
+
+```{python}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
+from erp_o2c.db import get_engine, ensure_loaded, query
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis
+
+use_book_style()
+pd.set_option("display.width", 120)
+pd.set_option("display.max_columns", 14)
+pd.set_option("display.float_format", "{:,.2f}".format)
+
+engine = get_engine()
+ensure_loaded(engine)
+AS_OF = pd.Timestamp("2025-12-31")     # the last day of our data
+print(engine.dialect.name)
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its 56,139 web customers are not real. The orders come from the
+simulator in @sec-ch18, which plays out three years of an online store day by day. Each shopper
+arrives through a marketing channel, uses a usual device, and comes back at a personal pace.
+Shoppers who bought lately are more likely to buy again, December is busy, and Black Friday brings
+a crowd of bargain hunters. Real ERP data has the same tables and the same kinds of patterns, so
+everything you learn here works on real data too. The numbers are not facts about any real store.
+:::
+
+We need one row per web order with the customer, date, money and acquisition channel. The order
+is in `order_header`, the channel and usual device in `customers`. One join brings them together.
+
+```{python}
+orders = query(engine, """
+    SELECT h.customer_id, h.order_id, h.order_date, h.merchandise,
+           c.acquisition_channel AS channel, c.device
+    FROM order_header h
+    JOIN customers c ON c.customer_id = h.customer_id
+    WHERE h.channel = 'web'
+      AND h.status <> 'cancelled'
+      AND h.customer_id NOT IN (
+          SELECT customer_id FROM order_header WHERE CAST(is_fraud AS INTEGER) = 1)
+""")
+orders["order_date"] = pd.to_datetime(orders.order_date)
+print(f"{len(orders):,} orders from {orders.customer_id.nunique():,} customers")
+orders.head(3)
+```
+
+Three filters keep the data honest:
+
+- `h.channel = 'web'` leaves out the six wholesale shops, which buy on terms (@sec-ch14) and need
+  their own analysis.
+- `h.status <> 'cancelled'` drops orders cancelled for lack of stock. Nobody paid for them.
+- The `NOT IN` subquery drops every customer who placed a fraud order. A fraud order uses stolen
+  card details, so the "customer" is not a real shopper.
+
+`CAST(is_fraud AS INTEGER)` works on both databases: Postgres stores a boolean and SQLite stores
+0 or 1. Everything after this query happens in pandas.
+
+::: {.callout-important title="Privacy: ids, not people"}
+Customer analytics is about behaviour, not about who a person is. This chapter uses only
+`customer_id`, dates, amounts, channel and device. We never load names, emails or addresses. In a
+real store, analysts work on ids too. Only the email tool, which must send the message, joins the
+id back to an address. Privacy laws such as the GDPR (@sec-ch07) ask for the least personal data
+the job needs.
+:::
+
+### First, check the claim
+
+The `marketing` table holds spend and new customers per month and channel, so we can check the
+claim that social brings the most new shoppers.
+
+```{python}
+mk = query(engine, """
+    SELECT channel, SUM(spend) AS spend, SUM(new_customers) AS new_customers
+    FROM marketing
+    GROUP BY channel
+    ORDER BY SUM(new_customers) DESC""").set_index("channel")
+mk["share"] = mk.new_customers / mk.new_customers.sum()
+mk.style.format({"spend": "${:,.0f}", "new_customers": "{:,.0f}", "share": "{:.1%}"})
+```
+
+Social is second, not first. Search ads bring about 35% of new shoppers and social about 25%.
+**Direct** means the shopper typed the address or used a bookmark, so it has no ad
+spend. Checking a claim first is a good habit. The finance director's questions still stand.
+
+## Cohorts
+
+A **cohort** is a group of customers who share a starting point. In e-commerce the usual starting
+point is the month of the first order. Everyone who first bought in January 2023 is the January
+2023 cohort. We then follow each cohort through time and ask: what share of them ordered again one
+month later, two months later, and so on? That share is the **retention** of the cohort.
+
+### Why one average is not enough
+
+First, look at what goes wrong without cohorts. What share of our customers ever bought twice? We
+answer by the year of the first order.
+
+```{python}
+cust = orders.groupby("customer_id").agg(
+    first=("order_date", "min"), last=("order_date", "max"),
+    orders=("order_id", "count"), revenue=("merchandise", "sum"),
+    channel=("channel", "first"), device=("device", "first"))
+two_plus = cust.groupby(cust["first"].dt.year).orders.apply(lambda s: (s > 1).mean())
+print("Share with two or more orders, by year of first order:")
+print(two_plus.map("{:.1%}".format).to_string())
+print(f"All customers together: {(cust.orders > 1).mean():.1%}")
+```
+
+The average over all customers is about 38%. By year, the share falls from about 49% for the 2023
+shoppers to about 25% for the 2025 shoppers. Is Pinecrest losing its touch? Mostly no. A customer
+who first bought in March 2023 had almost three years to come back. A customer who first bought in
+November 2025 had a few weeks. The average mixes customers of very different **age**, meaning time
+since the first order.
+
+This is the main reason to use cohorts. An average over all customers changes when the *mix* of
+customers changes, even if no single customer behaves differently. A fast-growing store is full of
+young customers, so its average repeat rate drops. Comparing cohorts at the *same age* removes that
+problem.
+
+### The retention matrix
+
+For each order we compute two things: the cohort (month of the customer's first order) and `k`,
+the number of calendar months since that first month. An order in the cohort month has `k = 0`, an
+order the month after has `k = 1`.
+
+```{python}
+orders["cohort"] = orders.groupby("customer_id").order_date.transform("min").dt.to_period("M")
+orders["k"] = (orders.order_date.dt.to_period("M") - orders.cohort).map(lambda d: d.n)
+
+cohort_size = orders.groupby("cohort").customer_id.nunique()
+active = (orders[orders.k > 0]
+          .groupby(["cohort", "k"]).customer_id.nunique()
+          .unstack())
+retention = active.div(cohort_size, axis=0)
+retention.iloc[:6, :6].map("{:.1%}".format)
+```
+
+Each row is a cohort, each column is a month since the first order. A cell is the share of the
+cohort that ordered at least once in that month. The first cell, 28.1%, says that 28.1% of January
+2023's new shoppers ordered again in February 2023.
+
+$$
+\text{retention}_{c,k} = \frac{\text{number of customers of cohort } c \text{ with an order in month } c + k}{\text{number of customers in cohort } c}
+$$
+
+- $c$ is the cohort, a month such as January 2023.
+- $k$ is the number of months since the cohort month, $k = 1, 2, 3, \dots$
+- The denominator is the **cohort size**: everyone whose first order was in month $c$.
+
+In pandas this is `active.div(cohort_size, axis=0)`: divide each row by its own cohort size. The
+matrix is a triangle, because recent cohorts have few months behind them.
+
+```{python}
+#| label: fig-ch20-cohort-heatmap
+#| fig-cap: "Retention heatmap. Each row is a monthly cohort of new web shoppers, each column a month since the first order. Darker cells mean a larger share of the cohort ordered that month. The bottom right is empty because those months have not happened yet. Faint diagonal stripes are Decembers and Julys, which lift every cohort at once. The scale stops at 10%, so the darkest early cells are above it."
+shown = retention.loc[:, 1:24]
+cmap = LinearSegmentedColormap.from_list("book", ["white", ROSE, CORAL, PLUM])
+fig, ax = plt.subplots(figsize=(9, 6))
+im = ax.imshow(shown * 100, aspect="auto", cmap=cmap, vmin=0, vmax=10)
+rows = list(range(0, len(shown), 3))
+ax.set_yticks(rows, [str(shown.index[r]) for r in rows], fontsize=8)
+ax.set_xticks(range(0, 24, 3), [str(k) for k in range(1, 25, 3)])
+ax.set_xlabel("Months since first order")
+ax.set_ylabel("Cohort (month of first order)")
+ax.grid(False)
+fig.colorbar(im, ax=ax, label="Share of cohort ordering (%)")
+ax.set_title("Who comes back, cohort by cohort")
+plt.show()
+```
+
+Read the heatmap in three directions.
+
+1. **Along a row** (one cohort over time). Every row fades from left to right. The months right
+   after a purchase are the likeliest for the next one. After a year, only about 4% of a cohort
+   orders in any given month.
+2. **Down a column** (the same age, different cohorts). The 2023 rows are darker. The first
+   cohorts came back more often than later ones at the same age.
+3. **Along a diagonal** (the same calendar month). Faint stripes run from top right to bottom
+   left. Those are busy months. In December about 6% of a cohort aged six to eighteen months
+   orders, against about 3% in February.
+
+### Cumulative repeat: how many ever come back
+
+Finance often asks a simpler question: what share of new customers place a **second order**
+within some number of days? We call that share the **repeat rate**, and measure it by cohort year.
+
+```{python}
+second = (orders[orders.order_date > orders.groupby("customer_id").order_date.transform("min")]
+          .groupby("customer_id").order_date.min())
+cust["days_to_second"] = (second.reindex(cust.index) - cust["first"]).dt.days
+cust["age_days"] = (AS_OF - cust["first"]).dt.days
+
+first = cust["first"]
+groups = {"2023": cust[first.dt.year == 2023],
+          "2024": cust[first.dt.year == 2024],
+          "2025, Jan to Jun": cust[(first >= "2025-01-01") & (first <= "2025-06-30")]}
+days = np.arange(0, 731, 5)
+curves = {}
+for name, group in groups.items():
+    seen = days[days <= group.age_days.min()]          # days every customer has lived through
+    curves[name] = pd.Series([(group.days_to_second <= d).mean() for d in seen], index=seen)
+print({name: f"{curve[180]:.1%}" for name, curve in curves.items()})
+print({name: f"{curve[365]:.1%}" for name, curve in curves.items() if 365 in curve})
+```
+
+A curve may only run as far as its youngest customer has lived: `days <= group.age_days.min()`.
+The 2024 curve stops at 365 days. A curve for all of 2025 would stop at day 0, because some
+shoppers first bought on 31 December. So we use January to June 2025, at least 184 days old.
+
+```{python}
+#| label: fig-ch20-repeat-curves
+#| fig-cap: "Share of new web shoppers who placed a second order within a number of days of the first, by the period of the first order. Each curve stops where its youngest customers stop. At the same age, the 2023 shoppers came back more often than later shoppers; 2024 and early 2025 are almost the same."
+fig, ax = plt.subplots(figsize=(8, 3.8))
+for (name, curve), color in zip(curves.items(), [PLUM, CORAL, SAGE]):
+    ax.plot(curve.index, curve * 100, color=color, label=f"First order in {name}")
+ax.axvline(365, color=GREY, ls="--", lw=1)
+ax.set_xlabel("Days since the first order")
+ax.set_ylabel("Placed a second order (%)")
+ax.set_title("Repeat rate by age, per cohort year")
+ax.legend()
+plt.show()
+```
+
+At 365 days, about 45% of 2023's new shoppers had ordered again, and about 37% of 2024's. At 180
+days the shoppers of early 2025 (29%) are close to those of 2024 (28%). So there is a real
+difference between cohorts, not only an age effect. The simulator explains it. Each day, the
+number of orders from returning shoppers is set by total demand, and those orders are shared among
+*all* past shoppers. In early 2023 there were only a few thousand of them, so each had a large
+chance to be picked. By 2025 there were about 37,000. In a real store you would look for other
+causes too: the product range, service, or the kind of shopper that ads bring in.
+
+### Repeat rate by channel and device
+
+Now the finance director's first question. Do shoppers from social ads come back? We compare the
+365-day repeat rate by acquisition channel and by device. To be fair, we keep only customers who
+had a full year to come back, which means a first order on or before 31 December 2024.
+
+```{python}
+full_year = cust[cust.age_days >= 365].copy()
+full_year["repeat_365"] = full_year.days_to_second <= 365
+by_channel = full_year.groupby("channel").repeat_365.agg(customers="size", repeat_rate="mean")
+by_device = full_year.groupby("device").repeat_365.agg(customers="size", repeat_rate="mean")
+print(by_channel.sort_values("repeat_rate", ascending=False).to_string(
+    formatters={"repeat_rate": "{:.1%}".format}))
+print()
+print(by_device.to_string(formatters={"repeat_rate": "{:.1%}".format}))
+```
+
+```{python}
+#| label: fig-ch20-repeat-by-channel
+#| fig-cap: "Share of new web shoppers (first order in 2023 or 2024) who ordered again within 365 days, by acquisition channel and by usual device. All bars are close to 41%."
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.4), gridspec_kw={"width_ratios": [5, 2]})
+bc = by_channel.sort_values("repeat_rate")
+axes[0].barh(bc.index, bc.repeat_rate * 100, color=[CORAL if c == "social" else PLUM for c in bc.index])
+axes[1].barh(by_device.index, by_device.repeat_rate * 100, color=SKY)
+for ax, title in zip(axes, ["By acquisition channel", "By usual device"]):
+    ax.set_xlim(0, 50)
+    ax.set_xlabel("Ordered again within 365 days (%)")
+    ax.set_title(title)
+plt.tight_layout()
+plt.show()
+```
+
+Every channel lands between 40% and 41%. Social shoppers come back as often as anyone, and mobile
+and desktop shoppers are the same too. With about 9,000 social customers, a rate can move by about
+one point by chance alone, so these gaps are noise.
+
+::: {.callout-warning title="The pattern is built in"}
+The simulator gives every new shopper a hidden personal **pace**, a random number from a gamma
+distribution, and a recency effect: the chance of being picked again shrinks as
+$e^{-\text{gap}/240}$, where $\text{gap}$ is the days since the last order (@sec-ch18). The pace
+does not depend on the channel or the device. So the flat bars above are exactly what the rules
+say. In real data, channels often *do* differ: shoppers from a friend's referral or an email
+list are often more loyal than shoppers who clicked one ad. Real data is also much noisier. The
+method stays the same.
+:::
+
+## RFM: recency, frequency, monetary
+
+Cohorts describe groups. The email team needs a label for each *customer*. The oldest and most
+common way to make one is **RFM**:
+
+- **Recency**: how many days since the last order. Small is good.
+- **Frequency**: how many orders in total. Large is good.
+- **Monetary**: how much money in total. Large is good.
+
+Catalog companies used RFM long before online stores existed. It rests on a simple idea: people
+who bought lately and often are the most likely to buy again. We compute the three numbers for
+every customer as of 31 December 2025.
+
+```{python}
+rfm = pd.DataFrame({
+    "recency": (AS_OF - cust["last"]).dt.days,
+    "frequency": cust.orders,
+    "monetary": cust.revenue,
+})
+rfm.describe().loc[["mean", "25%", "50%", "75%", "max"]]
+```
+
+The median customer last ordered about 390 days ago, placed one order and spent about \$185. The
+three columns are on very different scales, so we turn each into a **score** from 1 to 5 by
+**quintiles**. A quintile cuts the customers into five groups
+of equal size: the bottom 20%, the next 20%, and so on. Score 5 is the best fifth.
+
+$$
+s_i = \left\lceil 5 \, q_i \right\rceil
+$$
+
+- $q_i$ is customer $i$'s **percentile rank**, a number between 0 and 1: the share of customers
+  with the same or a lower value.
+- $\lceil x \rceil$ rounds up to the next whole number, so ranks up to 0.2 give 1, up to 0.4 give 2,
+  and so on up to 5.
+- For recency we flip the rank, because fewer days is better.
+
+```{python}
+def quintile_score(values, higher_is_better=True):
+    """Score 1 to 5 by quintile. Tied values get the same score."""
+    q = values.rank(method="average", pct=True)
+    if not higher_is_better:
+        q = 1 - q + 1 / len(values)
+    return np.ceil(5 * q).clip(1, 5).astype(int)
+
+rfm["R"] = quintile_score(rfm.recency, higher_is_better=False)
+rfm["F"] = quintile_score(rfm.frequency)
+rfm["M"] = quintile_score(rfm.monetary)
+for col, s in (("recency", "R"), ("frequency", "F"), ("monetary", "M")):
+    print(s, rfm.groupby(s)[col].agg(["min", "max", "size"]).to_dict("index"))
+```
+
+Recency and money split cleanly into five groups of about 11,000 customers. Recency 5 means a last
+order in the past 98 days. Recency 1 means more than about two years.
+
+Frequency does not split. About 62% of customers placed exactly one order, and identical
+customers should not get different scores. `rank(method="average")` gives tied customers the middle
+rank of their group. So one order gives F = 2, two orders F = 4, and three or more F = 5. Some
+tutorials use `rank(method="first")` to force five equal groups, which splits identical customers
+by row order. We keep the ties.
+
+### Segments with friendly names
+
+People need names, not scores. We map scores to five **segments**. The first rule that fits wins.
+
+| Segment | Rule | In plain words |
+|---|---|---|
+| Champions | R ≥ 4 and F = 5 | Three or more orders, the last one in the past nine months |
+| Loyal | R ≥ 3 and F ≥ 4 | Two or more orders, the last one in the past 16 months or so |
+| New | R ≥ 4 | One order, in the past nine months |
+| At risk | F ≥ 4 | Two or more orders, but quiet for more than about 16 months |
+| Hibernating | everything else | One order, more than nine months ago |
+
+```{python}
+rules = [
+    ("champions",   (rfm.R >= 4) & (rfm.F == 5)),
+    ("loyal",       (rfm.R >= 3) & (rfm.F >= 4)),
+    ("new",         rfm.R >= 4),
+    ("at risk",     rfm.F >= 4),
+]
+rfm["segment"] = np.select([cond for _, cond in rules], [name for name, _ in rules], "hibernating")
+
+segments = rfm.groupby("segment").agg(
+    customers=("R", "size"), revenue=("monetary", "sum"),
+    median_recency=("recency", "median"), avg_orders=("frequency", "mean"))
+segments["customer_share"] = segments.customers / segments.customers.sum()
+segments["revenue_share"] = segments.revenue / segments.revenue.sum()
+order = ["champions", "loyal", "new", "at risk", "hibernating"]
+segments.loc[order].style.format({"customers": "{:,.0f}", "revenue": "${:,.0f}",
+    "median_recency": "{:,.0f}", "customer_share": "{:.1%}", "revenue_share": "{:.1%}"})
+```
+
+`np.select` gives each row the name of the first true condition, or the last argument if none is
+true.
+
+```{python}
+#| label: fig-ch20-segments
+#| fig-cap: "RFM segments as of 31 December 2025: share of web customers and share of their lifetime revenue. Champions are about one customer in eight but bring more than a third of the revenue."
+fig, ax = plt.subplots(figsize=(8, 3.6))
+x = np.arange(len(order))
+ax.bar(x - 0.2, segments.loc[order, "customer_share"] * 100, width=0.4, color=GREY, label="Customers")
+ax.bar(x + 0.2, segments.loc[order, "revenue_share"] * 100, width=0.4, color=CORAL, label="Revenue")
+ax.set_xticks(x, [s.title() for s in order])
+ax.set_ylabel("Share (%)")
+ax.set_title("Who the customers are, and who brings the money")
+ax.legend()
+plt.show()
+```
+
+A few things stand out:
+
+- **Champions** are about 12% of customers and bring about 34% of all web revenue since 2023. A
+  small group carries a large part of the money.
+- **Hibernating** customers are the largest group, about 41%. They bought once and never came back,
+  yet together they brought about 20% of revenue.
+- **At risk** customers (11%, with 16% of revenue) used to buy more than once and have gone quiet.
+  A good message can still win some of them back.
+
+### What a store does with each segment
+
+RFM is only useful if each segment gets a different treatment. Here is what many online stores do.
+
+| Segment | Goal | Typical action | What to avoid |
+|---|---|---|---|
+| Champions | Keep them happy | Early access to new gear, ask for reviews, a thank-you note | Deep discounts: they buy anyway |
+| Loyal | Make them champions | Loyalty points, suggest items that go with past buys (Chapter 25) | Too many emails |
+| New | Win the second order | A welcome series, a care guide for what they bought, a small next-order offer | Treating them like old friends |
+| At risk | Win them back | A "we miss you" email with new arrivals in their categories | Ignoring them until they are hibernating |
+| Hibernating | Wake a few, at low cost | One or two cheap reminders a year, then stop | Spending ad money to chase all of them |
+
+Segments move every day, so many stores recompute RFM every night and send the email tool only
+the `customer_id` and the segment name.
+
+## Customer lifetime value
+
+**Customer lifetime value (CLV)** is the money a customer brings over the whole relationship. For
+a budget decision we want it in gross margin, not in revenue. **Gross margin** is the sales price
+minus the cost of the goods sold. A \$100 jacket that cost us \$45 brings \$55 of margin. Ads must
+be paid from margin, not from revenue.
+
+### Margin per order
+
+The order header has the merchandise amount. The cost is on the order lines: `unit_cost` times the
+units that were not cancelled. One more SQL query gives the cost of each web order.
+
+```{python}
+cost = query(engine, """
+    SELECT l.order_id, SUM((l.qty - l.qty_cancelled) * l.unit_cost) AS cost
+    FROM order_line l
+    JOIN order_header h ON h.order_id = l.order_id
+    WHERE h.channel = 'web' AND h.status <> 'cancelled'
+    GROUP BY l.order_id""")
+orders = orders.merge(cost, on="order_id", how="left")
+orders["margin"] = orders.merchandise - orders.cost
+orders["age"] = (orders.order_date - orders.groupby("customer_id").order_date.transform("min")).dt.days
+print(f"Average order: ${orders.merchandise.mean():,.2f}, "
+      f"margin ${orders.margin.mean():,.2f} ({orders.margin.sum() / orders.merchandise.sum():.1%})")
+```
+
+An average web order brings about \$151 of merchandise and \$88 of gross margin, a margin of about
+58%. The merchandise amount is already after promo discounts, so the margin is too.
+
+### Historical CLV: what customers really brought
+
+The most honest CLV needs no formula. Take every customer who has been with us for at least 12
+months. Add up the revenue and margin of their orders in the first 12 months, the first order
+included. Do the same for 24 months. Then average by acquisition channel.
+
+```{python}
+def historical_clv(months):
+    """Average revenue, margin and orders per customer in the first `months` months."""
+    window = 365 * months // 12
+    eligible = cust.index[cust.age_days >= window]
+    inside = orders[orders.customer_id.isin(eligible) & (orders.age < window)]
+    per_cust = (inside.groupby("customer_id")[["merchandise", "margin"]].sum()
+                .assign(orders=inside.groupby("customer_id").size())
+                .reindex(eligible, fill_value=0)
+                .join(cust.channel))
+    table = per_cust.groupby("channel")[["merchandise", "margin", "orders"]].mean()
+    table.loc["all"] = per_cust[["merchandise", "margin", "orders"]].mean()
+    table["customers"] = per_cust.groupby("channel").size()
+    table.loc["all", "customers"] = len(per_cust)
+    return table.astype({"customers": int}), len(eligible)
+
+clv12, n12 = historical_clv(12)
+clv24, n24 = historical_clv(24)
+print(f"12 months: {n12:,} customers. 24 months: {n24:,} customers.")
+pd.concat({"12 months": clv12, "24 months": clv24}, axis=1).round(2)
+```
+
+The 12-month view uses the shoppers of 2023 and 2024, about 37,000. The 24-month view needs two
+full years, so it uses about 18,500, almost all from 2023. In the first year, a new web shopper
+brings about \$286 of revenue and \$167 of margin, from about 1.9 orders. In two years it is about
+\$377 and \$221. Again the channels are close: social shoppers bring \$168 of margin in 12 months.
+The 24-month numbers spread a little more, because the groups are half the size.
+
+### A simple formula
+
+A historical CLV needs years of data. A formula gives a quick estimate for a young store or a new
+channel. The simplest version is:
+
+$$
+\text{CLV} = m \times f \times T
+$$
+
+- $m$ is the average gross margin per order, in dollars.
+- $f$ is the number of orders per customer per year.
+- $T$ is the expected number of years a customer keeps buying.
+
+The hardest part is $T$. Suppose a share $r$ of customers who buy in one year also buy in the next
+year. Then a customer is with us for 1 year, plus $r$, plus $r^2$, and so on. That adds up to
+$T = 1 / (1 - r)$ years. For Pinecrest we measure $r$ on the 2023 shoppers: what share of them
+ordered again in their second year?
+
+```{python}
+first23 = cust.index[cust["first"].dt.year == 2023]
+o23 = orders[orders.customer_id.isin(first23)]
+year2 = o23[(o23.age >= 365) & (o23.age < 730)]
+r = year2.customer_id.nunique() / len(first23)       # yearly retention
+m_order = orders.margin.mean()                         # margin per order
+f = clv12.loc["all", "orders"]                         # orders in the first year
+T = 1 / (1 - r)                                        # expected years
+print(f"r = {r:.1%}, m = ${m_order:,.2f}, f = {f:.2f}, T = {T:.2f} years")
+print(f"CLV = m x f x T = ${m_order * f * T:,.0f}")
+```
+
+Only about 19% of the 2023 shoppers ordered in their second year, so $T$ is about 1.24 years. The
+formula gives about \$207, close to the historical \$221. That is a fair check for a formula this
+rough.
+
+### The retention form
+
+Finance teams often use a second form for the years after the first. It **discounts** future
+money: a dollar next year is worth less than a dollar today, which could earn interest now.
+
+$$
+\text{CLV}_{\text{future}} = \frac{m \, r}{1 + d - r}
+$$
+
+- $m$ is the yearly margin from a customer who is still buying, in dollars per year.
+- $r$ is the yearly **retention rate**: the chance that a customer who bought this year buys next
+  year.
+- $d$ is the yearly **discount rate**, the return the company could earn on its money elsewhere.
+  Many companies use 8% to 12%. We use 10%.
+
+The formula is the sum $m r/(1+d) + m r^2/(1+d)^2 + \dots$, the margin of each future year, times
+the chance the customer is still there, divided by the discount. This endless sum is a
+**geometric series**, and it adds up to the fraction above. The full CLV is the first-year margin
+plus this future value.
+
+```{python}
+d = 0.10
+m_year = year2.margin.sum() / year2.customer_id.nunique()    # margin per active customer-year
+first_year = o23[o23.age < 365].margin.sum() / len(first23)
+future = m_year * r / (1 + d - r)
+print(f"m = ${m_year:,.2f} per active year, first-year margin ${first_year:,.2f}")
+print(f"future value = ${future:,.2f}, CLV = ${first_year + future:,.2f}")
+```
+
+A 2023 shopper brought about \$182 of margin in the first year. A customer who is still buying in a
+later year brings about \$202 a year. With 19% retention and a 10% discount rate, the future years
+add about \$43. The total is about \$225, again close to the historical number.
+
+::: {.callout-tip title="In the real world"}
+A real CLV subtracts more than the cost of goods. Free shipping, card fees (@sec-ch12), returns
+(@sec-ch13) and customer service all come out of the margin. Say which costs your CLV includes.
+Also, $r$ is not constant: the customers who survive year one are the keen ones, so later years
+usually keep more of them. Chapter 27 predicts, customer by customer, who will buy again.
+:::
+
+## CLV against the cost of a customer
+
+The **customer acquisition cost (CAC)** is what we pay to win one new customer through a channel:
+
+$$
+\text{CAC}_j = \frac{\text{spend}_j}{\text{new customers}_j}
+$$
+
+- $\text{spend}_j$ is the ad spend in channel $j$ over a period.
+- $\text{new customers}_j$ is the number of first-time customers from channel $j$ in the same period.
+
+The ratio **CLV/CAC** says how many dollars of margin one dollar of ads brings back. Many
+subscription and e-commerce businesses use a ratio of 3 as a rough minimum. Below 1, each new
+customer loses money.
+
+```{python}
+compare = pd.DataFrame({
+    "CAC": mk.spend / mk.new_customers,
+    "CLV_12m": clv12.margin,
+    "CLV_24m": clv24.margin,
+}).reindex(mk.index)
+compare["CLV/CAC 12m"] = compare.CLV_12m / compare.CAC.replace(0, np.nan)
+compare["CLV/CAC 24m"] = compare.CLV_24m / compare.CAC.replace(0, np.nan)
+compare = compare.sort_values("CAC", ascending=False)
+compare.style.format("{:,.1f}", na_rep="no ad cost").format("${:,.2f}", subset=["CAC", "CLV_12m", "CLV_24m"])
+```
+
+Direct shoppers have no ad cost, so we show "no ad cost" instead of dividing by zero.
+
+```{python}
+#| label: fig-ch20-clv-cac
+#| fig-cap: "24-month gross margin per new customer (CLV) against the cost to win one (CAC), by channel. Every channel's shoppers are worth about the same. Social costs the most to acquire, so it has the lowest return on each ad dollar, but CLV is still far above CAC."
+paid = compare.drop(index="direct")
+x = np.arange(len(paid))
+fig, ax = plt.subplots(figsize=(8, 3.8))
+ax.bar(x - 0.2, paid.CLV_24m, width=0.4, color=PLUM, label="CLV, 24-month margin")
+ax.bar(x + 0.2, paid.CAC, width=0.4, color=CORAL, label="CAC")
+for i, ratio in enumerate(paid["CLV/CAC 24m"]):
+    ax.text(i, paid.CLV_24m.iloc[i] + 6, f"{ratio:.1f}x", ha="center", color=PLUM)
+ax.set_xticks(x, paid.index)
+money_axis(ax)
+ax.set_ylim(0, 320)
+ax.set_ylabel("USD per new customer")
+ax.set_title("What a customer is worth, and what it costs to win one")
+ax.legend(loc="upper left", ncol=2)
+plt.show()
+```
+
+## The answer for the finance director
+
+**Do social shoppers come back?** Yes, as often as anyone. About 41% of them order again within a
+year, the same as search, email, referral and direct shoppers.
+
+**What are they worth?** About \$168 of gross margin in the first year and about \$228 in two
+years, the same as the average customer.
+
+**Is more social spend a good idea?** Each social customer costs about \$40 and brings about
+\$228 of margin in two years, a ratio of about 5.8, above the rule of thumb of 3. So social ads pay
+for themselves. But they are the most expensive way to win a customer. Email wins customers worth
+the same for about \$9, and referrals for about \$18. A dollar there brings back more, if those
+channels can grow.
+
+Three warnings go with the answer:
+
+1. **The next customer costs more than the average one.** Extra ads reach less interested people,
+   so the cost of the *extra* customers rises. Test a bigger budget in one region first.
+2. **Margin is not profit.** Shipping, card fees and returns take part of the \$228.
+3. **Our data has the answer built in.** The simulator does not link pace to channel. In a real
+   store, repeat this analysis per channel every quarter.
+
+::: {.callout-warning title="Common mistakes"}
+- Comparing repeat rates of customers of different age. Compare at the same age.
+- Dividing by the wrong group. Retention divides by the cohort size, not by last month's active
+  customers.
+- Measuring CLV in revenue, then comparing it with CAC. Ads are paid from margin.
+- Leaving fraud and cancelled orders in. They add customers who never paid.
+- Loading names and emails into an analysis notebook. Ids are enough.
+:::
+
+## Summary
+
+- A **cohort** is a group of customers who started in the same month. Comparing cohorts at the
+  same age shows what an average over all customers hides when the mix of ages changes.
+- The **retention matrix** has one row per cohort and one column per month since the first order.
+  Its heatmap shows fading rows, darker early cohorts and faint busy-month diagonals.
+- Pinecrest's repeat rate within 365 days is about 41% for every channel and device. The simulator
+  builds that in: a hidden personal pace and a recency effect, $e^{-\text{gap}/240}$, that do not
+  depend on the channel.
+- **RFM** scores recency, frequency and money from 1 to 5 by quintiles, with ties sharing a
+  score. Five segments each get a different action. Champions are 12% of customers and 34% of
+  revenue.
+- **Historical CLV** adds up the margin customers really brought: about \$167 in 12 months and
+  \$221 in 24 months. The formulas $m \times f \times T$ and $m r / (1 + d - r)$ give similar
+  numbers.
+- **CLV/CAC** compares value with cost. Social shoppers are worth the same as others but cost the
+  most to win, about 5.8 dollars of two-year margin per ad dollar against 24 for email.
+
+## Try it yourself
+
+1. Build the retention matrix by *week* instead of month for the cohorts of November 2024. Do the
+   Black Friday shoppers (first order on 29 November) come back less often than shoppers who first
+   bought earlier that month?
+2. Change the RFM rules so that "loyal" needs F = 5 instead of F ≥ 4. How many customers move, and
+   to which segment?
+3. Add returns to the CLV. Use the `returns` table and subtract `refund_amount - refund_tax` from
+   revenue and `unit_price - unit_cost` per returned unit from margin. Which channel loses the most?
+4. Compute CAC by channel and *year* from the `marketing` table. Is social getting more expensive?
+   Then compute the retention-form CLV with $d = 0.05$ and $d = 0.15$. How much does the answer
+   change?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Cohort | A group of customers who share a starting point, here the month of the first order |
+| Age (of a customer) | Time since the customer's first order |
+| Retention | The share of a cohort that orders again in a given month or year |
+| Retention matrix | A table with one row per cohort and one column per month since the first order |
+| Repeat rate | The share of new customers who place a second order within a set number of days |
+| Acquisition channel | The marketing route that brought a customer to the first order |
+| RFM | Recency, frequency, monetary: three numbers that describe how a customer buys |
+| Quintile | One of five equal-size groups after sorting |
+| Segment | A named group of customers who get the same treatment |
+| Gross margin | Sales price minus the cost of the goods sold |
+| Customer lifetime value (CLV) | The margin a customer brings over the whole relationship |
+| Discount rate | The yearly rate used to value future money less than money today |
+| Customer acquisition cost (CAC) | Ad spend in a channel divided by the new customers it brought |
+| CLV/CAC | Dollars of customer margin for each dollar spent to win the customer |
+| Pace | In the simulator, a shopper's hidden personal tendency to buy often |

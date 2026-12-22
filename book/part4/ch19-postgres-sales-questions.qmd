@@ -1,0 +1,994 @@
+# Postgres and sales questions {#sec-ch19}
+
+**In this chapter**
+
+- Why three years of orders belong in a database, and when to pick SQLite or Postgres.
+- How to install Postgres, write a connection URL and switch databases with one setting.
+- How the tables are loaded, and how primary keys, foreign keys and indexes protect them.
+- Enough SQL to answer business questions: `SELECT`, `WHERE`, `GROUP BY`, `JOIN`, `ORDER BY`, common table expressions and window functions.
+- Fifteen sales questions, one short query each, and a check that the ledger agrees with the orders.
+
+## Answers without waiting for an export
+
+It is Monday, 12 January 2026, at Pinecrest Outfitters. The year-end
+close is done. The owner has a list of questions for the planning
+meeting on Friday. How did each region grow? Which products earn the
+most? Did Black Friday beat Cyber Monday this year? How much did promo
+codes cost us? Which wholesale shop pays late?
+
+Until now, every answer started with an export: the CSV files of
+@sec-ch18, opened in pandas. Each new question waited for the next
+export. Two people with the same question sometimes got two answers,
+because they used two copies of the files.
+
+The analyst decides to move the data into one place that everyone can
+ask. That place is a **database**, and the language for asking it is
+**SQL** (Structured Query Language). After this chapter, a new
+question takes one query and a few seconds.
+
+This chapter opens Part 4, which is about analytics. @sec-ch02 built
+the first edition's **ad-hoc reports** in pandas: sales by region, by
+period, by item and by category. Here we build them again in SQL, on
+three years of data, and add the questions an owner asks next.
+
+## Why a database
+
+Here is what changes when the data moves from CSV files into a
+database.
+
+| Need | CSV files and pandas | A database |
+|---|---|---|
+| Many people read at once | Everyone copies the files | One copy, many users |
+| Ask a question | Write Python | Write SQL, from any tool |
+| Keys and relations | Only in our heads | The database checks them |
+| Large data | Must fit in memory | Reads only what the query needs |
+| Same as the ERP | No | Yes, every ERP stores its data this way |
+
+A **relational database** stores data in tables and links the tables
+with keys. Oracle, SAP, PeopleSoft, Shopify and Magento all keep their
+orders in one, so SQL you learn here works on a real ERP.
+
+We use two databases, the same two as book 1.
+
+| | SQLite | Postgres |
+|---|---|---|
+| What it is | A database in one file | A database server |
+| Install | Nothing, Python has it | A server program |
+| Users | One at a time writes | Many at once, over the network |
+| Good for | Learning, tests, one analyst | A team, a dashboard, a web store |
+| Pinecrest uses it | On your laptop | For the shared reporting database |
+
+Use SQLite when you work alone and want no setup. Use **Postgres**
+(PostgreSQL) when more than one person or program needs the same data
+at the same time. Our code runs on both, unchanged.
+
+### Installing Postgres
+
+You need Postgres only to try the server. Every cell also runs on SQLite.
+
+- **macOS:** install Postgres.app, or run `brew install postgresql@16`
+  with Homebrew.
+- **Windows:** download the installer from postgresql.org and keep the
+  default port, 5432.
+- **Linux:** install the `postgresql` package of your distribution, for
+  example `sudo apt install postgresql`.
+
+Then open the `psql` tool as the admin user and create a user and a
+database for the book:
+
+```sql
+CREATE USER o2c WITH PASSWORD 'o2c';
+CREATE DATABASE pinecrest OWNER o2c;
+```
+
+If you use **Docker**, a tool that runs programs in small boxed
+environments, one line does all of this:
+
+```bash
+docker run --name pinecrest-pg -e POSTGRES_USER=o2c -e POSTGRES_PASSWORD=o2c \
+  -e POSTGRES_DB=pinecrest -p 5432:5432 -d postgres:16
+```
+
+Python talks to Postgres through a **driver**, a small library. We use
+`psycopg`, which is in the book's `requirements.txt` (@sec-ch04).
+
+### The connection URL
+
+A **database URL** names a database in one string. It has the same
+shape for every database:
+
+```text
+dialect+driver://user:password@host:port/database
+sqlite:///pinecrest.db
+postgresql+psycopg://o2c:o2c@localhost:5432/pinecrest
+```
+
+The code reads the URL from an **environment variable**, a named
+setting that your operating system gives to every program you start.
+If `O2C_DATABASE_URL` is set, we use that database. If not, we use a
+SQLite file called `pinecrest.db` in the current folder.
+
+```bash
+# macOS and Linux
+export O2C_DATABASE_URL="postgresql+psycopg://o2c:o2c@localhost:5432/pinecrest"
+
+# Windows PowerShell
+$env:O2C_DATABASE_URL = "postgresql+psycopg://o2c:o2c@localhost:5432/pinecrest"
+```
+
+The password `o2c` is fine for practice. Never write a real password
+in code.
+
+Now the code. `get_engine()` reads the variable and returns an
+**engine**: SQLAlchemy's connection to one database, as in book 1.
+`ensure_loaded(engine)` makes sure the simulation is in that database.
+The first time, it loads every table. After that, it finds a small
+table called `dataset_info` with the seed and the row count, sees that
+they match, and returns at once.
+
+```{python}
+import os
+import tempfile
+from datetime import date
+
+import pandas as pd
+import matplotlib.pyplot as plt
+from sqlalchemy import inspect, select, func, delete
+from sqlalchemy.orm import Session
+
+from erp_o2c.db import get_engine, load_simulation, ensure_loaded, query, PRIMARY_KEYS, FOREIGN_KEYS
+from erp_o2c.simulate import cached_simulation, build_ledger, load_csv
+from erp_gl.db import create_schema, save_ledger, trial_balance_sql, JournalHeader, JournalLine
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis
+
+use_book_style()
+pd.set_option("display.width", 120)
+pd.set_option("display.max_columns", 12)
+pd.set_option("display.float_format", "{:,.2f}".format)
+
+sim = cached_simulation()              # pinecrest_sim.pkl, or simulate once (about 26 seconds)
+engine = get_engine()                  # O2C_DATABASE_URL, or sqlite:///pinecrest.db
+loaded_now = ensure_loaded(engine)     # loads the tables only the first time
+print("Database:", engine.dialect.name)
+print("URL:     ", engine.url.render_as_string(hide_password=True))
+print("Loaded in this run:", loaded_now)
+```
+
+Without the variable, this prints `sqlite`. On the book's website it
+prints `postgresql`: the GitHub Actions workflow of @sec-ch04 starts a
+Postgres 16 server and sets `O2C_DATABASE_URL`. So every result on the
+website came from Postgres.
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its customers and every number in this database
+are made up. The tables come from the simulator of @sec-ch18 with seed
+2023. It plays out the rules of a real online store day by day: orders
+that follow the weekday, the season, the weather and Black Friday;
+returning shoppers; stockouts and backorders; late parcels in December;
+returns, card fraud and chargebacks; and six wholesale shops with their
+own payment habits. Real ERP data has the same tables and keys, so every
+query in this chapter works on real data too.
+:::
+
+## From CSV files to tables
+
+`ensure_loaded()` called `load_simulation(sim, engine)` from
+`erp_o2c/db.py`. It does four things.
+
+1. It drops old copies of the tables, children first.
+2. It writes each table with pandas `to_sql`, parents first, many rows
+   per `INSERT` statement.
+3. It adds a primary key to each table.
+4. It adds three indexes and, on Postgres, the foreign keys.
+
+We will meet keys and indexes in a moment. First we watch a small load
+that starts from CSV files, the way the analyst's week starts. We save
+four small tables as CSV, read them back with `load_csv()` from
+@sec-ch18, and load them into a **scratch database**: a separate SQLite
+file that we delete when we are done. We never reload the shared
+database from a chapter, because other chapters read it at the same
+time.
+
+```{python}
+csv_folder = tempfile.mkdtemp()
+small = ("products", "calendar", "wholesale_customers", "wholesale_invoices")
+for name in small:
+    sim[name].to_csv(os.path.join(csv_folder, f"{name}.csv"), index=False)
+
+from_csv = load_csv(csv_folder)                     # back from the files, dates parsed
+scratch_file = "scratch_ch19.db"
+if os.path.exists(scratch_file):
+    os.remove(scratch_file)
+scratch = get_engine(f"sqlite:///{scratch_file}")
+print(load_simulation(from_csv, scratch).to_string(index=False))
+```
+
+These tables are small, so the load is quick. The full simulation has
+about 640,000 rows in 18 tables. On SQLite that load takes about a
+minute, which is one more reason to load the shared database only once.
+
+One detail from @sec-ch18 comes back. An empty text in a CSV file is
+read as a missing value. So in the scratch copy, a day that is not a
+holiday has `NULL` in the `holiday` column, not an empty text. The
+shared database was loaded straight from the simulation, so there the
+column holds an empty text.
+
+```{python}
+check_sql = "SELECT COUNT(*) AS days FROM calendar WHERE holiday = ''"
+print("Shared database, holiday = '':", query(engine, check_sql).days.iloc[0])
+print("Scratch from CSV, holiday = '':", query(scratch, check_sql).days.iloc[0])
+scratch.dispose()                      # close the file before we delete it
+os.remove(scratch_file)
+```
+
+A query that works on one copy finds nothing on the other. Always check
+how a load treats empty values.
+
+## Tables and keys
+
+A **primary key** is the column, or set of columns, that names one row.
+No two rows may share it. `order_id` is the primary key of
+`order_header`. An order line needs two columns, `order_id` and
+`line_no`. A key with more than one column is a **composite key**.
+
+```{python}
+pd.DataFrame([(t, ", ".join(cols)) for t, cols in PRIMARY_KEYS.items()],
+             columns=["table", "primary key"]).head(10)
+```
+
+A **foreign key** says that a value in a **child** table must exist in
+a **parent** table. Every `order_id` in `order_line` must exist in
+`order_header`. Every `sku` must exist in `products`. The database then
+refuses an orphan: a line for an order that does not exist.
+
+```{python}
+pd.DataFrame([(child, ", ".join(c), parent, ", ".join(p))
+              for child, c, parent, p in FOREIGN_KEYS],
+             columns=["child table", "columns", "parent table", "parent columns"])
+```
+
+Postgres can add keys to a table that already has rows. SQLite cannot.
+So on SQLite, `load_simulation` makes a **unique index** in place of
+each primary key, and adds no foreign keys. We can ask each database
+what it holds:
+
+```{python}
+fk_count = sum(len(inspect(engine).get_foreign_keys(t)) for t in PRIMARY_KEYS)
+print(f"{engine.dialect.name}: {fk_count} foreign keys")
+```
+
+Postgres prints 10. SQLite prints 0, so on SQLite we check the links
+ourselves. This is our first real query, so here are its words.
+`SELECT` lists what we want back. `FROM` names the table. `COUNT(*)`
+counts rows. `JOIN ... ON` adds a second table and matches rows by a
+key. A `LEFT JOIN` keeps every row of the first table, even when the
+second has no match, and fills the missing side with `NULL`. `WHERE`
+keeps only some rows, here the rows with no match.
+
+```{python}
+orphans = query(engine, """
+SELECT
+  (SELECT COUNT(*) FROM order_line l LEFT JOIN order_header h ON h.order_id = l.order_id
+   WHERE h.order_id IS NULL) AS lines_without_order,
+  (SELECT COUNT(*) FROM order_line l LEFT JOIN products p ON p.sku = l.sku
+   WHERE p.sku IS NULL) AS lines_without_product,
+  (SELECT COUNT(*) FROM shipments s LEFT JOIN order_header h ON h.order_id = s.order_id
+   WHERE h.order_id IS NULL) AS shipments_without_order
+""")
+print(orphans.T.rename(columns={0: "bad rows"}))
+assert orphans.iloc[0].sum() == 0
+```
+
+All zero. On Postgres the foreign keys make these rows impossible. On
+SQLite this query is the guard.
+
+An **index** is a sorted lookup list next to a table, like the index at
+the back of a book. Without one, the database reads every row to find
+the orders of one customer. With an index on `customer_id`, it jumps
+straight to them. `load_simulation` adds three: `order_header` by
+`customer_id` and by `order_date`, and `order_line` by `sku`. Indexes
+make reading faster and writing a little slower, so add them for the
+columns you filter and join on most.
+
+@fig-erd shows the main tables. Headers and lines come in pairs: one
+`order_header` row per order, one or more `order_line` rows under it.
+
+```{mermaid}
+%%| label: fig-erd
+%%| fig-cap: "The main order to cash tables in the database, with primary keys (PK) and foreign keys (FK). On Postgres the database enforces every link drawn here except the two from the customers and calendar tables, which the queries join by hand."
+erDiagram
+    customers ||--o{ order_header : "customer_id"
+    calendar ||--o{ order_header : "date = order_date"
+    order_header ||--|{ order_line : "order_id"
+    products ||--o{ order_line : "sku"
+    order_header ||--o| shipments : "order_id"
+    order_header ||--o| payments : "order_id"
+    order_line ||--o{ returns : "order_id, line_no"
+    order_header ||--o| chargebacks : "order_id"
+    order_header ||--o| wholesale_invoices : "order_id"
+    wholesale_customers ||--o{ wholesale_invoices : "customer_id"
+    order_header {
+        string order_id PK
+        date order_date
+        string channel
+        string customer_id
+        string device
+        string region
+        string promo_code
+        float merchandise
+        string status
+    }
+    order_line {
+        string order_id PK, FK
+        int line_no PK
+        string sku FK
+        string category
+        int qty
+        int qty_cancelled
+        float amount
+    }
+    shipments {
+        string order_id PK, FK
+        date ship_date
+        string location
+        float cogs
+    }
+    returns {
+        string rma_id PK
+        string order_id FK
+        int line_no FK
+        string reason
+        float refund_amount
+    }
+    customers {
+        string customer_id PK
+        string state
+        string acquisition_channel
+    }
+    calendar {
+        date date PK
+        string weekday
+        string retail_event
+    }
+```
+
+`customer_id` in `order_header` points to two parents: `customers` for
+web orders and `wholesale_customers` for the shops. A foreign key can
+point to only one table, so the database does not check this link. Many
+ERPs keep one customer table for both channels, as @sec-ch07 does.
+
+::: {.callout-warning title="Common mistakes: SQL that runs on one database only"}
+SQLite and Postgres speak almost the same SQL, but not quite. Every
+query in this book follows five rules, so it runs on both.
+
+- Dates are timestamps in Postgres and text in SQLite. For a year or a
+  month, turn the date into text first:
+  `substr(CAST(order_date AS TEXT), 1, 7)` gives `2025-11` in both.
+- Do date arithmetic, such as days between two dates, in pandas after
+  the query.
+- Booleans are `true` and `false` in Postgres and `1` and `0` in
+  SQLite. Write `CAST(late AS INTEGER)`, which gives 1 or 0 in both.
+- Avoid functions that only one database has: `EXTRACT`, `DATE_TRUNC`,
+  `strftime`, `ILIKE`.
+- Write table and column names in lower case, without quotes.
+:::
+
+## Fifteen sales questions
+
+Here is the owner's list, grouped by theme. The first four are the
+first edition's ad-hoc reports.
+
+| # | Question | Main tables |
+|---|---|---|
+| 1 | Revenue by month and channel | `order_header` |
+| 2 | Revenue by region and year | `order_header` |
+| 3 | Top 10 SKUs by revenue and by units | `order_line`, `products` |
+| 4 | Category share of revenue by year | `order_line` |
+| 5 | Average order value by device | `order_header` |
+| 6 | Promo code use and discount given | `order_header` |
+| 7 | Orders delivered late, by month | `order_header` |
+| 8 | Returns by reason and category | `returns` |
+| 9 | Stockouts: cancelled units by category | `order_line` |
+| 10 | Wholesale shops by revenue and days late | `wholesale_invoices` |
+| 11 | Chargebacks by reason | `chargebacks` |
+| 12 | Top states for sales tax | `order_header` |
+| 13 | Customers by acquisition channel | `customers`, `marketing` |
+| 14 | The best weekday | `calendar`, `order_header` |
+| 15 | Black Friday and Cyber Monday, each year | `calendar`, `order_header` |
+
+In this chapter **revenue** means booked merchandise: the value of the
+goods on every order that was not fully cancelled, by order date,
+without shipping and tax. The ledger counts sales when they ship, so
+its monthly numbers differ a little. We tie the two at the end.
+
+### Question 1: revenue by month and channel
+
+Two new words. `GROUP BY` makes one row per group and computes totals
+such as `SUM` and `COUNT` for each. `ORDER BY` sorts the result. A
+database promises no order of rows unless the query asks for one.
+
+```{python}
+q1 = query(engine, """
+SELECT substr(CAST(order_date AS TEXT), 1, 7) AS month, channel,
+       COUNT(*) AS orders, SUM(merchandise) AS revenue
+FROM order_header
+WHERE status <> 'cancelled'
+GROUP BY substr(CAST(order_date AS TEXT), 1, 7), channel
+ORDER BY month, channel
+""")
+monthly = q1.pivot_table(index="month", columns="channel", values="revenue")
+monthly.tail(3)
+```
+
+```{python}
+#| label: fig-q1-month-channel
+#| fig-cap: "Booked merchandise revenue by month and channel, 2023 to 2025. Web revenue grows every year and peaks in November and December. Wholesale is small and steady."
+fig, ax = plt.subplots(figsize=(8, 3.6))
+x = pd.to_datetime(monthly.index)
+ax.bar(x, monthly["web"], width=25, color=CORAL, label="Web")
+ax.bar(x, monthly["wholesale"], width=25, bottom=monthly["web"], color=PLUM, label="Wholesale")
+money_axis(ax)
+ax.set_title("Revenue by month and channel")
+ax.set_ylabel("Merchandise revenue")
+ax.legend()
+plt.show()
+```
+
+`<>` means "not equal". The web store grows each year and every year
+peaks in the holiday months. Wholesale is a thin band on top, worth
+about \$40,000 to \$60,000 a month.
+
+### Question 2: revenue by region and year
+
+The same pattern, grouped by region and year. pandas turns the long
+result into a table with years across the top.
+
+```{python}
+q2 = query(engine, """
+SELECT region, substr(CAST(order_date AS TEXT), 1, 4) AS year, SUM(merchandise) AS revenue
+FROM order_header
+WHERE status <> 'cancelled'
+GROUP BY region, substr(CAST(order_date AS TEXT), 1, 4)
+""")
+by_region = q2.pivot_table(index="region", columns="year", values="revenue")
+by_region["growth_pct"] = (by_region["2025"] / by_region["2023"] - 1) * 100
+by_region.sort_values("2025", ascending=False)
+```
+
+The West is the largest region, as in @sec-ch02, and the Midwest the
+smallest. The West grew the least, about 15%. The Mountain, South and
+Northeast regions grew by about a third. A **pivot** like this is often
+the first table an owner asks for, because it shows "where" and "when"
+at once.
+
+### Question 3: top 10 SKUs by revenue and by units
+
+Two new ideas. A **common table expression** (CTE) is a named step
+inside a query, written `WITH name AS (...)`. A **window function**
+computes a value over a set of rows but keeps every row, instead of
+squashing them into one as `GROUP BY` does. `RANK() OVER (ORDER BY
+revenue DESC)` gives each SKU its place in the revenue list. Two window
+functions give both ranks in one query.
+
+```{python}
+q3 = query(engine, """
+WITH sku_sales AS (
+    SELECT l.sku, p.name, SUM(l.qty - l.qty_cancelled) AS units, SUM(l.amount) AS revenue
+    FROM order_line l JOIN products p ON p.sku = l.sku
+    GROUP BY l.sku, p.name
+)
+SELECT sku, name, units, revenue,
+       RANK() OVER (ORDER BY revenue DESC) AS revenue_rank,
+       RANK() OVER (ORDER BY units DESC) AS units_rank
+FROM sku_sales
+ORDER BY revenue_rank
+""")
+q3["units"] = q3.units.astype(int)
+print(q3[q3.revenue_rank <= 10].to_string(index=False))
+print("\nTop 10 by units:", ", ".join(q3.nsmallest(10, "units_rank").sku))
+```
+
+Tents, sleeping bags, backpacks and down jackets earn the most dollars.
+Cheap items with many units, such as socks, ponchos, beanies,
+sunscreen and fuel canisters, fill the units list. A merchandiser plans
+stock by units. A finance team plans by revenue. Both need the other
+list too.
+
+### Question 4: category share by year
+
+`SUM(revenue) OVER (PARTITION BY year)` is a window function that adds
+up the revenue of all categories in the same year. `PARTITION BY`
+splits the rows into groups for the window, without removing any row.
+Each category's revenue divided by that total is its share.
+
+```{python}
+q4 = query(engine, """
+WITH cat_year AS (
+    SELECT substr(CAST(h.order_date AS TEXT), 1, 4) AS year, l.category, SUM(l.amount) AS revenue
+    FROM order_line l JOIN order_header h ON h.order_id = l.order_id
+    GROUP BY substr(CAST(h.order_date AS TEXT), 1, 4), l.category
+)
+SELECT year, category, revenue,
+       100.0 * revenue / SUM(revenue) OVER (PARTITION BY year) AS share_pct
+FROM cat_year
+ORDER BY year, revenue DESC
+""")
+share = q4.pivot_table(index="category", columns="year", values="share_pct")
+share.sort_values("2025", ascending=False).round(1)
+```
+
+```{python}
+#| label: fig-q4-category-share
+#| fig-cap: "Share of revenue by category and year. The mix hardly moves from year to year: insulation and tents lead, sun and bug items are last."
+order = share.sort_values("2025").index
+fig, ax = plt.subplots(figsize=(7, 4))
+y = range(len(order))
+for k, (year, color) in enumerate(zip(share.columns, [GREY, SKY, CORAL])):
+    ax.barh([v + (k - 1) * 0.27 for v in y], share.loc[order, year], height=0.27,
+            color=color, label=year)
+ax.set_yticks(list(y), order)
+ax.set_xlabel("Share of revenue (%)")
+ax.set_title("Category share of revenue by year")
+ax.legend()
+plt.show()
+```
+
+The mix is stable: growth comes from more orders, not from a shift to
+dearer categories. Insulation (down jackets, fleeces, gloves and
+beanies) and tents together bring almost 40% of revenue.
+
+### Question 5: average order value by device
+
+**Average order value** (AOV) is revenue divided by the number of
+orders. `AVG` computes it directly.
+
+```{python}
+q5 = query(engine, """
+SELECT device, COUNT(*) AS orders, AVG(merchandise) AS avg_merchandise, AVG(total) AS avg_total
+FROM order_header
+WHERE channel = 'web' AND status <> 'cancelled'
+GROUP BY device
+ORDER BY device
+""")
+q5
+```
+
+Mobile brings more orders, but the average order is the same on both
+devices, about \$156 of goods. The simulator picks the basket the same
+way for every device. In many real stores desktop orders are larger.
+Here, the device matters for the funnel, which @sec-ch21 studies.
+
+### Question 6: promo code use and discount given
+
+Values that change from run to run go in as **parameters**: `:year` in
+the SQL and `year="2025"` in Python. Never paste values into the SQL
+text yourself. Parameters are safer, because a value can never change
+the meaning of the query, and the database can reuse its plan.
+
+```{python}
+q6 = query(engine, """
+SELECT promo_code, COUNT(*) AS orders,
+       SUM(merchandise + discount) AS list_value, SUM(discount) AS discount_given
+FROM order_header
+WHERE channel = 'web' AND status <> 'cancelled'
+  AND substr(CAST(order_date AS TEXT), 1, 4) = :year
+GROUP BY promo_code
+ORDER BY discount_given DESC
+""", year="2025")
+q6["discount_pct"] = q6.discount_given / q6.list_value * 100
+q6.replace({"promo_code": {"": "(none)"}})
+```
+
+WELCOME10 costs the most in 2025, about \$101,000, because it runs all
+year on first orders. BLACKFRIDAY25 takes a quarter off each order, but
+only for a few days. RAIN15 is cheap, because it applies only to rain
+gear. Four out of five web orders use no code.
+@sec-ch22 asks whether these discounts bring sales that would not have
+happened anyway.
+
+### Question 7: orders delivered late, by month
+
+`late` is a boolean column, so we cast it to an integer and add it up.
+
+```{python}
+q7 = query(engine, """
+SELECT substr(CAST(ship_date AS TEXT), 1, 7) AS month, COUNT(*) AS shipped,
+       SUM(CAST(late AS INTEGER)) AS late_orders
+FROM order_header
+WHERE ship_date IS NOT NULL
+GROUP BY substr(CAST(ship_date AS TEXT), 1, 7)
+ORDER BY month
+""")
+q7["late_pct"] = q7.late_orders / q7.shipped * 100
+print(f"Late overall: {q7.late_orders.sum() / q7.shipped.sum():.1%}")
+```
+
+```{python}
+#| label: fig-q7-late
+#| fig-cap: "Share of shipped orders delivered after the promised date, by ship month. December is the worst month every year. Snowy January and February come next."
+fig, ax = plt.subplots(figsize=(8, 3.2))
+ax.plot(pd.to_datetime(q7.month), q7.late_pct, color=PLUM, marker="o", markersize=3)
+ax.set_title("Orders delivered late, by month")
+ax.set_ylabel("Late orders (%)")
+plt.show()
+```
+
+About 7% of orders arrive late, but December reaches 23% to 31%. Holiday
+volume at the carrier and snow on the road explain it, as @sec-ch18
+showed. A store can promise one extra day in December, or stop
+promising Christmas delivery earlier.
+
+### Question 8: returns by reason and category
+
+```{python}
+q8 = query(engine, """
+SELECT category, reason, SUM(qty_returned) AS units
+FROM returns
+GROUP BY category, reason
+""")
+returns_table = q8.pivot_table(index="category", columns="reason", values="units", fill_value=0)
+returns_table["total"] = returns_table.sum(axis=1)
+returns_table.sort_values("total", ascending=False).astype(int).head(6)
+```
+
+"Wrong size" appears only for items with sizes: jackets, rain gear and
+boots. In Insulation and Rain Gear it is the top reason. A better size
+chart on the product page would cut returns more than any other fix.
+"Changed mind" is the top reason everywhere else.
+
+### Question 9: stockouts by category
+
+When a shopper orders an item we do not have, the simulator either
+backorders it or the shopper cancels that line. `qty_cancelled` holds
+the units lost that way.
+
+```{python}
+q9 = query(engine, """
+SELECT category, SUM(qty) AS units_ordered, SUM(qty_cancelled) AS units_cancelled,
+       SUM(qty_cancelled * list_price) AS lost_at_list,
+       100.0 * SUM(qty_cancelled) / SUM(qty) AS cancelled_pct
+FROM order_line
+GROUP BY category
+ORDER BY units_cancelled DESC
+""")
+q9 = q9.astype({"units_ordered": int, "units_cancelled": int})
+q9.head(5)
+```
+
+Insulation loses the most: more than 5% of units ordered, worth over
+\$200,000 at list price over three years. Down jackets have the longest
+supplier lead time (35 days) and the sharpest cold-snap peaks, so the
+weekly reorder rule falls behind. Snow gear has the same problem. This
+is the business case for the forecasting work of Part 5.
+
+### Question 10: wholesale shops by revenue and days late
+
+`AVG` skips `NULL` values, so unpaid invoices, which have no
+`days_late`, do not count in the average. We add them up separately
+with a `CASE` expression: `CASE WHEN ... THEN ... ELSE ... END` picks a
+value row by row.
+
+```{python}
+q10 = query(engine, """
+SELECT c.name, c.terms_days, COUNT(*) AS invoices, SUM(i.amount) AS revenue,
+       AVG(i.days_late) AS avg_days_late,
+       SUM(CASE WHEN i.paid_date IS NULL THEN i.amount ELSE 0 END) AS unpaid
+FROM wholesale_invoices i JOIN wholesale_customers c ON c.customer_id = i.customer_id
+GROUP BY c.name, c.terms_days
+ORDER BY revenue DESC
+""")
+q10
+```
+
+Wasatch Trail Supply and Puget Sound Trailhead pay early to take the
+discount, so their average is negative. Lake Champlain Outdoor is the
+slowest payer that still pays. Hood River Paddle and Pack looks only
+fairly late on average, but the average hides its story: it stopped
+paying in 2025 and holds the largest unpaid amount. An average alone
+can mislead. Always show the open amount next to it.
+
+### Question 11: chargebacks by reason
+
+```{python}
+q11 = query(engine, """
+SELECT reason, status, COUNT(*) AS cases, SUM(amount) AS amount, SUM(fee) AS fees
+FROM chargebacks
+GROUP BY reason, status
+ORDER BY reason, status
+""")
+q11
+```
+
+Almost all chargebacks are fraud, and fraud cases are always lost.
+Pinecrest wins most "not received" disputes. In practice the carrier's
+delivery scan is the evidence that wins them. Fraud cost more than
+\$540,000 in order value, plus the \$15 fee per case. Chapter 28
+builds a model to stop these orders before they ship.
+
+### Question 12: top states for sales tax
+
+```{python}
+q12 = query(engine, """
+SELECT ship_to_state AS state, COUNT(*) AS orders, SUM(merchandise) AS merchandise, SUM(tax) AS tax
+FROM order_header
+WHERE channel = 'web' AND status <> 'cancelled'
+GROUP BY ship_to_state
+ORDER BY tax DESC
+""")
+q12["tax_pct"] = q12.tax / q12.merchandise * 100
+q12.head(6)
+```
+
+California collects the most tax, because it sends the most orders and
+has a high rate. Colorado has more orders than Washington but less tax,
+because its state rate is low. These are simplified statewide base
+rates with no local taxes (@sec-ch15). A real return needs the city and
+county rates too.
+
+### Question 13: customers by acquisition channel
+
+Three CTEs, one per table, joined at the end. Each step stays short and
+readable.
+
+```{python}
+q13 = query(engine, """
+WITH cust AS (
+    SELECT acquisition_channel AS channel, COUNT(*) AS customers
+    FROM customers GROUP BY acquisition_channel
+), spend AS (
+    SELECT channel, SUM(spend) AS spend FROM marketing GROUP BY channel
+), sales AS (
+    SELECT c.acquisition_channel AS channel, COUNT(*) AS orders, SUM(h.merchandise) AS revenue
+    FROM order_header h JOIN customers c ON c.customer_id = h.customer_id
+    WHERE h.status <> 'cancelled'
+    GROUP BY c.acquisition_channel
+)
+SELECT cust.channel, cust.customers, spend.spend, sales.orders, sales.revenue
+FROM cust JOIN spend ON spend.channel = cust.channel JOIN sales ON sales.channel = cust.channel
+ORDER BY cust.customers DESC
+""")
+q13["cost_per_customer"] = q13.spend / q13.customers
+q13["orders_per_customer"] = q13.orders / q13.customers
+q13
+```
+
+The **customer acquisition cost** (CAC) is the marketing spend divided
+by the new customers it brought. Search brings the most customers.
+Social has the highest CAC, about \$40. Email is cheap, because it
+reaches people who already know us. Orders per customer are close to
+two in every channel. @sec-ch20 sets CAC against each customer's
+lifetime value.
+
+### Question 14: the best weekday
+
+The calendar table has one row per day. We join orders to it, count
+orders per day, then average by weekday. We leave out holidays and
+retail events, so Black Friday does not lift the Fridays. The `LEFT
+JOIN` keeps days with no orders, and `COALESCE` turns their empty
+revenue into zero.
+
+```{python}
+q14 = query(engine, """
+WITH daily AS (
+    SELECT c.date, c.weekday, COUNT(h.order_id) AS orders,
+           COALESCE(SUM(h.merchandise), 0) AS revenue
+    FROM calendar c
+    LEFT JOIN order_header h
+      ON h.order_date = c.date AND h.channel = 'web' AND h.status <> 'cancelled'
+    WHERE c.retail_event = '' AND c.holiday = ''
+    GROUP BY c.date, c.weekday
+)
+SELECT weekday, COUNT(*) AS days, AVG(orders) AS avg_orders, AVG(revenue) AS avg_revenue
+FROM daily
+GROUP BY weekday
+ORDER BY avg_orders DESC
+""")
+q14
+```
+
+Monday is the best day and Saturday the quietest, as at many online
+stores. A Monday sells about 30% more than a Saturday.
+
+### Question 15: Black Friday and Cyber Monday, each year
+
+The same calendar join, now keeping only the two big days.
+
+```{python}
+q15 = query(engine, """
+SELECT substr(CAST(c.date AS TEXT), 1, 4) AS year, c.retail_event AS event,
+       COUNT(h.order_id) AS orders, SUM(h.merchandise) AS revenue, SUM(h.discount) AS discount
+FROM calendar c JOIN order_header h ON h.order_date = c.date
+WHERE c.retail_event IN ('Black Friday', 'Cyber Monday')
+  AND h.channel = 'web' AND h.status <> 'cancelled'
+GROUP BY substr(CAST(c.date AS TEXT), 1, 4), c.retail_event
+ORDER BY year, event
+""")
+normal_day = q14.avg_orders.mean()
+q15["times_normal_day"] = q15.orders / normal_day
+q15
+```
+
+```{python}
+#| label: fig-q15-bfcm
+#| fig-cap: "Web revenue on Black Friday and Cyber Monday, 2023 to 2025. Black Friday led in 2023. Cyber Monday has led since 2024."
+pv = q15.pivot_table(index="year", columns="event", values="revenue")
+fig, ax = plt.subplots(figsize=(6, 3.4))
+pv.plot.bar(ax=ax, color=[PLUM, CORAL], width=0.7, rot=0)
+money_axis(ax)
+ax.set_title("Black Friday and Cyber Monday")
+ax.set_xlabel("")
+ax.set_ylabel("Web revenue")
+ax.legend(title="")
+plt.show()
+```
+
+Each big day brings four to eight times the orders of a normal day.
+Black Friday led in 2023, and Cyber Monday has led since. The national
+numbers point the same way: Adobe Analytics reported US online spending
+of \$10.8 billion on Black Friday 2024 and \$13.3 billion on Cyber
+Monday 2024. For Pinecrest the answer to the owner is clear: keep the
+BLACKFRIDAY25 code running through Monday, and staff the warehouses for
+Tuesday.
+
+## The ledger in the same database
+
+In book 1 the ledger lived in a database through the module
+`erp_gl.db`. It describes the ledger's tables with SQLAlchemy classes:
+`business_unit`, `account`, `fiscal_period`, `journal_header`,
+`journal_line`, `party` and `exchange_rate`. None of these names is
+used by the order to cash tables, so both sets fit in one database. That
+is how an ERP works too: orders, receivables and the general ledger
+share one database, and one report can join them.
+
+We build the ledger as in @sec-ch18, with `build_ledger(sim)`: one
+summary entry per month for each kind of activity. `create_schema`
+makes the ledger tables if they are missing and leaves them alone if
+they exist. `save_ledger` writes the accounts, periods and entries.
+
+`save_ledger` adds entries. It does not replace them. Each entry has a
+unique pair of business unit and entry number, so a second save of the
+same ledger would break that rule and fail. To make the cell safe to
+run twice, we first count the entries that are already saved for
+Pinecrest's business unit, PCO01. If the count matches, we skip the
+save. If an older, different ledger is there, we delete its lines and
+headers first.
+
+```{python}
+gl = build_ledger(sim)
+create_schema(engine)                         # ledger tables, next to the documents
+
+def save_ledger_once(gl, engine):
+    """Save the ledger unless the same number of entries is already there."""
+    bu = gl.business_unit
+    with Session(engine) as session:
+        saved = session.scalar(select(func.count()).select_from(JournalHeader)
+                               .where(JournalHeader.business_unit == bu))
+        if saved == len(gl.entries):
+            return 0                          # already saved: nothing to do
+        if saved:                             # an older ledger: remove it, lines first
+            ids = select(JournalHeader.id).where(JournalHeader.business_unit == bu)
+            session.execute(delete(JournalLine).where(JournalLine.header_id.in_(ids)))
+            session.execute(delete(JournalHeader).where(JournalHeader.business_unit == bu))
+        return save_ledger(gl, session)       # save_ledger commits
+
+written = save_ledger_once(gl, engine)
+print(f"Entries in the ledger: {len(gl.entries)}, written in this run: {written}")
+```
+
+The first run writes 480 entries in about a second. Every later run
+writes nothing.
+
+Now the database computes the **trial balance**: the balance of every
+account. With debits as positive and credits as negative numbers, the
+balances must add up to zero. `trial_balance_sql` asks the database
+itself, with one `GROUP BY` over the journal lines.
+
+```{python}
+with Session(engine) as session:
+    tb = pd.DataFrame(trial_balance_sql(session, business_unit=gl.business_unit),
+                      columns=["account", "name", "net"])
+tb["net"] = tb.net.astype(float)
+print(tb[tb.account.str.startswith("4")].to_string(index=False))
+print(f"\nAccounts: {len(tb)}. Sum of all balances: {tb.net.sum():,.2f}")
+assert abs(tb.net.sum()) < 0.005
+```
+
+Revenue accounts are credits, so they are negative. The sum is zero:
+the database agrees that the ledger balances.
+
+### Tie the ledger to the orders, in SQL
+
+With both halves in one database, one query can compare them. The
+ledger credits account 4000, Product Sales - Web, with the merchandise
+of web orders *shipped* in the month (@sec-ch11). So for one month we
+add up the 4000 lines in the ledger, and the merchandise of web orders
+whose shipment falls in that month. The month is a parameter.
+
+```{python}
+tie = query(engine, """
+WITH ledger AS (
+    SELECT SUM(l.credit - l.debit) AS web_sales
+    FROM journal_line l JOIN journal_header h ON h.id = l.header_id
+    WHERE h.business_unit = 'PCO01' AND l.account = '4000' AND h.period = :period
+), documents AS (
+    SELECT SUM(o.merchandise) AS web_sales
+    FROM order_header o JOIN shipments s ON s.order_id = o.order_id
+    WHERE o.channel = 'web' AND substr(CAST(s.ship_date AS TEXT), 1, 7) = :period
+)
+SELECT ledger.web_sales AS ledger, documents.web_sales AS documents
+FROM ledger, documents
+""", period="2025-11").astype(float)
+tie["difference"] = (tie.ledger - tie.documents).round(2) + 0.0   # + 0.0 turns -0.00 into 0.00
+tie
+```
+
+They agree to the cent for November 2025. Notice that the documents
+side joins `shipments`, not just `order_header`, and filters on the ship
+date. Revenue by order date, as in question 1, would not tie: an order
+placed on 30 November and shipped on 1 December is November demand but
+December revenue. Each report must say which date it uses.
+
+## Summary
+
+- Three years of orders, about 114,000 order headers and 207,000 order
+  lines, now live in one database that everyone can ask. SQLite is
+  a file for one analyst. Postgres is a server for a team.
+- `O2C_DATABASE_URL` picks the database. Without it, `get_engine()`
+  uses `sqlite:///pinecrest.db`. `ensure_loaded()` loads the
+  simulation once per database and then skips.
+- `load_simulation()` writes tables parents first, adds primary keys
+  (unique indexes on SQLite), three indexes, and ten foreign keys on
+  Postgres. A `LEFT JOIN` finds orphans on SQLite.
+- SQL used: `SELECT`, `WHERE`, `GROUP BY`, `ORDER BY`, `JOIN`, `LEFT
+  JOIN`, `CASE`, `COALESCE`, CTEs and window functions, with `:name`
+  parameters.
+- Fifteen questions, one query each. Every region grows, the West the
+  least, and the category mix is stable. Insulation loses the most sales
+  to stockouts. December parcels are late. Cyber Monday now beats Black
+  Friday. Hood River's unpaid invoices hide behind a modest average.
+- Book 1's ledger fits in the same database, saved by a cell that is
+  safe to run twice. Its trial balance is zero, and account 4000 ties to
+  shipped web orders for a month.
+
+## Try it yourself
+
+1. Change question 6 to `year="2024"`. Which code cost the most that
+   year? Run the same cell with `year="2023"` without touching the SQL.
+2. Write a query for revenue by region and category for 2025. Which
+   category is strongest in the Mountain region compared with the
+   West? Hint: use a window function with `PARTITION BY region`.
+3. Question 14 leaves out holidays. Write a query that compares orders
+   on each federal holiday with the average of the same weekday. Which
+   holiday sells more than a normal day?
+4. Tie account 4100, Shipping Income, to the `shipping` column of
+   shipped web orders for one month. Then check every month of 2025 in
+   one query, with `GROUP BY` on the period.
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Database | A program that stores data in tables and answers questions about it |
+| SQL | Structured Query Language, the language for asking a relational database |
+| Relational database | A database of tables linked by keys |
+| SQLite | A database in a single file, with no server |
+| Postgres | A database server that many users can use at once |
+| Driver | A small library that lets Python talk to one kind of database |
+| Database URL | One string that names the kind of database, where it is and how to log in |
+| Environment variable | A named setting that the operating system gives to programs |
+| Engine | SQLAlchemy's connection to one database |
+| Scratch database | A temporary database that we delete after use |
+| Primary key | The column or columns that name one row |
+| Composite key | A primary key with more than one column |
+| Foreign key | A rule that a value in a child table must exist in a parent table |
+| Index | A sorted lookup list that makes searches fast |
+| Unique index | An index that also refuses duplicate keys |
+| `GROUP BY` | Makes one row per group, with totals such as `SUM` and `COUNT` |
+| `JOIN` / `LEFT JOIN` | Adds a second table by a key; `LEFT JOIN` keeps rows with no match |
+| Common table expression (CTE) | A named step inside a query, written with `WITH` |
+| Window function | A calculation over a set of rows that keeps every row, written with `OVER` |
+| Parameter | A value passed to a query separately, written `:name` in the SQL |
+| Ad-hoc report | A report that answers one question, for one person, right now |
+| Average order value (AOV) | Revenue divided by the number of orders |
+| Customer acquisition cost (CAC) | Marketing spend divided by the new customers it brought |
+| Trial balance | The balance of every account; debits minus credits add up to zero |

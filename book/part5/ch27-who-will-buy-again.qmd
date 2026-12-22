@@ -1,0 +1,808 @@
+# Who will buy again {#sec-ch27}
+
+**In this chapter**
+
+- How to turn "will this customer order again?" into a machine learning question, with a snapshot date and a 180-day window.
+- How to build features from order history that were really known on the snapshot date, and how to split train and test by time.
+- How a recency rule, logistic regression and gradient boosting compare, scored with ROC AUC, precision in the top 10%, a gains chart and a calibration check.
+- How to pick who gets a win-back coupon with a fixed budget, and why customers who would buy anyway should not get one.
+- How the campaign reaches the general ledger: the postcards as marketing expense, the used codes as sales discounts.
+
+## A budget for 10,000 postcards
+
+It is the first working day of January 2025 at Pinecrest Outfitters. The holiday rush is over.
+The marketing team has a **win-back** budget of \$9,000 for January. A win-back campaign is an
+offer sent to past customers to bring them back to the store. The plan is a printed postcard
+with a code for \$10 off the next order. Printing and postage cost about \$0.90 per card, so the
+budget pays for 10,000 cards.
+
+Pinecrest has almost 37,000 web customers with at least one order. The budget covers only about
+one in four. The marketing lead asks the analytics team a simple question:
+
+> "Which 10,000 customers should get a card?"
+
+@sec-ch20 gave us part of the answer. Its RFM scores sort customers by **recency** (days since the
+last order), **frequency** (number of orders) and **monetary** value (money spent). RFM is a good
+start, but it gives scores from 1 to 5, not a chance to buy. To spend a budget we want a number
+like "this customer has a 23% chance to order in the next six months". Then we can weigh that
+chance against the cost of a card.
+
+This chapter builds that number. It also shows a trap. The customers with the highest chance to
+buy are often the ones who need a coupon the least.
+
+## The question in machine learning words
+
+We want to sort customers into two groups: those who will order again soon and those who will
+not. That is a **binary classification** problem. The answer we want to learn is the **label**.
+Here the label is 1 if the customer places at least one web order in the 180 days after a given
+date, and 0 if not. The facts we use to predict it are the **features**. One row is one customer.
+
+The given date is the **snapshot date**. It is the moment we ask the question. Every feature must
+come from the customer's history up to the snapshot date. The label comes from the 180 days after
+it. A feature that peeks past the snapshot, such as "orders placed in January", is **leakage**. It
+lets the model see the answer, so the model looks better than it is.
+
+We use two snapshots, one to train and one to test. The test snapshot is later in time, so the
+model is judged on a period it never saw. This is how the model will be used: trained on the past,
+applied to today.
+
+```{mermaid}
+%%| label: fig-ch27-snapshots
+%%| fig-cap: "Two snapshots split by time. The model learns from the training snapshot, where we already know who came back in the second half of 2024. We judge it on the test snapshot, the day of the campaign, with buyers counted in the first half of 2025."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A["Order history up to 30 Jun 2024"] --> B["Train features, one row per customer"]
+    C["Orders 1 Jul to 27 Dec 2024"] --> D["Train label: ordered again?"]
+    B --> M["Fit the models"]
+    D --> M
+    E["Order history up to 31 Dec 2024"] --> F["Test features"]
+    G["Orders 1 Jan to 29 Jun 2025"] --> H["Test label"]
+    M --> S["Score every customer"]
+    F --> S
+    S --> J["Judge: ROC AUC, top 10%, gains, calibration"]
+    H --> J
+    S --> K["Pick who gets a postcard"]
+```
+
+| | Train | Test |
+|---|---|---|
+| Snapshot date | 30 June 2024 | 31 December 2024 |
+| Features from | all orders up to the snapshot | all orders up to the snapshot |
+| Label window | 1 July to 27 December 2024 | 1 January to 29 June 2025 |
+| Customers | at least one order before the snapshot | at least one order before the snapshot |
+
+## The data
+
+We load the simulated store from @sec-ch18 and keep web orders that were not cancelled. For each
+order we also compute the **gross margin**, the merchandise amount minus the cost of the goods, as
+in @sec-ch20.
+
+```{python}
+from datetime import date
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from erp_o2c.simulate import cached_simulation
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis
+
+use_book_style()
+pd.set_option("display.width", 120)
+pd.set_option("display.float_format", "{:,.3f}".format)
+sim = cached_simulation()
+oh, ol, returns, customers = sim["order_header"], sim["order_line"], sim["returns"], sim["customers"]
+
+web = oh[(oh.channel == "web") & (oh.status != "cancelled")].copy()
+cost = (ol.qty - ol.qty_cancelled).mul(ol.unit_cost).groupby(ol.order_id).sum()
+web["margin"] = web.merchandise - web.order_id.map(cost)
+web["has_promo"] = web.promo_code != ""
+print(f"{len(web):,} web orders, {web.customer_id.nunique():,} customers")
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its customers are not real. The simulator in @sec-ch18 plays out three
+years of a web store day by day. Each shopper arrives through a marketing channel, has a usual
+device and a home region, and comes back at a personal pace. Recent shoppers are more likely to
+return, December is busy, and some parcels arrive late or come back as returns. Real ERP and shop
+data has the same tables and the same kinds of patterns, so everything you learn here works on
+real data too. The numbers are not facts about any real store.
+:::
+
+### Features known on the snapshot date
+
+The function `snapshot()` builds one row per customer. Here is what each feature means.
+
+| Feature | Meaning |
+|---|---|
+| `recency` | Days from the last order to the snapshot date |
+| `frequency` | Number of orders up to the snapshot |
+| `monetary` | Merchandise spent up to the snapshot, in dollars |
+| `tenure` | Days from the first order to the snapshot: how long we have known the customer |
+| `aov` | **Average order value**: monetary divided by frequency |
+| `promo_share` | Share of the customer's orders that used a promo code (@sec-ch22) |
+| `returns` | Units the customer sent back that had arrived by the snapshot (@sec-ch13) |
+| `late_deliveries` | Orders that arrived after the promised date, delivered by the snapshot |
+| `acquisition_channel`, `device`, `region` | How the customer first came, their usual device, where they live |
+
+Two details guard against leakage. A return counts only if its `return_date` is on or before the
+snapshot. A late delivery counts only if the parcel was delivered by then. On 30 June we cannot
+know about a parcel that is still on the truck.
+
+Customers who placed a fraud order on or before the snapshot are left out, as in @sec-ch20. A
+fraud order uses stolen card details, so that "customer" is not a shopper to win back. Chapter 28
+looks at how to spot fraud.
+
+```{python}
+def snapshot(as_of, horizon=180):
+    """One row per customer: features known on `as_of`, label from the next `horizon` days."""
+    as_of = pd.Timestamp(as_of)
+    hist = web[web.order_date <= as_of]
+    fraud = hist.loc[hist.is_fraud, "customer_id"].unique()
+    hist = hist[~hist.customer_id.isin(fraud)]
+    g = hist.groupby("customer_id")
+    f = pd.DataFrame({
+        "recency": (as_of - g.order_date.max()).dt.days,
+        "frequency": g.size(),
+        "monetary": g.merchandise.sum(),
+        "tenure": (as_of - g.order_date.min()).dt.days,
+        "promo_share": g.has_promo.mean()})
+    f["aov"] = f.monetary / f.frequency
+    late = hist[hist.late & (hist.delivery_date <= as_of)]
+    f["late_deliveries"] = late.groupby("customer_id").size().reindex(f.index, fill_value=0)
+    back = returns[returns.return_date <= as_of].merge(hist[["order_id", "customer_id"]], on="order_id")
+    f["returns"] = back.groupby("customer_id").qty_returned.sum().reindex(f.index, fill_value=0)
+    f = f.join(customers.set_index("customer_id")[["acquisition_channel", "device", "region"]])
+    future = web[(web.order_date > as_of) & (web.order_date <= as_of + pd.Timedelta(days=horizon))]
+    f["bought_again"] = f.index.isin(future.customer_id).astype(int)
+    return f, len(fraud)
+
+train, fraud_tr = snapshot("2024-06-30")
+test, fraud_te = snapshot("2024-12-31")
+for name, f, nf in (("train", train, fraud_tr), ("test", test, fraud_te)):
+    print(f"{name}: {len(f):,} customers ({nf} fraud left out), bought again {f.bought_again.mean():.1%}")
+```
+
+```{python}
+train.head(3)
+```
+
+The test snapshot has about 10,000 more customers than the training one, because the store kept
+finding new shoppers in the second half of 2024. The two label rates differ too: 19.0% in training
+and 14.4% in test. The training window holds Black Friday and December, the busiest weeks of the
+year. The test window is January to June, a calmer half year. Keep this in mind. It matters when
+we check the probabilities.
+
+## What the simulator put in
+
+Before we fit a model, we read the rules that made the data. That tells us what a good model
+*should* find. In `simulate.py`, every day a share of web orders comes from returning shoppers.
+For each order of a returning shopper, the simulator picks one past customer. Customer $i$ gets
+picked with a weight
+
+$$
+w_i = \text{pace}_i \times e^{-\text{gap}_i / 240}
+$$
+
+- $\text{pace}_i$ is a hidden number given to each shopper at the first order, drawn from a gamma
+  distribution. Some shoppers have a high pace and buy often, most have a low one.
+- $\text{gap}_i$ is the number of days since the customer's last order. The weight halves about
+  every 166 days. Customers who ordered in the last three days are not picked.
+- The weights of all past customers compete for the same daily number of returning orders. When
+  the store has more past customers, each one's chance gets smaller.
+
+In the code it is one line, `rw = prop * np.exp(-gap / 240.0) * (gap > 3)`, where `prop` is the
+pace. Nothing else enters the weight. The acquisition channel, the device, the region, the money spent,
+promo codes, returns and late parcels do not change who comes back. So we expect:
+
+| Feature | Should it matter? | Why |
+|---|---|---|
+| Recency | Yes, strongly | It is the gap in $e^{-\text{gap}/240}$ |
+| Frequency | Yes | The pace is hidden, but a high pace leaves a trace: more orders so far |
+| Tenure | A little | Frequency per year of tenure is a cleaner trace of the pace |
+| Monetary, average order value | Hardly | Basket size is random, so money only repeats what frequency says |
+| Channel, device, region, promo share | No | Not in the rule |
+| Returns, late deliveries | No, as a cause | Not in the rule, but see below |
+
+@fig-ch27-drivers shows the first two rows of this table in the data.
+
+```{python}
+#| label: fig-ch27-drivers
+#| fig-cap: "Training snapshot (30 June 2024): share of customers who ordered again in the next 180 days, by days since the last order. Each line is a group of customers by the number of orders they had placed. Recent and frequent customers come back the most."
+bands = [0, 30, 60, 90, 180, 270, 365, 545]
+labels = ["0-30", "31-60", "61-90", "91-180", "181-270", "271-365", "366+"]
+d = train.assign(band=pd.cut(train.recency, bands, labels=labels, include_lowest=True),
+                 orders=pd.cut(train.frequency, [0, 1, 2, 99], labels=["1 order", "2 orders", "3 or more"]))
+rate = d.groupby(["band", "orders"], observed=True).bought_again.mean().unstack()
+fig, ax = plt.subplots(figsize=(8, 3.8))
+for col, color in zip(rate.columns, [GREY, CORAL, PLUM]):
+    ax.plot(rate.index.astype(str), rate[col] * 100, marker="o", color=color, label=col)
+ax.set_xlabel("Days since the last order (recency)")
+ax.set_ylabel("Ordered again in 180 days (%)")
+ax.set_title("Recent and frequent customers come back")
+ax.legend()
+plt.show()
+```
+
+Each line falls from left to right: the longer since the last order, the lower the chance. And at
+every recency, customers with more orders come back more often. Now look at late deliveries and
+returns.
+
+```{python}
+for col in ["late_deliveries", "returns"]:
+    t = train.groupby(train[col].clip(upper=2)).agg(customers=("bought_again", "size"),
+        bought_again=("bought_again", "mean"), avg_orders=("frequency", "mean"))
+    print(t.rename(index={2: "2+"}).to_string(formatters={"bought_again": "{:.1%}".format}), "\n")
+```
+
+This looks like a surprise. Customers who suffered two or more late parcels came back more often
+(52.7%) than customers with none (18.2%). The last column explains it. Customers with two or more
+late parcels had placed 6.6 orders on average, against 1.6 for the rest. More orders means more
+chances for a parcel to be late, and more chances for a return. Late deliveries and returns here
+are a **proxy** for frequency: they travel with it, but they do not cause anything.
+
+::: {.callout-warning title="Correlation is not cause"}
+In the simulator, a late parcel never makes anyone less likely to come back. In a real store it
+usually does: a parcel that misses a birthday or a trip can lose a customer. Real data would mix
+both effects, the proxy for "buys a lot" and the real harm. A model that only predicts will happily
+use the proxy. Do not read a positive weight on late deliveries as "late parcels are good for
+business". To measure the real harm you need a fair comparison, for example customers with the
+same order history, with and without a late parcel.
+:::
+
+## A simple baseline: the recency rule
+
+Every model needs a **baseline**, a simple rule to beat. Ours is the recency rule: rank customers
+by days since the last order, most recent first. It needs no training, and many stores use it
+today ("email everyone who bought in the last 90 days").
+
+To score any ranking we use two numbers.
+
+- **ROC AUC** (area under the ROC curve) answers: if we pick one customer who came back and one
+  who did not, how often does the ranking put the buyer higher? 0.5 is a coin toss, 1.0 is
+  perfect. It looks at the whole list at once.
+- **Precision in the top 10%** answers: of the 10% of customers with the best scores, what share
+  really ordered? This is closer to the business question, because the budget only covers the top
+  of the list.
+
+```{python}
+from sklearn.metrics import roc_auc_score
+
+def top_share_precision(y, score, share=0.10):
+    """Share of real buyers among the customers with the highest scores."""
+    n = int(len(y) * share)
+    best = np.argsort(-np.asarray(score), kind="stable")[:n]
+    return np.asarray(y)[best].mean()
+
+y_test = test.bought_again
+scores = {"Recency rule": -test.recency}
+print(f"Recency rule: ROC AUC {roc_auc_score(y_test, scores['Recency rule']):.3f}, "
+      f"precision in top 10% {top_share_precision(y_test, scores['Recency rule']):.1%}, "
+      f"base rate {y_test.mean():.1%}")
+```
+
+The recency rule is already useful. Only 14.4% of all customers ordered in the first half of 2025,
+but 36.0% of the most recent tenth did. Its ROC AUC is 0.764.
+
+## Logistic regression
+
+**Logistic regression** is the classic model for a yes or no question. It works in two steps.
+First it adds up the features, each times a weight, into one score $z$. Then it bends the score
+into a probability between 0 and 1 with an S-shaped curve, the **logistic** or **sigmoid**
+function.
+
+$$
+p = \frac{1}{1 + e^{-z}}, \qquad z = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \dots + \beta_k x_k
+$$
+
+- $p$ is the predicted probability that the customer orders again in the next 180 days.
+- $x_1, \dots, x_k$ are the features of the customer, such as recency and frequency.
+- $\beta_1, \dots, \beta_k$ are the weights the model learns. A positive weight raises the
+  probability, a negative weight lowers it.
+- $\beta_0$ is the **intercept**, the score of a customer whose features are all zero.
+- $e^{-z}$ is the number $e \approx 2.718$ raised to the power $-z$. When $z$ is large, $e^{-z}$ is
+  near 0 and $p$ is near 1. When $z$ is very negative, $p$ is near 0. When $z = 0$, $p = 0.5$.
+
+In Python the curve is one line: `p = 1 / (1 + np.exp(-z))`. scikit-learn computes it for us in
+`predict_proba`.
+
+Two preparation steps help. `StandardScaler` **scales** each number feature: it subtracts the
+average and divides by the standard deviation. Then recency (hundreds of days) and promo share (0
+to 1) are on the same scale, and the weights can be compared. `OneHotEncoder` turns each text
+feature into 0/1 columns, one per value. With `drop="first"` the first value of each feature is the
+reference, so "social" means "compared with direct".
+
+```{python}
+from sklearn.compose import ColumnTransformer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+numeric = ["recency", "frequency", "monetary", "tenure", "aov", "promo_share", "returns", "late_deliveries"]
+category = ["acquisition_channel", "device", "region"]
+features = numeric + category
+
+prep = ColumnTransformer([("num", StandardScaler(), numeric),
+                          ("cat", OneHotEncoder(drop="first"), category)])
+logit = make_pipeline(prep, LogisticRegression(max_iter=1000))
+logit.fit(train[features], train.bought_again)
+scores["Logistic regression"] = logit.predict_proba(test[features])[:, 1]
+
+coef = pd.Series(logit[-1].coef_[0], index=logit[0].get_feature_names_out())
+coef.index = coef.index.str.replace("num__", "").str.replace("cat__", "")
+print(f"intercept {logit[-1].intercept_[0]:.3f}")
+print(coef.reindex(coef.abs().sort_values(ascending=False).index).round(3).head(8).to_string())
+```
+
+The two largest weights are the ones the simulator rule predicts. Recency has a weight of about
+$-0.77$: one standard deviation more days since the last order lowers the score by 0.77. Frequency
+has $+0.50$. Every other weight is small. Returns and late deliveries are near zero, because
+frequency already tells the model what they would add.
+
+The intercept, $-1.689$, is the score of a customer with average numbers in every feature and the
+reference values: direct, desktop, Midwest. Through the S-curve that is
+$1 / (1 + e^{1.689}) \approx 15.6\%$.
+
+@fig-ch27-scurve shows the S-curve with real data on top. We sort the training customers by their
+score $z$ into 20 groups and plot the real share of each group that came back.
+
+```{python}
+#| label: fig-ch27-scurve
+#| fig-cap: "The S-curve of logistic regression on the training snapshot. The line is the model's probability for each value of the score z. The dots are the real share of customers who ordered again, in 20 groups of equal size sorted by z. The dots follow the curve."
+z = logit.decision_function(train[features])
+groups = pd.qcut(z, 20, labels=False)
+dots = pd.DataFrame({"z": z, "y": train.bought_again}).groupby(groups).mean()
+grid = np.linspace(z.min(), 3, 200)
+fig, ax = plt.subplots(figsize=(8, 3.8))
+ax.plot(grid, 100 / (1 + np.exp(-grid)), color=PLUM, label="Model: 1 / (1 + e^(-z))")
+ax.scatter(dots.z, dots.y * 100, color=CORAL, zorder=3, label="Real share, 20 groups")
+ax.set_xlabel("Score z (weighted sum of the scaled features)")
+ax.set_ylabel("Ordered again in 180 days (%)")
+ax.set_title("Logistic regression bends a straight score into a probability")
+ax.legend()
+plt.show()
+```
+
+The dots follow the curve. About three customers in four sit at the bottom left, with scores
+below $-1$ and chances below 27%. A small group of recent, frequent customers sits higher up the curve.
+
+## Gradient boosting
+
+The second model is **gradient boosting**, here scikit-learn's
+`HistGradientBoostingClassifier`. It builds many small decision trees, one after the other. Each
+new tree tries to fix the mistakes of the trees before it. A tree can learn bends and interactions
+on its own, such as "recency matters more for customers with many orders". Logistic regression
+cannot, unless we build those features by hand. Trees do not need scaled features, and this
+model reads text features directly when we give them the pandas `category` type.
+
+```{python}
+from sklearn.ensemble import HistGradientBoostingClassifier
+
+def as_categories(frame, like=None):
+    out = frame[features].copy()
+    for c in category:
+        cats = like[c].cat.categories if like is not None else sorted(out[c].unique())
+        out[c] = pd.Categorical(out[c], categories=cats)
+    return out
+
+X_train = as_categories(train)
+X_test = as_categories(test, like=X_train)
+boost = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, max_leaf_nodes=15,
+                                       categorical_features="from_dtype", random_state=27)
+boost.fit(X_train, train.bought_again)
+scores["Gradient boosting"] = boost.predict_proba(X_test)[:, 1]
+```
+
+We keep the model small: 200 trees of at most 15 leaves each, learning slowly (`learning_rate`
+0.05). It trains in well under a second.
+
+## Scores on the test snapshot
+
+```{python}
+rows = []
+for name, s in scores.items():
+    p10 = top_share_precision(y_test, s)
+    rows.append({"model": name, "roc_auc": roc_auc_score(y_test, s),
+                 "precision_top10": p10, "lift_top10": p10 / y_test.mean()})
+results = pd.DataFrame(rows).set_index("model")
+results.style.format({"roc_auc": "{:.3f}", "precision_top10": "{:.1%}", "lift_top10": "{:.2f}"})
+```
+
+Both models beat the recency rule. Logistic regression reaches a ROC AUC of 0.794 and gradient
+boosting 0.793. In the top 10%, 49.0% of the customers picked by logistic regression ordered again,
+against 36.0% for the recency rule.
+
+The last column is the **lift**: precision in the top 10% divided by the base rate of 14.4%. A lift
+of 3.41 means that a customer in the model's top tenth is 3.41 times as likely to order as a
+customer picked at random. The recency rule's lift is 2.50.
+
+The fancier model does not win. That is not a failure. The simulator's rule is simple: a pace,
+traced by frequency, and an exponential fade with recency. A straight score through an S-curve
+captures most of it. Gradient boosting has nothing extra to find. On real data, with more messy
+interactions, boosting often wins by a little. Always check before you assume it.
+
+### The gains chart
+
+A **gains chart** shows the whole list, not only the top tenth. Sort customers by score. Walk down
+the list. At each point, plot the share of customers contacted (across) against the share of all
+real buyers reached (up).
+
+```{python}
+#| label: fig-ch27-gains
+#| fig-cap: "Cumulative gains on the test snapshot (31 December 2024, buyers in the first 180 days of 2025). Sort customers by score, contact the top share on the x axis, and read the share of all real buyers you reach. The grey diagonal is a random list. Both models sit above the recency rule, and almost on top of each other."
+def gains(y, score):
+    order = np.argsort(-np.asarray(score), kind="stable")
+    hit = np.asarray(y)[order].cumsum() / np.asarray(y).sum()
+    return np.arange(1, len(hit) + 1) / len(hit), hit
+
+fig, ax = plt.subplots(figsize=(6.5, 4.2))
+for (name, s), color in zip(scores.items(), [GOLD, PLUM, CORAL]):
+    x, hit = gains(y_test, s)
+    ax.plot(x * 100, hit * 100, color=color, label=name)
+ax.plot([0, 100], [0, 100], color=GREY, ls="--", label="Random list")
+ax.axvline(10, color=GREY, lw=0.8)
+ax.set_xlabel("Customers contacted, highest scores first (%)")
+ax.set_ylabel("Real buyers reached (%)")
+ax.set_title("Cumulative gains: who to contact first")
+ax.legend()
+plt.show()
+for name, s in scores.items():
+    x, hit = gains(y_test, s)
+    print(f"{name}: top 10% reaches {hit[int(len(hit) * 0.1) - 1]:.1%} of buyers, "
+          f"top 30% reaches {hit[int(len(hit) * 0.3) - 1]:.1%}")
+```
+
+A random list reaches 10% of the buyers with 10% of the customers, the grey diagonal. The model
+reaches 34.1% of the buyers in its top 10%. The recency rule reaches 25.0%. At 30% of the list the
+gap closes: 66.2% for the model against 62.9% for the rule. The model helps most at the very top
+of the list, which is where a small budget is spent.
+
+### Does the model agree with the simulator?
+
+**Permutation importance** asks how much the test ROC AUC drops when we shuffle one feature and
+leave the others alone. A feature the model relies on causes a big drop. A feature it ignores
+causes none.
+
+```{python}
+from sklearn.inspection import permutation_importance
+
+imp = permutation_importance(boost, X_test, y_test, scoring="roc_auc", n_repeats=3, random_state=27)
+importance = pd.Series(imp.importances_mean, index=features).sort_values(ascending=False)
+print(importance.round(4).to_string())
+```
+
+The model found the rule. Recency matters most (a drop of 0.162), frequency second (0.065) and
+tenure a little (0.009). Every other feature, including the channel, the device, returns and late
+deliveries, scores zero. This is exactly what the table in "What the simulator put in" predicted.
+
+### Can we trust the probabilities?
+
+A ranking is enough to pick the top 10,000. But the value of a card depends on the *size* of the
+chance, so we also need honest probabilities. A model is **calibrated** when its probabilities
+match reality: of all customers given 20%, about 20 in 100 should buy.
+
+```{python}
+#| label: fig-ch27-calibration
+#| fig-cap: "Calibration on the test snapshot. Customers are sorted by predicted probability into ten groups of equal size. Each dot is a group: the average prediction (across) against the real share who ordered again (up). A calibrated model lies on the dashed diagonal. Both models sit a little below it: they promise more buyers than came."
+fig, ax = plt.subplots(figsize=(5.5, 4.4))
+for name, color in (("Logistic regression", PLUM), ("Gradient boosting", CORAL)):
+    s = pd.Series(scores[name], index=test.index)
+    tenth = pd.qcut(s.rank(method="first"), 10, labels=False)
+    cal = pd.DataFrame({"pred": s, "real": y_test}).groupby(tenth).mean()
+    ax.plot(cal.pred * 100, cal.real * 100, marker="o", color=color, label=name)
+ax.plot([0, 60], [0, 60], color=GREY, ls="--")
+ax.set_xlabel("Average predicted probability (%)")
+ax.set_ylabel("Real share who ordered again (%)")
+ax.set_title("Are the probabilities honest?")
+ax.legend()
+plt.show()
+for name in ("Logistic regression", "Gradient boosting"):
+    print(f"{name}: average prediction {scores[name].mean():.1%}, real {y_test.mean():.1%}")
+print(f"Training window rate {train.bought_again.mean():.1%}, test window rate {y_test.mean():.1%}")
+```
+
+Both curves run a little below the diagonal. On average the models promise 17.2% and 16.9%, but
+14.4% of customers bought. The reason is the one we saw earlier. The models learned on a window
+with Black Friday and December, where 19.0% came back. The test window is January to June. The
+ranking still holds, but the probabilities carry the busy season with them.
+
+Two simple fixes exist. Train on a snapshot whose label window covers the same months, for
+example 31 December 2023 with buyers in the first half of 2024. Or **recalibrate**: keep the
+model, and adjust its probabilities on a recent period with known outcomes. The first fix is one of
+the exercises at the end.
+
+## From probability to postcards
+
+Now the budget. For each customer, the **expected value** of sending a card is what we expect to
+gain minus what we expect to pay.
+
+$$
+\text{EV}_i = p_i \times m - (c + p_i \times v)
+$$
+
+- $p_i$ is the model's probability that customer $i$ orders in the next 180 days.
+- $m$ is the expected gross margin of one order, in dollars. We use the average margin of all web
+  orders up to the snapshot. The simulator picks each basket at random, so a customer's past
+  basket size does not predict the next one.
+- $c$ is the cost of one card, \$0.90 for print and postage.
+- $v$ is the coupon, \$10. A customer who orders uses the code, so we pay it with probability
+  $p_i$.
+
+The term in brackets is the **coupon cost**: the card for sure, and the discount if the code is
+used. A card is worth sending when $\text{EV}_i > 0$, which means $p_i > c / (m - v)$.
+
+```{python}
+hist24 = web[(web.order_date <= "2024-12-31") & ~web.is_fraud]
+MARGIN = hist24.margin.mean()       # expected gross margin of one order
+COUPON = 10.00                      # dollars off the next order
+CARD = 0.90                         # print and postage per postcard
+BUDGET = 9_000.00                   # January win-back budget for postcards
+
+plan = test[["recency", "frequency"]].copy()
+plan["p"] = scores["Logistic regression"]
+plan["ev"] = plan.p * MARGIN - (CARD + plan.p * COUPON)
+plan["bought"] = y_test
+n_cards = int(round(BUDGET / CARD))
+print(f"Expected margin per order ${MARGIN:,.2f}, cards in budget {n_cards:,}, "
+      f"customers {len(plan):,}, break-even probability {CARD / (MARGIN - COUPON):.1%}")
+```
+
+The break-even chance is only 1.2%, so almost every customer is "worth" a card by this formula.
+The budget, not the formula, is the limit. We compare four plans: send to nobody, to everyone, to
+the 10,000 most recent customers, and to the 10,000 with the highest expected value. For each plan
+we show two numbers. The first is the expected value by the model. The second counts the customers
+who really ordered in the first half of 2025.
+
+```{python}
+def campaign(mask):
+    """Value of mailing the customers in `mask`, counting every purchase as won by the coupon."""
+    g = plan[mask]
+    return {"cards": len(g), "card_cost": len(g) * CARD,
+            "expected_value": g.ev.sum(),
+            "value_from_2025": g.bought.sum() * (MARGIN - COUPON) - len(g) * CARD}
+
+top_model = plan.ev.rank(ascending=False, method="first") <= n_cards
+top_recency = plan.recency.rank(method="first") <= n_cards
+options = {"Nobody": plan.p < -1, "Everyone": plan.p >= 0,
+           "Top by recency rule": top_recency, "Top by model": top_model}
+naive = pd.DataFrame({k: campaign(m) for k, m in options.items()}).T
+naive.style.format({"cards": "{:,.0f}", "card_cost": "${:,.0f}",
+                    "expected_value": "${:,.0f}", "value_from_2025": "${:,.0f}"})
+```
+
+By this table the model's list is the best use of the budget, about \$17,000 ahead of the recency
+list. Sending to everyone looks even better, because every customer has a positive expected value.
+
+But this table has a hidden flaw.
+
+## People who would buy anyway
+
+Pinecrest has never mailed a win-back card. So the customers who ordered in the first half of
+2025 did it **without** any coupon. The model predicts exactly that: the chance to buy with no
+card. The table above credits every one of those orders to the card. That is wrong.
+
+Think of four kinds of customers.
+
+| Group | Without a card | With a card | What the card does |
+|---|---|---|---|
+| Sure things | buys | buys | Nothing, except give away \$10 |
+| Persuadables | does not buy | buys | Wins an order: the only group that pays |
+| Lost causes | does not buy | does not buy | Wastes \$0.90 |
+| Do not disturb | buys | does not buy | Loses an order (some people dislike mail) |
+
+A card earns money only through the persuadables. The model finds people likely to buy. Many of
+them are sure things. A sure thing who gets a card still orders, uses the code and pays \$10 less.
+@sec-ch22 met the same idea for promotions: the discount on units people would have bought anyway
+is a cost, not a gain. And @sec-ch20 already warned against deep discounts for champions.
+
+Measuring the effect of an action on each person is called **uplift modelling**. The **uplift** is
+the change in a customer's chance to buy caused by the card. Uplift models need data from a test
+where some customers got the card and some, chosen at random, did not. Pinecrest has no such data
+yet, so we do not build one. But we can still ask an honest question that needs no guess: how many
+*extra* buyers must the card create in a group to pay for itself?
+
+The cost of mailing a group is the cards, plus \$10 for each customer who would have bought anyway.
+Each extra buyer the card creates brings $m - v$, the margin of the order after the coupon. The
+**break-even lift** is the cost divided by $m - v$, as a share of the group.
+
+```{python}
+plan["decile"] = pd.qcut(plan.p.rank(method="first", ascending=False), 10, labels=range(1, 11))
+by_decile = plan.groupby("decile", observed=True).agg(
+    customers=("p", "size"), predicted=("p", "mean"), bought_anyway=("bought", "mean"))
+by_decile["break_even_lift"] = (CARD + by_decile.bought_anyway * COUPON) / (MARGIN - COUPON)
+by_decile.style.format({"predicted": "{:.1%}", "bought_anyway": "{:.1%}", "break_even_lift": "{:.1%}"})
+```
+
+```{python}
+#| label: fig-ch27-breakeven
+#| fig-cap: "The test snapshot in ten groups by predicted probability, highest first. Bars: the share who ordered in the first half of 2025 without any coupon. Dots: the extra share of buyers the coupon must create in that group to pay for its cards and for the discounts given to people who would have bought anyway. The surest customers need the largest push."
+fig, ax = plt.subplots(figsize=(8, 3.8))
+x = np.arange(1, 11)
+ax.bar(x, by_decile.bought_anyway * 100, color=ROSE, label="Bought anyway (no coupon)")
+ax.plot(x, by_decile.break_even_lift * 100, color=PLUM, marker="o",
+        label="Extra buyers needed to break even")
+ax.set_xticks(x)
+ax.set_xlabel("Group by predicted probability (1 = highest)")
+ax.set_ylabel("Share of the group (%)")
+ax.set_title("A coupon for a sure customer is expensive")
+ax.legend()
+plt.show()
+```
+
+In the top group, 49.0% of customers ordered with no card at all. Mailing them gives away about
+\$5 per card in discounts. The card must turn another 7.4% of the group into buyers just to break
+even. In the bottom group, the card must create 1.3 extra buyers per 100, but only 1.2 per 100 buy
+anyway. The card would have to more than double their buying. Neither end is a safe bet.
+
+### A plan for January
+
+Without uplift data, many stores use a middle path.
+
+1. Leave out the surest tenth. They get a thank-you email instead, which costs almost nothing.
+2. Mail the next 10,000 customers by score. They are likely enough to respond, and fewer of them
+   would buy anyway.
+3. Keep back a random 10% of them as a **holdout group**. They get no card. In July, compare the
+   buying of the mailed group with the holdout group. The difference is the real uplift.
+
+```{python}
+rng = np.random.default_rng(27)
+rank = plan.p.rank(ascending=False, method="first")
+skip = int(len(plan) * 0.10)                         # the surest tenth: a thank-you email instead
+chosen = plan[(rank > skip) & (rank <= skip + n_cards)].copy()
+chosen["holdout"] = rng.random(len(chosen)) < 0.10   # kept back to measure the real effect
+mailed = chosen[~chosen.holdout]
+for name, g in (("Top by model", plan[top_model]), ("Chosen and mailed", mailed)):
+    need = (len(g) * CARD + g.bought.sum() * COUPON) / (MARGIN - COUPON)
+    print(f"{name}: {len(g):,} cards, bought anyway {g.bought.mean():.1%}, "
+          f"extra buyers needed {need:,.0f} ({need / len(g):.1%} of the group)")
+print(f"Holdout: {chosen.holdout.sum():,} customers, card cost ${len(mailed) * CARD:,.2f}")
+```
+
+The plain top-10,000 list would need 540 extra buyers to break even, 5.4% of the group, because a
+third of it would buy anyway. The chosen list needs 354 extra buyers, 3.9% of the 8,988 mailed
+customers. The 1,012 customers in the holdout cost nothing and turn next year's guess into a
+measurement. With that data the store can train an uplift model and mail the persuadables
+directly.
+
+::: {.callout-tip title="In the real world"}
+Large retailers and email tools treat the holdout group as part of every campaign, not an extra.
+Without it, a campaign report counts every order from a mailed customer as a win, and the
+campaign always looks like a success. Ask for the holdout before the first card is printed. It
+cannot be built afterwards.
+:::
+
+## The campaign in the general ledger
+
+Every module in this series posts into the general ledger from book 1. A **journal entry** records
+one business event as equal debits and credits. The campaign creates two kinds of entries.
+
+First, the print shop's invoice for the cards. It is a **marketing expense**, account 6300
+Marketing and Advertising, charged to department D500 Marketing. Until we pay the print shop, we
+owe it the money: account 2000 Accounts Payable. Paying the invoice later is the usual payables
+step of book 2.
+
+```{python}
+from erp_gl import JournalEntry, Ledger
+from erp_o2c.sample_data import BUSINESS_UNIT, COMPANY, pinecrest_chart
+
+gl = Ledger(chart=pinecrest_chart(), company=COMPANY, business_unit=BUSINESS_UNIT)
+card_cost = round(len(mailed) * CARD, 2)
+gl.post(JournalEntry(date(2025, 1, 6), "Win-back postcards, print and postage", source="AP",
+                     reference="VCH-WB2501")
+        .debit("6300", card_cost, department="D500")
+        .credit("2000", card_cost))
+gl.lines_frame()[["date", "reference", "account", "account_name", "department", "debit", "credit"]]
+```
+
+Note what we do not post. The codes on the cards are not a debt on the day they are mailed. A
+customer who never orders never uses the code, and the card was not part of an earlier sale. So,
+like most stores, we book nothing for the coupons until a code is used.
+
+Second, the orders that use a code. The coupon lowers the price the customer pays. We could post
+the sale at the lower price, as the web invoices of @sec-ch11 do with promo discounts. Many stores
+prefer to post the full price to sales and the coupon to a separate minus account. Then the
+income statement shows how much the coupons cost. Pinecrest uses account 4910 Sales Discounts, the
+minus revenue account that @sec-ch14 used for early payment discounts.
+
+Pinecrest never mailed these cards, so we have no real redemptions. As an illustration, suppose
+every mailed customer who ordered in January 2025 used the code on the first January order. We post
+one summary entry for those orders. The sales tax is computed on the price after the coupon, as in
+our simplified tax rules (@sec-ch15).
+
+```{python}
+jan = web[web.customer_id.isin(mailed.index) & web.order_date.between("2025-01-01", "2025-01-31")]
+jan = jan.sort_values("order_date").drop_duplicates("customer_id")   # one code per customer
+gross = round(jan.merchandise.sum(), 2)
+coupons = round(len(jan) * COUPON, 2)
+tax = round((jan.tax * (jan.merchandise - COUPON) / jan.merchandise).sum(), 2)
+shipping = round(jan.shipping.sum(), 2)
+paid = round(gross - coupons + shipping + tax, 2)
+gl.post(JournalEntry(date(2025, 1, 31), "Web sales with win-back codes, January", source="AR",
+                     reference="WEB-WB2501")
+        .debit("1050", paid).debit("4910", coupons, department="D100")
+        .credit("4000", gross, department="D100").credit("4100", shipping, department="D100")
+        .credit("2200", tax))
+print(f"{len(jan):,} January orders would carry a code: gross ${gross:,.2f}, coupons ${coupons:,.2f}")
+tb = gl.trial_balance()
+tb
+```
+
+```{python}
+sales = float(gl.balance("4000"))
+discounts = -float(gl.balance("4910"))       # a minus account: its balance sits on the debit side
+print(f"Product sales ${sales:,.2f} - sales discounts ${discounts:,.2f} = net ${sales - discounts:,.2f}")
+print(f"Campaign cost so far: cards ${float(gl.balance('6300')):,.2f} + discounts ${discounts:,.2f}")
+```
+
+The trial balance balances. Product sales stay at the full price on account 4000. The coupons sit
+on 4910 as a debit, so net product sales are lower by \$4,370. The campaign now shows in two places
+in the income statement. The cards are \$8,089.20 of marketing expense. The codes used in January
+are \$4,370 of sales discounts. A finance team watches both. If the holdout group shows
+that most of these January buyers would have ordered anyway, the \$4,370 bought nothing.
+
+::: {.callout-note title="Common mistakes"}
+- **Leaking the future.** Counting returns or late parcels that happened after the snapshot, or
+  using the customer's status on the day you run the code instead of on the snapshot date.
+- **Shuffling across time.** A random train and test split mixes the two snapshots, so the model
+  sees the same season and the same customers in both. Split by time.
+- **Judging by accuracy.** With 14.4% buyers, a model that says "nobody buys" is 85.6% accurate
+  and useless. Use ROC AUC, precision at the top and a gains chart.
+- **Mailing the top of the list.** High probability is not high uplift. The surest customers cost
+  the most in discounts.
+- **Trusting probabilities from another season.** A model trained on a busy window promises too
+  many buyers in a calm one. Check calibration before you multiply by money.
+:::
+
+## Summary
+
+- "Who will buy again?" is a binary classification problem. Features come from the history up to
+  a **snapshot date**, and the label from the 180 days after it. Train and test snapshots are
+  split by time.
+- The simulator brings shoppers back with a weight of a hidden personal pace times
+  $e^{-\text{gap}/240}$. Recency and frequency should matter. Channel, device, region, money, promos,
+  returns and late parcels should not.
+- Late deliveries and returns go with buying again in this data only because they come with more
+  orders. They are a proxy, not a cause.
+- The recency rule reaches a ROC AUC of 0.764 and 36.0% precision in the top 10%. Logistic
+  regression reaches 0.794 and 49.0%, a lift of 3.41. Gradient boosting is no better, because the
+  pattern is simple.
+- Permutation importance agrees with the simulator: recency first, frequency second, the rest
+  close to zero.
+- The models promise 17.2% buyers where 14.4% came, because they learned on a window with the
+  holiday season. Check calibration before using probabilities as money.
+- The expected value of a card is $p \times m - (c + p \times v)$. That formula credits the card
+  with orders that would have happened anyway. The break-even lift shows the cost of mailing sure
+  things. A holdout group measures the real effect.
+- The cards post as Dr 6300 Marketing and Advertising, Cr 2000 Accounts Payable. Used codes post
+  to 4910 Sales Discounts and reduce net revenue.
+
+## Try it yourself
+
+1. Train on the snapshot of 31 December 2023 (buyers in the first half of 2024) and test on 31
+   December 2024 again. Is the model better calibrated now? Does the ROC AUC change?
+2. Add a feature `orders_per_year = frequency / (tenure + 30) * 365`. Does logistic regression gain
+   anything? Does gradient boosting? Explain the answer with the simulator's pace.
+3. Drop recency and frequency from the features. What ROC AUC do the models reach with the rest?
+   Which feature takes the lead, and why?
+4. Change the coupon to \$20 and the card to \$0.60. How do the break-even lifts by group change?
+   Which groups would you mail now?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Win-back campaign | An offer sent to past customers to bring them back |
+| Snapshot date | The day we ask the question; features come from before it, the label from after it |
+| Label | The answer the model learns, here "ordered again within 180 days" |
+| Leakage | A feature that uses information from after the snapshot date |
+| Baseline | A simple rule that a model must beat, here the recency rule |
+| Logistic regression | A model that adds weighted features into a score and bends it into a probability with an S-curve |
+| Gradient boosting | A model of many small decision trees, each fixing the mistakes of the ones before |
+| ROC AUC | The chance that a random buyer is ranked above a random non-buyer |
+| Precision in the top 10% | The share of real buyers among the 10% of customers with the best scores |
+| Lift | Precision in a top group divided by the overall buying rate |
+| Gains chart | Share of buyers reached against share of customers contacted, best scores first |
+| Calibration | How well predicted probabilities match the real share of buyers |
+| Proxy | A feature that goes along with a cause without being the cause |
+| Expected value | The probability-weighted gain of an action minus its cost |
+| Uplift | The change in a customer's chance to buy that an action causes |
+| Holdout group | Customers kept back at random from a campaign to measure its real effect |
+| Sales discounts | A minus revenue account (4910) for money taken off the price |

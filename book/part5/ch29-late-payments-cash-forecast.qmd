@@ -1,0 +1,1168 @@
+# Late payments and the cash forecast {#sec-ch29}
+
+**In this chapter**
+
+- How to predict, on the day we send an invoice, whether a wholesale shop will pay it more than 15 days late, and how many days late.
+- Why a small data set (a few hundred invoices) means wide uncertainty, and how to show it.
+- How a late-payment score can warn us early about a shop in trouble, and how early it really is.
+- How to turn predicted risk into an expected loss per invoice, compare it with the aging-rate allowance and post the difference to the ledger.
+- How to build a 13-week cash forecast from card payouts, wholesale receipts, supplier bills, running costs and sales tax, and how to check it against the ledger.
+
+## Two questions on the last day of September
+
+It is Tuesday, 30 September 2025, at Pinecrest Outfitters. The
+third quarter closes tonight.
+
+The credit analyst has a worry. Hood River Paddle and Pack, a wholesale
+shop in Oregon, paid its last invoice on 20 August. Since 1 September its
+account has been on hold: it cannot place new orders. Six of its invoices
+are still open. The aging report puts most of them in the 31-60 bucket,
+so the standard allowance from @sec-ch14 reserves only 10% of those. Is
+that enough?
+
+The controller has a different question. The holiday season is coming.
+In October the store must pay for the winter stock that arrived in
+September and the quarterly sales tax, and payroll goes out every month. Card
+payouts will grow in November and jump in December. Will the bank
+balance dip on the way? How much cash will we have on 31 December?
+
+Both questions are about the same thing: **when money will arrive**.
+The first asks it for one customer's invoices. The second asks it for
+the whole business, week by week. This chapter answers both, in that
+order. The first answer feeds the second: the predicted pay dates of the
+wholesale invoices become one line of the cash forecast.
+
+## The plan
+
+Part A builds a model of late payments from the wholesale invoices. We
+use it three ways: as a score for each new invoice, as an early warning
+for a shop that changes its habits, and as an expected loss for the
+allowance. Part B builds the **cash forecast**: a table of the money we
+expect to receive and pay, day by day, for the next 13 weeks. Then we
+compare the forecast with what really happened, using the cash account
+of the general ledger.
+
+```{mermaid}
+%%| label: fig-ch29-plan
+%%| fig-cap: "The plan of the chapter. The late-payment models feed the allowance and the wholesale line of the cash forecast. Both end in the general ledger."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A["Wholesale invoices, 2023 to 2025"] --> B["Features known on the invoice date"]
+    B --> C["Model 1: chance of more than 15 days late"]
+    B --> D["Model 2: how many days late"]
+    C --> E["Early warning for each shop"]
+    D --> F["Expected loss per open invoice"]
+    F --> G["Allowance entry: Dr 6640, Cr 1190"]
+    D --> H["Expected pay dates"]
+    H --> K["13-week cash forecast"]
+    I["Card payouts, refunds, chargebacks"] --> K
+    J["Supplier bills, running costs, sales tax"] --> K
+    K --> L["Compare with account 1000 Cash"]
+    G --> M["General ledger"]
+    L --> M
+```
+
+## The wholesale invoices
+
+The data comes from the three years of simulated Pinecrest data that we
+built in @sec-ch18. The table `wholesale_invoices` has one row per
+wholesale shipment. Each row has the invoice date, the due date, the
+amount, the early payment discount the shop took, the date the money
+arrived and the **days late**: the paid date minus the due date. A
+negative number means the shop paid before the due date.
+
+```{python}
+from datetime import date
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
+from scipy.stats import norm
+from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.metrics import brier_score_loss, mean_absolute_error, roc_auc_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from erp_gl import JournalEntry
+from erp_o2c import ALLOWANCE_RATES
+from erp_o2c.simulate import cached_simulation, build_ledger, TROUBLED_SHOP, WHOLESALE_HABITS
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis
+
+use_book_style()
+pd.set_option("display.width", 120)
+pd.set_option("display.max_columns", 12)
+sim = cached_simulation()
+inv = sim["wholesale_invoices"].copy()
+shops = sim["wholesale_customers"].set_index("customer_id")
+short = {c: " ".join(n.split()[:2]) for c, n in shops.name.items()}     # "Hood River"
+print(len(inv), "invoices from", inv.invoice_date.min().date(), "to", inv.invoice_date.max().date())
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its six wholesale shops are not real. We
+generate the invoices with Python so they behave like the receivables
+of a real wholesaler: each shop has its own payment habit, two shops
+often take the early payment discount, one shop is a slow payer all
+year, and one shop gets into trouble and stops paying. The dates,
+amounts and terms have the same shape as the AR tables of a real ERP,
+so everything you learn here works on real data too. Real data is
+messier: payments arrive in pieces, some invoices are disputed, and a
+shop's habits change with its own season.
+:::
+
+Here is each shop's payment habit as the simulator defines it, next to
+what the data shows.
+
+```{python}
+habits = pd.DataFrame(WHOLESALE_HABITS, index=["p_discount", "mean_late", "spread"]).T
+habits.insert(0, "shop", pd.Series(short))
+habits.insert(1, "terms", shops.terms_days)
+seen = inv.groupby("customer_id").agg(invoices=("invoice_id", "size"),
+                                      avg_late=("days_late", "mean"),
+                                      over_15=("days_late", lambda s: (s > 15).mean()),
+                                      never_paid=("paid_date", lambda s: s.isna().sum()))
+habits.join(seen).round(2)
+```
+
+The columns `p_discount`, `mean_late` and `spread` are the simulator's
+settings. The other columns are what came out. Wasatch Trail and Puget
+Sound take the 2% discount often, so their averages are negative.
+Timberline and Front Range pay on time or a few days late. Lake
+Champlain pays about 16 days late on average, so half of its invoices
+are more than 15 days late. Hood River's average of 13 days looks
+harmless. The
+unpaid invoices of the other shops are simply too new: they were billed
+in November and December 2025, and the data ends on 31 December.
+
+### What the simulator put in
+
+It helps to know exactly what drives the data before we model it.
+
+- For each invoice, the simulator draws the days late from a normal
+  curve around the shop's own mean, with the shop's own spread. Each
+  draw is new. The amount, the month and the shop's other invoices
+  have **no effect** on it.
+- Shops with a discount take it with a fixed chance and then pay 5 to
+  10 days after the invoice date.
+- Hood River (`CUS-W004`) is the exception. From 1 March 2025 its mean
+  days late grows: $30 + d/8$, where $d$ is the number of days since 1
+  March. Invoices dated from 3 July 2025 are never paid. From 1 September
+  the shop places no more orders.
+- Before March 2025, no shop ever changes its habit, and no invoice is
+  ever lost.
+
+So a model trained on 2023 and 2024 can learn "slow shops stay slow". It
+cannot learn "a shop that slows down is about to stop paying", because
+that never happened before 2025. Keep this in mind when we read the
+results. In a real business, a payment habit that gets worse is one of
+the best warning signs there is.
+
+```{python}
+#| label: fig-days-late
+#| fig-cap: "Days late of every paid wholesale invoice, by invoice date. Dots below zero were paid before the due date, most of them to earn the 2% discount. The dashed line is our 15-day limit. Hood River Paddle and Pack (coral) climbs above it in 2025."
+paid = inv[inv.paid_date.notna()]
+fig, ax = plt.subplots(figsize=(8, 4))
+other = paid[paid.customer_id != TROUBLED_SHOP]
+hood = paid[paid.customer_id == TROUBLED_SHOP]
+ax.scatter(other.invoice_date, other.days_late, s=10, color=GREY, alpha=0.7, label="Other five shops")
+ax.scatter(hood.invoice_date, hood.days_late, s=16, color=CORAL, label="Hood River Paddle and Pack")
+ax.axhline(15, color=PLUM, ls="--", lw=1.2, label="15 days late")
+ax.set_title("Days late of paid wholesale invoices")
+ax.set_xlabel("Invoice date")
+ax.set_ylabel("Days after the due date")
+ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 7]))
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
+ax.legend(loc="upper left", fontsize=9)
+plt.show()
+```
+
+## Part A: will this invoice be paid late?
+
+### The label and the moment of prediction
+
+A model needs a **label**: the answer it learns to predict. Ours is
+simple:
+
+> Will this invoice be paid **more than 15 days** after its due date?
+
+Why 15 days? A few days late is normal for many shops and costs little.
+More than two weeks late starts to hurt the cash plan, and it is half
+way to the second dunning level of @sec-ch14. The exact limit is a
+business choice; you can change it in "Try it yourself".
+
+The **moment of prediction** is the invoice date. On that morning we
+know the shop's past, but not its future. Every feature must be
+something the credit team could see in the ERP that morning. Using
+anything from later, such as the paid date of this invoice, is
+**data leakage**: the model would look brilliant in testing and fail in
+real use.
+
+### Features known on the invoice date
+
+For each invoice, we describe the shop as it looked on the morning of
+the invoice date:
+
+| Feature | Meaning |
+|---|---|
+| `past_avg_late` | The average days late of the shop's last 12 paid invoices (about six months) |
+| `last3_trend` | The average of the last 3 paid invoices minus that average. Positive means "getting worse" |
+| `open_balance` | What the shop owes us that morning |
+| `n_overdue` | How many of its open invoices are already past the due date |
+| `oldest_overdue` | How many days past due its oldest open invoice is |
+| `amount` | The amount of this invoice |
+| `month_sin`, `month_cos` | The month, written as a point on a circle so that December sits next to January |
+
+We use the last 12 paid invoices, not the whole history, so the average
+can follow a shop that changes. The function `shop_state` computes the
+features for one shop on one day. An invoice counts as paid only if it
+was paid **before** that day.
+
+```{python}
+WINDOW = 12
+
+def shop_state(shop, t):
+    """What the credit team knows about one shop on the morning of day t."""
+    s = inv[inv.customer_id == shop]
+    known = s[s.paid_date < t].sort_values("paid_date")          # paid before today
+    if len(known):
+        avg = known.days_late.tail(WINDOW).mean()
+    else:                                                          # a new shop: use everybody
+        avg = inv[inv.paid_date < t].days_late.mean() if (inv.paid_date < t).any() else 0.0
+    trend = known.days_late.tail(3).mean() - avg if len(known) >= 3 else 0.0
+    spread = max(known.days_late.tail(WINDOW).std(), 5.0) if len(known) >= 3 else 10.0
+    still_open = s[(s.invoice_date < t) & ~(s.paid_date < t)]
+    overdue = still_open[still_open.due_date < t]
+    return {"past_avg_late": avg, "last3_trend": trend, "spread": spread,
+            "open_balance": still_open.amount.sum(), "n_overdue": len(overdue),
+            "oldest_overdue": (t - overdue.due_date).dt.days.max() if len(overdue) else 0}
+
+pd.Series(shop_state(TROUBLED_SHOP, pd.Timestamp("2025-06-12"))).astype(float).round(1)
+```
+
+On 12 June 2025, Hood River's last three payments were about 6 days
+later than its recent average, it owed \$36,500, and five invoices were
+overdue, the oldest by 34 days. (`spread` is the shop's recent
+variation; we use it later, not as a feature.) Now we build the same
+row for all invoices.
+
+```{python}
+def month_circle(t):
+    return {"month_sin": np.sin(2 * np.pi * t.month / 12), "month_cos": np.cos(2 * np.pi * t.month / 12)}
+
+rows = []
+for r in inv.itertuples():
+    f = shop_state(r.customer_id, r.invoice_date)
+    f.update(month_circle(r.invoice_date), invoice_id=r.invoice_id)
+    rows.append(f)
+data = inv.merge(pd.DataFrame(rows), on="invoice_id")
+END = pd.Timestamp(sim.end)
+limit = data.due_date + pd.Timedelta(days=16)          # the day an unpaid invoice becomes "late"
+data["known_on"] = data.paid_date.where(data.paid_date.notna(), limit)
+data["late15"] = np.where(data.paid_date.notna(), data.days_late > 15, limit <= END).astype(int)
+data[["invoice_id", "customer_id", "invoice_date", "amount", "past_avg_late",
+      "n_overdue", "oldest_overdue", "late15"]].tail(3).round(1)
+```
+
+The column `known_on` is the day we learn the answer. For a paid
+invoice, that is the paid date. For an unpaid invoice, we know it is
+"late" once the due date is 16 days behind us. Hood River's six lost
+invoices get the label 1 that way. Invoices from late 2025 that are
+not yet due have no answer yet. They cannot be used for training or
+testing.
+
+### Splitting by time
+
+We train on invoices from 2023 and 2024 and test on 2025. The training
+set may only hold invoices whose answer was known **before** 1 January
+2025. An invoice from mid-December 2024 is not due until January, so on
+1 January we would not know its label yet. Leaving it out is the honest
+choice. We never shuffle invoices across time.
+
+```{python}
+CUTOFF = pd.Timestamp("2025-01-01")
+train = data[(data.invoice_date < CUTOFF) & (data.known_on < CUTOFF)]
+test = data[(data.invoice_date >= CUTOFF) & (data.known_on <= END)]
+print(f"train: {len(train)} invoices, {train.late15.mean():.1%} more than 15 days late")
+print(f"test:  {len(test)} invoices, {test.late15.mean():.1%} more than 15 days late")
+print("left out, answer not known in time:", len(data) - len(train) - len(test))
+```
+
+This is a **small data set**. Fewer than 50 invoices in the training
+set are late, and the test set has only a couple of dozen late ones.
+Every score below could move by several points with a different
+handful of invoices. We come back to this.
+
+### The baseline: the shop's own record
+
+The simplest prediction a credit analyst could make needs no model:
+
+> This shop paid X% of its invoices more than 15 days late so far. So
+> the chance for this invoice is X%.
+
+That is our **baseline**. A model is only worth its trouble if it beats
+it.
+
+```{python}
+def shop_late_rate(shop, t):
+    """Baseline: the share of the shop's paid invoices that were more than 15 days late."""
+    known = inv[(inv.customer_id == shop) & (inv.paid_date < t)]
+    return (known.days_late > 15).mean() if len(known) else 0.1
+
+base_p = np.array([shop_late_rate(r.customer_id, r.invoice_date) for r in test.itertuples()])
+```
+
+### Model 1: logistic regression
+
+**Logistic regression** adds up the features, each with a weight, and
+squeezes the sum into a probability between 0 and 1:
+
+$$
+p = \frac{1}{1 + e^{-(b_0 + b_1 x_1 + b_2 x_2 + \dots + b_k x_k)}}
+$$
+
+- $p$ is the chance that the invoice is paid more than 15 days late.
+- $x_1, \dots, x_k$ are the features of the invoice, such as `past_avg_late`.
+- $b_1, \dots, b_k$ are the weights the model learns from the training invoices.
+- $b_0$ is the starting point when all features are at their average.
+- $e$ is the number 2.718..., and the fraction turns any sum into a number between 0 and 1.
+
+A positive weight pushes the chance up. We put the features on the same
+scale first (`StandardScaler`), so the weights can be compared. With
+about 300 rows, a simple model like this is the right size. A large
+model would learn the noise of a few invoices.
+
+```{python}
+FEATURES = ["past_avg_late", "last3_trend", "open_balance", "n_overdue", "oldest_overdue",
+            "amount", "month_sin", "month_cos"]
+clf = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+clf.fit(train[FEATURES], train.late15)
+model_p = clf.predict_proba(test[FEATURES])[:, 1]
+
+def scores(p, y):
+    flag = p >= 0.5
+    return {"ROC AUC": roc_auc_score(y, p), "Brier": brier_score_loss(y, p),
+            "flagged": int(flag.sum()), "caught": int((flag & (y == 1)).sum()), "late": int(y.sum())}
+
+y = test.late15.values
+pd.DataFrame({"shop's late rate": scores(base_p, y), "logistic regression": scores(model_p, y)}).T.round(3)
+```
+
+How to read the scores:
+
+- **ROC AUC** is the chance that a random late invoice gets a higher
+  score than a random on-time invoice. 0.5 is a coin toss, 1.0 is
+  perfect.
+- The **Brier score** is the average squared gap between the predicted
+  chance and what happened (1 for late, 0 for on time). Lower is better.
+- `flagged` counts invoices with a chance of 50% or more, and `caught`
+  counts how many of them were really late.
+
+The model beats the baseline on all three. Both rank the invoices well,
+because "which shop is it?" already explains most of the lateness. The
+model's probabilities are closer to the truth (a lower Brier score),
+and at the 50% line it catches twice as many late invoices with the
+same number of flags. Most of the extra catches are Hood River
+invoices, where the shop's old record says "rarely late".
+
+### How sure can we be?
+
+The test set has only 24 late invoices. To see how much the result could
+move by chance, we use the **bootstrap**: draw the test invoices again
+with replacement, 500 times, and compute the AUC gain each time.
+
+```{python}
+rng = np.random.default_rng(29)
+gains = []
+for _ in range(500):
+    i = rng.integers(0, len(y), len(y))
+    if y[i].min() != y[i].max():                       # the resample needs both classes
+        gains.append(roc_auc_score(y[i], model_p[i]) - roc_auc_score(y[i], base_p[i]))
+lo, hi = np.percentile(gains, [5, 95]).round(2) + 0.0
+print(f"AUC gain of the model: {np.mean(gains):+.3f}; 90% of resamples between {lo:+.2f} and {hi:+.2f}")
+```
+
+The gain is real but small, and the range almost touches zero. With a
+few hundred invoices, that is what honest uncertainty looks like. Do not
+promise a credit manager "the model is 4 points better". Say "the model
+is at least as good as the shop's record, and it reacts faster when a
+shop changes".
+
+### What the model learned
+
+```{python}
+pd.Series(clf[-1].coef_[0], index=FEATURES).sort_values().round(2)
+```
+
+The weights match what the simulator put in. `past_avg_late` carries
+almost everything: slow shops stay slow. `oldest_overdue` and
+`n_overdue` help a little. In the training years they mostly point to
+Lake Champlain, the slow payer. `last3_trend` gets almost no weight,
+because before 2025 no shop ever changed, so a trend in the last three
+payments was always noise. Now look at `month_cos`: 0.21, about as much
+as `n_overdue`. That is pure chance, because the simulator does not use
+the month at all. With only 34 late invoices to learn from, noise can
+look as strong as a real pattern. Two lessons: a model can only learn
+patterns that are in its training data, and on small data not every
+weight means something.
+
+### Model 2: how many days late?
+
+For the allowance and the cash forecast we need more than "late or
+not". We need a date. Our second model predicts the **days late**. We
+start from the baseline and let a linear regression learn only the
+**correction**:
+
+$$
+\hat{L} = \bar{L}_s + c_0 + c_1 x_1 + \dots + c_m x_m
+$$
+
+- $\hat{L}$ is the predicted days late of the invoice.
+- $\bar{L}_s$ is the shop's recent average, `past_avg_late`.
+- $x_1, \dots, x_m$ are the trend, the overdue counts, the open balance and the amount.
+- $c_0, \dots, c_m$ are the weights the regression learns.
+
+Starting from the shop's own average keeps the model close to the
+baseline when nothing special is going on. The regression only has to
+learn when a shop will pay later or earlier than usual. We train it on
+paid invoices, because only they have a number of days late.
+
+```{python}
+REG_FEATURES = ["last3_trend", "n_overdue", "oldest_overdue", "open_balance", "amount"]
+paid_train = train[train.paid_date.notna()]
+reg = make_pipeline(StandardScaler(), LinearRegression())
+reg.fit(paid_train[REG_FEATURES], paid_train.days_late - paid_train.past_avg_late)
+
+paid_test = test[test.paid_date.notna()]
+pred = paid_test.past_avg_late + reg.predict(paid_test[REG_FEATURES])
+hood_mask = paid_test.customer_id == TROUBLED_SHOP
+groups = {"all paid test invoices": slice(None), "five steady shops": ~hood_mask, "Hood River": hood_mask}
+pd.DataFrame({name: {"shop average": mean_absolute_error(paid_test.days_late[m], paid_test.past_avg_late[m]),
+                     "average + correction": mean_absolute_error(paid_test.days_late[m], pred[m])}
+              for name, m in groups.items()}).T.round(1)
+```
+
+The table shows the **mean absolute error** (MAE): the average number of
+days the prediction is off. The result is mixed, and we report it as it
+is. For the five steady shops, the plain average is a little better.
+For Hood River, the correction helps by about a day. Over all
+invoices, the two are almost the same. This is what we should expect
+from the simulator: for a steady shop each payment is a fresh random
+draw, so nothing can beat its average. The correction earns its place
+only when a shop changes, and the training data held no such change.
+
+## Early warning: Hood River Paddle and Pack
+
+A credit team does not only score invoices. It watches shops. We can
+score each shop every morning as if it sent us a typical invoice that
+day. The result is a daily **risk score** per shop. We compute it for
+2024 and 2025.
+
+```{python}
+rows = []
+for shop in shops.index:
+    typical = inv[inv.customer_id == shop].amount.median()
+    for t in pd.date_range("2024-01-01", "2025-12-31"):
+        f = shop_state(shop, t)
+        f.update(month_circle(t), customer_id=shop, day=t, amount=typical)
+        rows.append(f)
+daily = pd.DataFrame(rows)
+daily["risk"] = clf.predict_proba(daily[FEATURES])[:, 1]
+watch = daily.groupby(["customer_id", daily.day.dt.year]).risk.agg(
+    median="median", days_over_50=lambda s: (s >= 0.5).sum()).unstack()
+watch.index = watch.index.map(short)
+watch.round(2)
+```
+
+Two shops stand out, for different reasons. Lake Champlain has a high
+score in both years. It is a known slow payer, and the credit team
+already plans for that. Hood River had a median score of 0.13 in 2024
+and 0.90 in 2025. A score that **changes** is the warning sign, not a
+score that is high.
+
+When did the warning come? We compare it with the dates in the story
+and with the simple rule of @sec-ch14: the second dunning level, an
+invoice more than 30 days past due.
+
+```{python}
+hood = daily[(daily.customer_id == TROUBLED_SHOP) & (daily.day >= "2025-01-01")].set_index("day").risk
+first_flag = hood[hood >= 0.5].index.min()
+s = inv[inv.customer_id == TROUBLED_SHOP]
+level_2 = next(t for t in pd.date_range("2025-01-01", "2025-12-31")
+               if ((t - s[(s.invoice_date < t) & ~(s.paid_date < t)].due_date).dt.days > 30).any())
+last_paid = s.paid_date.max()
+events = pd.Series({"trouble starts in the simulator": pd.Timestamp("2025-03-01"),
+                    "risk score first above 50%": first_flag,
+                    "first invoice 31+ days past due (dunning level 2)": level_2,
+                    "last payment received": last_paid,
+                    "account on hold": pd.Timestamp("2025-09-01"),
+                    "write-off in the ledger": pd.Timestamp("2025-12-31")})
+events.dt.date
+```
+
+```{python}
+#| label: fig-early-warning
+#| fig-cap: "Hood River Paddle and Pack in 2025. Line: the daily risk score, the chance that a new invoice would be paid more than 15 days late, using only what the credit team knew that morning. Dots: the real invoices on their invoice dates, coral if they were really more than 15 days late. Vertical lines: the first flag, the last payment, the account hold and the write-off."
+t4 = test[test.customer_id == TROUBLED_SHOP].assign(p=model_p[test.customer_id.values == TROUBLED_SHOP])
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(hood.index, hood, color=PLUM, lw=1.6, label="Daily risk score")
+ax.scatter(t4.invoice_date, t4.p, c=np.where(t4.late15 == 1, CORAL, SAGE), s=28, zorder=3)
+ax.axhline(0.5, color=GREY, ls=":", lw=1)
+marks = [(first_flag, "first flag ", "right"), (last_paid, "last payment ", "right"),
+         (pd.Timestamp("2025-09-01"), " on hold", "left"), (pd.Timestamp("2025-12-31"), "write-off ", "right")]
+for d, txt, side in marks:
+    ax.axvline(d, color=GREY, lw=0.8)
+    ax.text(d, 1.03, txt, fontsize=9, color=PLUM, ha=side)
+ax.set_ylim(0, 1.1)
+ax.set_title("Hood River Paddle and Pack: chance of paying late")
+ax.set_ylabel("Chance of more than 15 days late")
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%b"))
+plt.show()
+```
+
+The score rises above 50% at the start of May, falls back for about
+three weeks when two payments arrive, and stays above 50% from 28 May. That is
+about three and a half months before the last payment on 20 August and
+four months before the account went on hold. It is almost eight months
+before the write-off.
+
+But be honest about the comparison. The simple dunning rule fired only
+a few days later. The model's early warning comes almost entirely from
+the overdue invoices, which the aging report already shows. What the
+model adds is one number per shop, a number that can be compared across
+shops and over time, and, below, a number of dollars. It does **not**
+see the trouble before the first invoices go overdue, because nothing
+in its training data taught it that. With real data that holds a few
+past failures, a trend feature would earn a real weight.
+
+## From risk to an allowance
+
+On 30 September the books close for the quarter. @sec-ch14 and
+@sec-ch15 estimated the **allowance for doubtful accounts** with fixed
+loss rates by aging bucket. We start there.
+
+```{python}
+AS_OF = pd.Timestamp("2025-09-30")
+BUCKETS = list(ALLOWANCE_RATES)                   # Current, 1-30, 31-60, 61-90, 90+
+RATES = np.array(list(ALLOWANCE_RATES.values()))
+EDGES = np.array([-np.inf, 0, 30, 60, 90, np.inf])
+
+open_inv = inv[(inv.invoice_date <= AS_OF) & ~(inv.paid_date <= AS_OF)].copy()
+open_inv["days_overdue"] = (AS_OF - open_inv.due_date).dt.days
+open_inv["bucket"] = pd.cut(open_inv.days_overdue, EDGES, labels=BUCKETS)
+open_inv["aging_rate"] = open_inv.bucket.map(ALLOWANCE_RATES).astype(float)
+open_inv["aging_loss"] = open_inv.amount * open_inv.aging_rate
+print(f"{len(open_inv)} open invoices, {open_inv.amount.sum():,.2f} open")
+print(f"allowance at the aging rates: {open_inv.aging_loss.sum():,.2f}")
+```
+
+The aging method looks at where each invoice **is** today. A model can
+look at where it is **going**. Model 2 gives each open invoice a
+predicted number of days late. We know it will be at least as late as
+it already is, because it is still unpaid. Around the prediction we
+allow the shop's own recent spread, as a normal curve. That gives a
+chance that the invoice ends up in each aging bucket. Then we borrow the
+aging rates as the loss rate of an invoice that reaches each bucket:
+
+$$
+\text{expected loss}_i = A_i \sum_{b} P_i(b)\, r_b
+$$
+
+- $A_i$ is the open amount of invoice $i$.
+- $b$ is an aging bucket: Current, 1-30, 31-60, 61-90 or 90+.
+- $P_i(b)$ is the chance that invoice $i$ will be paid with a delay that falls in bucket $b$.
+- $r_b$ is the loss rate of bucket $b$ from `ALLOWANCE_RATES` (1%, 3%, 10%, 25%, 50%).
+
+The same steps give the **expected days late**, which we need for the
+cash forecast.
+
+```{python}
+def expected_outcome(r, t=AS_OF + pd.Timedelta(days=1)):
+    f = shop_state(r.customer_id, t)
+    f["amount"] = r.amount
+    mu = f["past_avg_late"] + reg.predict(pd.DataFrame([f])[REG_FEATURES])[0]
+    sd = f["spread"]
+    edges = np.maximum(EDGES, r.days_overdue)          # at least as late as it is today
+    cdf = norm.cdf((edges - mu) / sd)
+    probs = np.diff(cdf) / (1 - cdf[0])                # chance of each bucket
+    a = (r.days_overdue - mu) / sd
+    expected = mu + sd * norm.pdf(a) / norm.sf(a)      # average delay, given it is not paid yet
+    return pd.Series({"predicted_late": mu, "expected_days_late": expected, "model_rate": probs @ RATES})
+
+open_inv = open_inv.join(open_inv.apply(expected_outcome, axis=1))
+open_inv["model_loss"] = open_inv.amount * open_inv.model_rate
+open_inv.sort_values("days_overdue", ascending=False)[
+    ["invoice_id", "customer_id", "amount", "days_overdue", "bucket", "aging_rate",
+     "expected_days_late", "model_rate"]].head(8).round(2)
+```
+
+For Hood River, the model expects about 45 days late, and more for
+the invoices that are already older. Its rates are higher than the
+aging rates: 11% to 19% instead of 3% or 10%. For Lake Champlain the two
+methods are close. For the shops that pay on time, the model's rate is
+about 1.5% to 3% instead of 1%, because it expects many of their
+invoices to pass through the 1-30 bucket for a few days.
+
+```{python}
+by_shop = open_inv.groupby("customer_id")[["amount", "aging_loss", "model_loss"]].sum()
+lost = open_inv[open_inv.paid_date.isna() & (open_inv.customer_id == TROUBLED_SHOP)].amount.sum()
+by_shop.index = by_shop.index.map(short)
+by_shop.loc["Total"] = by_shop.sum()
+print(by_shop.round(2))
+print(f"\nNever paid (Hood River, written off in December): {lost:,.2f}")
+```
+
+```{python}
+#| label: fig-expected-loss
+#| fig-cap: "The allowance on 30 September 2025. Left: by shop, at the aging rates and from the late-payment model. Right: Hood River Paddle and Pack, compared with the money that was really lost. Both methods are far below the real loss."
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 3.8), gridspec_kw={"width_ratios": [1.7, 1]})
+s_ = by_shop.drop(index="Total")
+x = np.arange(len(s_))
+ax1.bar(x - 0.2, s_.aging_loss, 0.4, color=GREY, label="Aging rates")
+ax1.bar(x + 0.2, s_.model_loss, 0.4, color=PLUM, label="Model")
+ax1.set_xticks(x, s_.index, rotation=30, ha="right")
+ax1.set_title("Allowance by shop")
+money_axis(ax1)
+ax1.legend()
+hr = by_shop.loc["Hood River"]
+ax2.bar(["Aging rates", "Model", "Never paid"], [hr.aging_loss, hr.model_loss, lost], color=[GREY, PLUM, CORAL])
+ax2.set_title("Hood River")
+money_axis(ax2)
+ax2.tick_params(axis="x", rotation=30)
+plt.tight_layout()
+plt.show()
+```
+
+The model asks for about twice the allowance of the aging method, and
+most of the extra goes to Hood River. That is the right direction. But
+look at the right chart. Hood River never paid a cent of its
+\$25,518.18. Both estimates are far too low.
+
+Why? Both methods estimate the risk of **paying late**. Neither knows
+the risk of **not paying at all**, because in three years only one shop
+ever stopped paying, and that is the one we are looking at. You cannot
+learn the chance of an event from data that has never seen it. This is
+true for most small wholesalers: defaults are rare, so there is little
+history.
+
+::: {.callout-important title="The model does not replace the credit manager"}
+On 30 September the credit manager knows things the model does not: the
+account has been on hold for a month, the last payment came on 20
+August, and the shop no longer answers calls. Many companies add a
+**specific reserve** in that case: a separate allowance for one named
+customer, often 50% to 100% of its balance, on top of the bucket rates
+(@sec-ch14). Use the model to raise the alarm and to size the normal
+risk. Use a person's judgment for the customer who is clearly failing.
+:::
+
+### The entry in the ledger
+
+The allowance goes into the general ledger like any other estimate.
+We build the ledger of the sample company with `build_ledger` from
+@sec-ch18. It posts one summary entry per month for each kind of
+activity. First we check that the sub-ledger and the ledger agree:
+account 1100 must equal the open wholesale invoices (web orders are
+paid by card, so they never sit in 1100).
+
+```{python}
+gl = build_ledger(sim)
+print(f"1100 Accounts receivable: {gl.balance('1100', AS_OF.date()):,.2f}")
+print(f"Open wholesale invoices:  {open_inv.amount.sum():,.2f}")
+print(f"1190 Allowance:           {gl.balance('1190', AS_OF.date()):,.2f}")
+```
+
+The two agree, and the allowance account is empty. (`build_ledger` only
+books the allowance and the write-off at the end of 2025.) We post two
+entries dated 30 September. The first books the allowance at the aging
+rates, as `book_allowance` in @sec-ch14 would. The second books the
+**adjustment** from the model. Keeping them apart shows the auditor
+exactly what the model changed. Both are Dr 6640 Bad Debt Expense, Cr
+1190 Allowance for Doubtful Accounts. A **contra asset** such as 1190
+has a credit balance and lowers the asset above it.
+
+```{python}
+aging_allowance = round(float(open_inv.aging_loss.sum()), 2)
+adjustment = round(float(open_inv.model_loss.sum()) - aging_allowance, 2)
+for ref, text, amt in [("ALLOW-2509", "Allowance at aging rates", aging_allowance),
+                       ("ALLOW-ML-2509", "Allowance adjustment, late-payment model", adjustment)]:
+    gl.post(JournalEntry(AS_OF.date(), text, source="AR", reference=ref)
+            .debit("6640", amt, department="D900").credit("1190", amt))
+lines = gl.lines_frame()
+print(lines[lines.reference.str.startswith("ALLOW-")][["date", "reference", "account", "account_name",
+                                                         "debit", "credit"]].to_string(index=False))
+net = gl.balance("1100", AS_OF.date()) + gl.balance("1190", AS_OF.date())
+print(f"\nAR {gl.balance('1100', AS_OF.date()):,.2f} less allowance = {net:,.2f} expected to be collected")
+```
+
+The balance sheet now shows receivables at the amount we expect to
+collect, by our best normal estimate. When December comes and Hood
+River's invoices are written off, the write-off uses up this allowance
+first, and only the rest hits bad debt expense in December. That is the
+point of an allowance: the cost lands nearer the time of the sale.
+(`build_ledger` keeps its own December entries simple: it books a full
+allowance for Hood River and then writes it off. In a real close, the
+December top-up would be only the part not already reserved.)
+
+## Part B: the 13-week cash forecast
+
+### Why 13 weeks
+
+A **cash forecast** lists the money we expect to receive and pay, on
+the day it moves, and adds it to today's bank balance. Many finance
+teams use a **13-week cash forecast**: one quarter ahead, week by week.
+A monthly plan hides the dips inside the month. A weekly plan shows the
+week when the supplier payment run, payroll and the sales tax all leave
+before the holiday payouts arrive.
+
+The forecast is not the income statement. Revenue is booked when an
+order ships (@sec-ch11). Cash arrives when the card processor pays out,
+or when the shop pays its invoice. The forecast follows the money, not
+the revenue.
+
+### What moves cash at Pinecrest
+
+To forecast cash, we need the rules that move it. In the sample data
+they are the rules of the simulator and of `build_ledger`. Read
+`simulate.py` and you find these:
+
+| Item | What drives it | When the cash moves |
+|---|---|---|
+| Card payouts | Web orders, captured on the ship date | 2 business days after capture, less 2.9% + \$0.30 per payment |
+| Refunds and chargebacks | Returned goods; disputes on fraud orders | Taken from the next payouts |
+| Wholesale receipts | Open invoices and new ones | On the predicted pay date from part A |
+| Suppliers and carrier | Stock received and parcels shipped | One payment run at the end of the next month |
+| Running costs | Payroll, rent, utilities, marketing, software, packaging | One payment at month end |
+| Sales tax | Tax collected on web sales, less tax refunded | Month after the quarter ends, at month end |
+
+Depreciation (account 6400) is a running cost in the income statement,
+but no cash leaves the bank for it, so it stays out. In a real company
+payroll might go out twice a month and rent on the first. We follow the
+sample company's monthly entries, so that we can compare the forecast
+with its ledger.
+
+The forecast covers 1 October to 31 December 2025: 13 weeks, with 31
+December added to the last week so that it ends on a month end.
+
+```{python}
+DAYS = pd.date_range(AS_OF + pd.Timedelta(days=1), "2025-12-31")
+LY = pd.Timedelta(days=364)                            # 52 weeks: the same weekday last year
+month = lambda s: s.dt.to_period("M")
+M = pd.period_range("2025-10", "2025-12", freq="M")
+opening = float(gl.balance("1000", AS_OF.date()))
+print(f"Cash on 30 September 2025: {opening:,.2f}")
+```
+
+### Card payouts: last year, grown
+
+Web sales follow the season. Black Friday and December are much bigger
+than October. The simplest good forecast for a seasonal business is
+**last year, grown**: take the same day last year and multiply it by
+how much the business has grown lately. We use the day 364 days back,
+because it falls on the same weekday, and the shopping days line up
+(Black Friday 2024 was 364 days before Black Friday 2025).
+
+$$
+\hat{C}_d = g \times C_{d-364}, \qquad g = \frac{\sum_{\text{last 8 weeks}} C}{\sum_{\text{same 8 weeks last year}} C}
+$$
+
+- $\hat{C}_d$ is the forecast of card captures on day $d$.
+- $C_{d-364}$ is the real captures on the same weekday last year.
+- $g$ is the growth factor: the last eight weeks compared with the same eight weeks a year earlier.
+
+```{python}
+pay = sim["payments"]
+start = AS_OF - pd.Timedelta(days=55)                      # eight weeks to 30 September
+recent = pay[(pay.payment_date >= start) & (pay.payment_date <= AS_OF)]
+year_ago = pay[(pay.payment_date >= start - LY) & (pay.payment_date <= AS_OF - LY)]
+g = recent.amount.sum() / year_ago.amount.sum()
+weekly_ratio = (recent.groupby((recent.payment_date - start).dt.days // 7).amount.sum()
+                / year_ago.groupby((year_ago.payment_date - start + LY).dt.days // 7).amount.sum())
+g_low, g_high = np.percentile(weekly_ratio, [10, 90])
+print(f"growth g = {g:.3f}; weekly ratios {weekly_ratio.round(2).tolist()}")
+print(f"range for the forecast: {g_low:.3f} to {g_high:.3f}")
+```
+
+Sales grew about 16% on last year. The weekly ratios jump around, from
+about 7% to 37%. We use the 10th and 90th percentile of the weekly
+ratios as a simple low and high case for the range.
+
+Each day's captures become a payout two business days later, less the
+card fee. Captures from the last days of September are already known:
+they are paid out in the first days of October.
+
+```{python}
+cap = pay.groupby("payment_date").agg(amount=("amount", "sum"), n=("payment_id", "size"))
+
+def card_payouts(growth):
+    ly = cap.reindex(DAYS - LY, fill_value=0).set_axis(DAYS) * growth
+    ly["fee"] = ly.amount * 0.029 + 0.30 * ly.n
+    waiting = pay[(pay.payment_date <= AS_OF) & (pay.payout_date > AS_OF)]   # captured, not paid out
+    flows = pd.concat([pd.Series((ly.amount - ly.fee).values, index=ly.index + pd.offsets.BDay(2)),
+                       pd.Series((waiting.amount - waiting.fee).values, index=waiting.payout_date)])
+    return flows.groupby(level=0).sum().reindex(DAYS, fill_value=0)
+
+ret = sim["returns"].groupby("return_date").refund_amount.sum()
+cbk = sim["chargebacks"]
+cb_cash = (cbk.amount.where(cbk.status == "lost", 0) + cbk.fee).groupby(cbk.chargeback_date).sum()
+
+def refunds_and_chargebacks(growth):
+    back = ret.reindex(DAYS - LY, fill_value=0).values + cb_cash.reindex(DAYS - LY, fill_value=0).values
+    return -pd.Series(back * growth, index=DAYS)
+
+print(f"card payouts {card_payouts(g).sum():,.0f}; refunds and chargebacks {refunds_and_chargebacks(g).sum():,.0f}")
+```
+
+Refunds and chargebacks follow the same rule: last year, grown. A
+chargeback costs the order amount if the store loses the dispute, plus
+a \$15 fee either way (@sec-ch12).
+
+### Wholesale receipts: part A at work
+
+The wholesale line has two parts. The 22 open invoices come in on their
+expected pay date from part A, at their amount less the expected loss
+and less the usual discount of the shop. New invoices will also be sent
+in October and November, and some of them will be paid before the end of
+December. For each active shop, we take its invoices of the last six
+months as a daily average and its usual time from invoice to payment.
+Hood River gets no new invoices: its account is on hold.
+
+```{python}
+cash_ratio = (1 - inv.discount / inv.amount).groupby(inv.customer_id).mean()
+
+def wholesale_receipts(hood_river_pays=True):
+    cash = pd.Series(0.0, index=DAYS)
+    for r in open_inv.itertuples():                              # invoices already sent
+        if r.customer_id == TROUBLED_SHOP and not hood_river_pays:
+            continue
+        day = r.due_date + pd.Timedelta(days=round(r.expected_days_late))
+        if day in cash.index:
+            cash[day] += r.amount * (1 - r.model_rate) * cash_ratio[r.customer_id]
+    known = inv[inv.paid_date <= AS_OF]
+    for shop in shops.index.drop(TROUBLED_SHOP):                   # invoices still to come
+        last = known[known.customer_id == shop].sort_values("paid_date").tail(WINDOW)
+        lag = pd.Timedelta(days=round((last.paid_date - last.invoice_date).dt.days.mean()))
+        billed = inv[(inv.customer_id == shop) & (inv.invoice_date > AS_OF - pd.Timedelta(days=182))
+                     & (inv.invoice_date <= AS_OF)].amount.sum()
+        for d in DAYS[DAYS + lag <= DAYS[-1]]:
+            cash[d + lag] += billed / 182 * cash_ratio[shop]
+    return cash
+
+print(f"wholesale receipts {wholesale_receipts().sum():,.0f}, "
+      f"of which Hood River {wholesale_receipts().sum() - wholesale_receipts(False).sum():,.0f}")
+```
+
+### Supplier bills, running costs and sales tax
+
+`build_ledger` pays the supplier invoices and the carrier's bill of one
+month in a payment run at the end of the next month. So the 31 October
+run pays for September, and that is already known. For the November and
+December runs we need the stock that will arrive in October and
+November. Part of it is on **open purchase orders**: ordered, not yet
+received. We take them at their expected date. The rest will be ordered
+after today; for that part we use last year's receipts from orders
+placed after 30 September 2024, grown by $g$. The carrier's bill follows
+last year, grown.
+
+```{python}
+rec = sim["purchase_receipts"].assign(value=lambda d: d.qty * d.unit_cost)
+ship = sim["shipments"]
+received = rec[rec.receipt_date <= AS_OF]
+open_po = rec[(rec.order_date <= AS_OF) & ~(rec.receipt_date <= AS_OF)].copy()
+open_po["arrive"] = open_po.expected_date.clip(lower=AS_OF + pd.Timedelta(days=1))
+later_ly = rec[rec.order_date > AS_OF - pd.Timedelta(days=365)]   # ordered after 30 Sep 2024
+carrier = ship.groupby(month(ship.ship_date)).carrier_cost.sum()
+
+stock_in = {M[0] - 1: received[month(received.receipt_date) == M[0] - 1].value.sum()}
+carrier_bill = {M[0] - 1: carrier[M[0] - 1]}
+for p in M[:2]:
+    stock_in[p] = (open_po[month(open_po.arrive) == p].value.sum()
+                   + g * later_ly[month(later_ly.receipt_date) == p - 12].value.sum())
+    carrier_bill[p] = g * carrier[p - 12]
+pd.DataFrame({"stock received": stock_in, "carrier bill": carrier_bill}).round(0)
+```
+
+Running costs use the same formula as `build_ledger`: payroll of
+\$78,000 plus \$2.10 per order, rent \$21,000, utilities \$4,200,
+marketing spend plus \$5,000 of fixed marketing, software \$8,500 and
+packaging at \$0.65 per order. The number of orders and the marketing
+spend are last year's, grown. The sales tax for July to September is
+already known: tax collected on web sales shipped in the quarter, less
+tax refunded on returns. It is paid at the end of October.
+
+```{python}
+oh = sim["order_header"]
+orders_m = oh.groupby(month(oh.order_date)).size()
+mkt = sim["marketing"].groupby(month(sim["marketing"].month)).spend.sum()
+web = oh[(oh.channel == "web") & oh.ship_date.notna()]
+rt = sim["returns"]
+q3 = pd.Period("2025Q3")
+q3_tax = web[web.ship_date.dt.to_period("Q") == q3].tax.sum() - rt[rt.return_date.dt.to_period("Q") == q3].refund_tax.sum()
+
+def month_end_payments():
+    rows = {}
+    for p in M:
+        n = g * orders_m[p - 12]
+        running = 78_000 + 2.1 * n + 21_000 + 4_200 + g * mkt[p - 12] + 5_000 + 8_500 + 0.65 * n
+        rows[p] = {"suppliers and carrier": -(stock_in[p - 1] + carrier_bill[p - 1]),
+                   "running costs": -running, "sales tax": -q3_tax if p == M[0] else 0.0}
+    return pd.DataFrame(rows).T
+
+month_end_payments().round(0)
+```
+
+### Putting it together
+
+Now we place every item on its day and add them up. We make three
+versions. The **base** case uses the growth factor $g$ and lets Hood
+River pay what part A expects. The **low** case uses the low growth and
+assumes Hood River pays nothing. The **high** case uses the high growth.
+The gap between low and high is our simple range.
+
+```{python}
+def forecast(growth, hood_river_pays):
+    f = pd.DataFrame({"card payouts": card_payouts(growth),
+                      "refunds and chargebacks": refunds_and_chargebacks(growth),
+                      "wholesale receipts": wholesale_receipts(hood_river_pays)})
+    for col, by_month in month_end_payments().items():
+        f[col] = 0.0
+        for p, v in by_month.items():
+            f.loc[p.to_timestamp(how="end").normalize(), col] = v
+    return f
+
+base = forecast(g, True)
+low, high = forecast(g_low, False), forecast(g_high, True)
+balance = {name: opening + f.sum(axis=1).cumsum() for name, f in [("base", base), ("low", low), ("high", high)]}
+week = np.minimum((DAYS - DAYS[0]).days // 7, 12)
+weekly = base.groupby(week).sum()
+weekly.index = [(DAYS[0] + pd.Timedelta(days=7 * k)).date() for k in weekly.index]
+weekly["net"] = weekly.sum(axis=1)
+weekly["balance"] = opening + weekly.net.cumsum()
+weekly[["card payouts", "wholesale receipts", "suppliers and carrier", "running costs", "net", "balance"]].round(0)
+```
+
+Each row is one week, named by its first day. Three weeks hold the
+month-end payments. The last week of October is the hardest: the
+September stock, a month of running costs and the third-quarter sales
+tax leave together, and the cash balance falls by about \$410,000
+that week. The payouts of the weeks after Black Friday are the biggest
+of the quarter.
+
+```{python}
+#| label: fig-cash-forecast
+#| fig-cap: "The 13-week cash forecast made on 30 September 2025. Top: money in (up) and out (down) each week, by item. Bottom: the cash balance we expect each day, with a simple range from the low and high cases. Dots: the real month-end balances of account 1000 Cash in the ledger."
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 7.5), sharex=True)
+items = ["card payouts", "refunds and chargebacks", "wholesale receipts",
+         "suppliers and carrier", "running costs", "sales tax"]
+x = pd.to_datetime(weekly.index) + pd.Timedelta(days=3)
+up, down = np.zeros(len(weekly)), np.zeros(len(weekly))
+for col, c in zip(items, [SKY, ROSE, SAGE, PLUM, GOLD, CORAL]):
+    v = weekly[col].values
+    ax1.bar(x, v, bottom=np.where(v >= 0, up, down), width=5, color=c, label=col)
+    up, down = up + np.clip(v, 0, None), down + np.clip(v, None, 0)
+ax1.axhline(0, color=GREY, lw=0.8)
+ax1.tick_params(labelbottom=False)
+ax1.set_title("Cash in and out, week by week")
+money_axis(ax1)
+ax1.legend(fontsize=8, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.04))
+ax2.fill_between(DAYS, balance["low"], balance["high"], color=ROSE, alpha=0.45, label="Range (low to high)")
+ax2.plot(DAYS, balance["base"], color=PLUM, lw=1.8, label="Forecast")
+month_ends = pd.to_datetime(["2025-10-31", "2025-11-30", "2025-12-31"])
+ax2.scatter(month_ends, [gl.balance("1000", d.date()) for d in month_ends], color=CORAL, s=40,
+            zorder=3, label="Ledger, month end")
+ax2.set_title("Expected cash balance")
+money_axis(ax2)
+ax2.legend(loc="upper left", fontsize=9)
+ax2.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
+plt.tight_layout()
+plt.show()
+```
+
+The range starts narrow and widens with time, because the growth
+factor works on more and more days. By 31 December the gap between low
+and high is nearly \$280,000, most of it from the holiday sales. The
+real month-end balances, the coral dots, all fall inside the range.
+
+## How good was the forecast?
+
+The sample data runs to 31 December 2025, so we can check. The ledger
+of `build_ledger` only has monthly summary entries, so we compare by
+month. For each month we take the change in account 1000 Cash, split by
+the kind of entry. The reference of each entry tells us the kind: `PYO`
+for card payouts, `WPAY` for wholesale payments, `PAY` for the supplier
+run, and so on.
+
+```{python}
+lf = gl.lines_frame()
+lf["date"] = pd.to_datetime(lf.date)
+cash = lf[(lf.account == "1000") & (lf.date > AS_OF)].copy()
+cash["net"] = cash.debit - cash.credit
+KIND = {"PYO": "card payouts", "RFP": "refunds and chargebacks", "CB": "refunds and chargebacks",
+        "WPAY": "wholesale receipts", "PAY": "suppliers and carrier", "OPEX": "running costs",
+        "TAX": "sales tax"}
+cash["item"] = cash.reference.str.split("-").str[0].map(KIND)
+actual = cash.pivot_table(index="item", columns=month(cash.date), values="net", aggfunc="sum").reindex(items).fillna(0)
+planned = base.groupby(base.index.to_period("M")).sum().T.reindex(items)
+check = pd.concat({"forecast": planned, "actual": actual}, axis=1)
+check.loc["net change"] = check.sum()
+check.round(0)
+```
+
+```{python}
+q4 = pd.DataFrame({"forecast": planned.sum(axis=1), "actual": actual.sum(axis=1)})
+q4["difference"] = q4.forecast - q4.actual
+print(q4.round(0))
+print(f"\nCash on 31 December: forecast {balance['base'].iloc[-1]:,.0f}, "
+      f"ledger {gl.balance('1000', date(2025, 12, 31)):,.0f}")
+```
+
+```{python}
+#| label: fig-forecast-vs-actual
+#| fig-cap: "Forecast and actual cash flows for October to December 2025, by item, from the ledger's account 1000 Cash. Most items are close. The largest misses are the supplier run for November's stock, the card payouts in December, the running costs and Hood River's receipts."
+fig, ax = plt.subplots(figsize=(8, 4))
+yy = np.arange(len(q4))
+ax.barh(yy + 0.2, q4.forecast, 0.4, color=PLUM, label="Forecast")
+ax.barh(yy - 0.2, q4.actual, 0.4, color=CORAL, label="Actual (ledger)")
+ax.set_yticks(yy, q4.index)
+ax.axvline(0, color=GREY, lw=0.8)
+ax.set_title("October to December 2025: forecast and actual")
+money_axis(ax, axis="x")
+ax.legend(loc="upper left")
+plt.tight_layout()
+plt.show()
+```
+
+The quarter as a whole is close: the forecast of the cash on 31 December
+is within about \$10,000 of the ledger. Do not be fooled by that. The
+monthly table shows several misses that partly cancel each other. Here
+is where each one comes from.
+
+```{python}
+hood_fc = wholesale_receipts() - wholesale_receipts(False)
+captures = pay.groupby(month(pay.payment_date)).amount.sum()
+stock_act = rec[rec.receipt_date.notna()].groupby(month(rec.receipt_date)).value.sum()
+print("Hood River in the forecast:", {str(k): int(round(v)) for k, v in hood_fc.groupby(hood_fc.index.to_period("M")).sum().items()})
+print("Real growth of card captures:", {str(p): round(float(captures[p] / captures[p - 12]), 3) for p in M})
+print("Real growth of marketing spend:", {str(p): round(float(mkt[p] / mkt[p - 12]), 3) for p in M})
+print("Stock received: forecast", {str(p): int(round(stock_in[p])) for p in M[:2]},
+      "actual", {str(p): int(round(stock_act[p])) for p in M[:2]})
+```
+
+- **Card payouts.** October and November were close. December was too
+  high by about \$80,000. The real growth slowed to about 8% in
+  December, while we used 16% for every day. One growth factor for a
+  whole quarter is crude, and December is the month where a few
+  percent cost the most.
+- **Wholesale receipts.** The forecast still expected about \$21,700
+  from Hood River in October and November, after taking off the
+  expected loss. It never came. That is the same blind spot as the
+  allowance: the model plans for late, not for never. The low case,
+  which leaves Hood River out, was the better plan here.
+- **Suppliers and carrier.** October was exact, because the September
+  bills were already known on 30 September. November was close. The
+  December run was about \$90,000 too high: the stock received in
+  November was much smaller than last year's pattern suggested. The
+  simulator reorders from the stock on hand and recent demand, not from
+  last year's calendar. Last year, grown, is a weak guide for purchases.
+  In a real company, the buyers' purchase plan is a better source.
+- **Running costs.** About \$37,000 too high for the quarter. We grew
+  marketing spend by $g$, but the real spend in November and December
+  was about 12% below last year. Marketing spend in the simulator
+  follows the number of new customers, not total sales.
+- **Sales tax.** Exact. It was already owed on 30 September.
+
+The lesson is a common one in treasury work: the items that are
+already known (open invoices, bills of last month, tax owed) are
+forecast well. The items that depend on the future (sales, purchases,
+marketing) carry the error. A good cash forecast says which is which,
+and the team updates it every week, rolling it forward one week at a
+time.
+
+::: {.callout-tip title="In the real world"}
+In a large ERP, the cash forecast is often a module of the treasury
+system. It reads open receivables and payables from the ledger, adds
+planned items such as payroll and tax, and lets the treasurer override
+any line. Many companies run it every Monday and keep each version, so
+they can measure the forecast error week by week, as we did by month.
+For receivables, large companies score their customers' payment
+behaviour much like our model 1, often with data from a credit bureau
+on top. The predicted pay date then flows into both the collections
+worklist and the cash forecast, the same path as in this chapter.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- Using the paid date, or any fact from after the invoice date, as a
+  feature. That is leakage: the model looks perfect and fails in use.
+- Shuffling invoices into train and test sets. Late payments come in
+  waves. Split by time.
+- Training on invoices whose answer was not known yet at the cut-off,
+  or treating an unpaid invoice as "paid on time".
+- Reading a high score as a warning. A shop that is always a little
+  late has a high score. A score that changes is the warning.
+- Treating a late-payment model as a default model. Late and never are
+  different events, and the second is rare.
+- Forecasting cash from the income statement. Revenue, depreciation and
+  accruals are not cash. Follow the payment dates.
+- Reporting only the quarter total of a cash forecast. Errors cancel.
+  Check each item and each month.
+:::
+
+## Summary
+
+- We predicted, on the invoice date, whether a wholesale invoice will be
+  paid more than 15 days late. The features were only facts known that
+  morning: the shop's recent average, its trend, its open and overdue
+  invoices, the amount and the month.
+- We split by time, trained on 2023 and 2024, tested on 2025, and
+  compared with a baseline: the shop's own late rate. Logistic
+  regression was better on AUC and Brier score, but with a few hundred
+  invoices the gain is uncertain, and we showed the range.
+- A second model predicted days late as "the shop's average plus a
+  correction". It helped for the shop that changed and not for the
+  steady ones.
+- A daily risk score warned about Hood River Paddle and Pack in May
+  2025, months before its last payment and the write-off, but only a few
+  days before the simple dunning rule. A score that changes is the
+  signal.
+- Predicted delays gave an expected loss per open invoice. The model's
+  allowance was about twice the aging-rate allowance. We posted both
+  entries, Dr 6640, Cr 1190. Neither method saw that Hood River would
+  never pay; that needs a specific reserve and a person's judgment.
+- The 13-week cash forecast placed card payouts, refunds, wholesale
+  receipts, supplier runs, running costs and sales tax on their days,
+  with a simple range. Compared month by month with account 1000 Cash,
+  known items were exact and the misses came from sales growth,
+  purchases, marketing and the shop that stopped paying.
+
+## Try it yourself
+
+1. Change the label to "more than 30 days late" and refit model 1. How
+   many late invoices are left in the training set? What happens to the
+   AUC and to its bootstrap range?
+2. Set `WINDOW` to 6 and to 24 and run the chapter again. When does the
+   Hood River risk score first cross 50% in each case? Why does a short
+   window react faster but jump around more?
+3. Move `AS_OF` to 31 March 2025 and build the allowance again. How do
+   the aging and model allowances compare for Hood River at that date?
+4. Make the cash forecast with one growth factor per month instead of
+   one for the quarter: compare each month of 2025 so far with the same
+   month of 2024 and use the trend. Does the December miss get smaller?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Days late | The paid date minus the due date. Negative means early |
+| Label | The answer a model learns to predict, here "more than 15 days late" |
+| Moment of prediction | When the question is asked; every feature must be known then |
+| Data leakage | Facts from after the moment of prediction that slip into the features |
+| Baseline | The simplest prediction without a model, here the shop's own record |
+| Logistic regression | A model that turns a weighted sum of features into a probability |
+| ROC AUC | The chance that a random late invoice scores higher than a random on-time one |
+| Brier score | The average squared gap between predicted chances and what happened |
+| Bootstrap | Drawing the test set again with replacement to see how much a score could move |
+| Mean absolute error | The average size of a prediction's miss, here in days |
+| Risk score | A shop's chance of paying late, computed every day |
+| Expected loss | An amount times the chance of losing it, summed over the possible outcomes |
+| Specific reserve | An extra allowance for one named customer in trouble |
+| Cash forecast | The money expected in and out, on the day it moves, added to today's bank balance |
+| 13-week cash forecast | A cash forecast for one quarter ahead, week by week |
+| Growth factor | Recent sales divided by the same weeks last year |

@@ -1,0 +1,718 @@
+# The shopping cart and checkout {#sec-ch08}
+
+**In this chapter**
+
+- Why a cart is not an order, and where each one lives.
+- How the shop builds the total a shopper sees: merchandise, discount,
+  shipping and sales tax.
+- The rules behind a promo code: dates, minimum order and channel.
+- What checkout does: create the order, pick a fulfillment center,
+  reserve stock and authorize the card, with no journal entry.
+- Why a second click on "Pay" must not create a second order.
+
+## Cyber Monday, 7:41 in the morning
+
+It is Cyber Monday, 2 December 2024. Henry Perkins, a shopper in
+Pittsburgh, Pennsylvania, opens the Pinecrest Outfitters website before
+work. The banner says "25% off everything with BLACKFRIDAY25, today
+only".
+
+At 7:41 Henry puts the Ridgeline 2-person backpacking tent in the cart.
+The cart shows \$279.00 plus tax. Henry thinks about it for three
+minutes and takes the tent out again. Too much for today.
+
+At 7:45 Henry adds the Daytripper 22L daypack (\$59.00). The cart says
+shipping is \$7.95. A minute later Henry adds two packs of merino hiking
+socks. The line "Shipping: \$7.95" changes to "Shipping: FREE", because
+the merchandise is now above \$99.
+
+Then Henry types the promo code. The prices drop by 25%, and the free
+shipping disappears again. The merchandise is now below \$99. So Henry
+adds a rechargeable headlamp, and shipping is free once more.
+
+At 7:58 Henry presses "Pay". Thousands of other shoppers are pressing
+"Pay" at the same moment, and the page is slow. Nothing seems to happen.
+Three seconds later Henry presses "Pay" again.
+
+This chapter follows that cart, click by click. How does the shop
+compute each number Henry saw? What happens in the ERP when Henry pays?
+And why does Henry get one order, not two?
+
+## A cart is not an order
+
+A **cart** (or shopping basket) is a list of items a shopper plans to
+buy. It is a draft. The shopper can add, remove and change it every
+second, and nobody else cares.
+
+A **sales order** is a promise between the shopper and the store. The
+store sets stock aside for it, the warehouse will pick it, and finance
+will bill it. Changing an order is work for several people.
+
+| | Cart | Sales order |
+|---|---|---|
+| Lives in | The shop platform (website or app) | The ERP |
+| Who can change it | The shopper, any time | Customer service, with rules |
+| Stock set aside | No | Yes, reserved in one fulfillment center |
+| Card | Not touched | Authorized |
+| Journal entry | None | None (nothing has moved yet) |
+| What usually happens | Most carts are never bought | Most orders ship |
+
+The last row matters. Most carts are **abandoned**: the shopper leaves
+without paying. An abandoned cart is not a lost sale in the books,
+because it was never a sale. But it is a signal. Chapter 21 studies
+abandoned carts and the checkout funnel.
+
+Here is the path from cart to the card. **Checkout** is the step where
+the shopper confirms the cart, gives an address and pays.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+  C["Cart in the shop: add, remove, promo code"] --> K["Checkout: address, totals, Pay"]
+  K --> O["Sales order in the ERP"]
+  O --> R["Stock reserved in DEN or RNO"]
+  O --> A["Card authorized, not charged"]
+  C -.->|shopper leaves| X["Abandoned cart"]
+  A --> S["Capture later, when we ship"]
+```
+
+In a real company the cart lives in the shop platform, such as Shopify
+or Adobe Commerce. The ERP sees nothing until checkout. In our package,
+the `OrderToCash` object keeps carts too, so we can study them in one
+place. Keep in mind that the ERP part starts at checkout.
+
+### The life of a cart
+
+A cart has a **status**. It starts `open`. It ends in one of two ways.
+
+```{mermaid}
+stateDiagram-v2
+  [*] --> open: first item added
+  open --> open: add, remove, promo code
+  open --> checked_out: checkout (an order is created)
+  open --> abandoned: no activity for a day
+  checked_out --> [*]
+  abandoned --> [*]
+```
+
+Once a cart is `checked_out`, it cannot change. Any change after that is
+a change to the order, which @sec-ch09 covers.
+
+## Henry's cart in Python
+
+We start with a fresh Pinecrest Outfitters and 200 made-up web shoppers
+from @sec-ch07.
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its customers are not real. `web_customers()`
+makes 200 shoppers with names from the Faker library, a city in each
+state and `example.com` emails. States are drawn with the same weights
+as our order data, so California, Texas and Pennsylvania appear most
+often, as in a real US store. Prices, promo codes and stock come from
+`erp_o2c.sample_data`. Real ERP data has the same shape, so everything
+you learn here works on real data too.
+:::
+
+```{python}
+from datetime import date, datetime
+from decimal import Decimal
+
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from erp_o2c import Cart, Customer, Promotion, tax_rate, line_tax, AUTH_DAYS
+from erp_o2c.sample_data import new_pinecrest, web_customers
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, GREY, money_axis
+
+use_book_style()
+gl, o2c = new_pinecrest()
+for c in web_customers():
+    o2c.add_customer(c)
+
+henry = o2c.customers["CUS-100015"]
+print(henry.customer_id, henry.name, henry.city, henry.state, henry.email)
+```
+
+`new_cart()` opens a cart. Henry is signed in, so the cart already
+knows the customer. We leave `ship_to_state` empty: the shop then uses
+the state on Henry's customer record.
+
+```{python}
+CYBER_MONDAY = date(2024, 12, 2)
+cart = o2c.new_cart("CART-24120457", datetime(2024, 12, 2, 7, 41), customer_id="CUS-100015")
+
+cart.add("TNT-1001", 1, at=datetime(2024, 12, 2, 7, 41, 10))
+cart.remove("TNT-1001", at=datetime(2024, 12, 2, 7, 44, 2))
+cart.add("PCK-3002", 1, at=datetime(2024, 12, 2, 7, 45, 30))
+cart.add("SOK-6002", 2, at=datetime(2024, 12, 2, 7, 46, 5))
+print(cart.status, cart.items, cart.units, "units")
+```
+
+The cart holds the daypack and two packs of socks. The tent is gone.
+But the cart also remembers that the tent was there. Each `add` and
+`remove` writes an **event** with a timestamp.
+
+```{python}
+events = pd.DataFrame(cart.events, columns=["at", "event", "sku", "qty"])
+events["name"] = events.sku.map(lambda s: o2c.products[s].name)
+events
+```
+
+`items` is the cart *now*. `events` is the cart's *history*. The tent
+that went in and came out is a shopper who wanted a tent but did not
+buy one. Many shops keep these events to learn which products get
+removed and where shoppers stop. Chapter 21 uses them.
+
+## What the shopper sees: the cart total
+
+Every time the cart changes, the shop shows four numbers and a total.
+The order of the steps matters, so let us write them down.
+
+$$
+M = \sum_{i} q_i \cdot \operatorname{round}\big(p_i \,(1 - d_i)\big)
+\qquad
+S = \begin{cases} 0 & \text{if } M \ge 99 \\ 7.95 & \text{if } M < 99 \end{cases}
+$$
+
+$$
+T = \sum_{i} \operatorname{round}\big(a_i \, r_i\big)
+\qquad
+\text{Total} = M + S + T
+$$
+
+- $q_i$ is the quantity on line $i$, and $p_i$ its web price.
+- $d_i$ is the promo discount for that line, like 0.25. It is 0 when no
+  code applies.
+- $M$ is the **merchandise** amount, after the discount. Each unit price
+  is rounded to cents first.
+- $S$ is the shipping charge. Web orders ship free from 99 dollars of
+  merchandise, after the discount. Below that, shipping is 7.95 dollars.
+- $a_i$ is the line amount, $q_i$ times the discounted unit price.
+- $r_i$ is the sales tax rate for that line in the ship-to state.
+- $T$ is the **sales tax**, rounded to cents line by line.
+
+`cart_totals()` does exactly this. It builds a throw-away order with
+the same pricing code that checkout uses, so the cart and the order can
+never disagree. It reserves nothing and posts nothing. We call it after
+each of Henry's clicks. To replay the clicks, we use a scratch `Cart`
+that is not stored in `o2c`.
+
+```{python}
+def totals_row(step, items, promo="", on=CYBER_MONDAY):
+    scratch = Cart("SCRATCH", datetime(2024, 12, 2), "CUS-100015", dict(items), promo)
+    t = o2c.cart_totals(scratch, on)
+    return {"step": step, **{k: float(t[k]) for k in
+            ["merchandise", "discount", "shipping", "tax", "total"]}}
+
+clicks = pd.DataFrame([
+    totals_row("1 tent added", {"TNT-1001": 1}),
+    totals_row("2 tent out, daypack in", {"PCK-3002": 1}),
+    totals_row("3 two socks added", {"PCK-3002": 1, "SOK-6002": 2}),
+    totals_row("4 BLACKFRIDAY25 typed", {"PCK-3002": 1, "SOK-6002": 2}, "BLACKFRIDAY25"),
+    totals_row("5 headlamp added", {"PCK-3002": 1, "SOK-6002": 2, "LGT-9001": 1}, "BLACKFRIDAY25"),
+]).set_index("step")
+clicks
+```
+
+Read the table one row at a time.
+
+1. The tent alone: \$279.00 and \$16.74 of Pennsylvania tax. Shipping is
+   free because \$279 is above \$99.
+2. The daypack alone: \$59.00, so shipping costs \$7.95.
+3. Two packs of socks bring the merchandise to \$103.00. Shipping
+   becomes free. But look at the tax: it stays at \$3.54. Pennsylvania
+   does not tax clothing, and socks count as clothing.
+4. The promo code takes 25% off: \$25.75. The merchandise falls to
+   \$77.25, below \$99, so the \$7.95 shipping comes back.
+5. The headlamp lifts the merchandise to \$102.75 after the discount.
+   Shipping is free again. The total is \$106.94.
+
+Step 4 surprises many shoppers. The free shipping line uses the price
+*after* the discount. Some stores use the price before it. Either is
+fine if the store shows the rule clearly.
+
+```{python}
+#| label: fig-cart-steps
+#| fig-cap: "What Henry saw after each click: merchandise, shipping and tax, stacked to the total (sample data)."
+fig, ax = plt.subplots(figsize=(8, 4))
+x = range(len(clicks))
+ax.bar(x, clicks.merchandise, color=SAGE, label="Merchandise")
+ax.bar(x, clicks.shipping, bottom=clicks.merchandise, color=CORAL, label="Shipping")
+ax.bar(x, clicks.tax, bottom=clicks.merchandise + clicks.shipping, color=GOLD, label="Sales tax")
+for i, total in enumerate(clicks.total):
+    ax.text(i, total + 4, f"${total:,.2f}", ha="center", fontsize=9)
+ax.set_xticks(list(x), [s.split(" ", 1)[1] for s in clicks.index], rotation=15, fontsize=9)
+ax.set_ylabel("Amount shown in the cart")
+ax.set_title("The cart total, click by click")
+money_axis(ax)
+ax.legend()
+plt.show()
+```
+
+Now the same final total by hand, with the formula. Every cent must
+come from a rule you can name.
+
+```{python}
+final = o2c.new_order("PREVIEW", CYBER_MONDAY, "CUS-100015", dict(cart.items) | {"LGT-9001": 1},
+                      promo_code="BLACKFRIDAY25")
+rows = []
+for l in final.lines:
+    p = o2c.products[l.sku]
+    r = tax_rate("PA", p.tax_code, l.unit_price)
+    rows.append({"sku": l.sku, "qty": l.qty, "list": float(l.list_price), "unit_price": float(l.unit_price),
+                 "amount": float(l.amount), "tax_code": p.tax_code, "rate": float(r),
+                 "tax": float(line_tax(l.amount, "PA", p.tax_code, l.unit_price))})
+lines = pd.DataFrame(rows)
+M, T = lines.amount.sum(), lines.tax.sum()
+S = 0 if M >= 99 else 7.95
+print(lines.to_string(index=False))
+print(f"M = {M:.2f}  S = {S:.2f}  T = {T:.2f}  Total = {M + S + T:.2f}")
+```
+
+The daypack costs \$44.25 after 25% off. Each pack of socks costs
+\$16.50. The headlamp costs \$25.50. Only the daypack and the headlamp
+are taxed. 6% of \$44.25 is \$2.655, which rounds to \$2.66. 6% of
+\$25.50 is \$1.53. Together that is \$4.19.
+
+## Promo code rules
+
+A promo code looks simple: type a word, get a discount. Behind it are
+several rules. Our `Promotion` from @sec-ch06 has a percentage, a date
+range, optional categories, a minimum order and a channel. A cart holds
+one code at a time.
+
+| Rule | Pinecrest example | What happens when it fails |
+|---|---|---|
+| The code must exist | `SAVE50` does not | No discount |
+| Date range | `BLACKFRIDAY25` runs 28 Nov to 2 Dec | No discount outside the dates |
+| Categories | `RAIN15` is for rain gear only | Other lines get no discount |
+| Minimum order | A code for orders of \$150 or more | No discount below the minimum |
+| Channel | Web codes are for web shoppers | A wholesale order ignores it |
+
+For the minimum, one detail matters: we check it on the price *before*
+the discount. A \$160 cart with 20% off pays \$128, but it still
+qualifies. If we checked after the discount, the discount itself could
+push the cart below the minimum.
+
+None of our 2024 codes has a minimum, so we add one for Cyber Monday:
+`CYBER20`, 20% off orders of \$150 or more, valid that day only.
+
+```{python}
+o2c.add_promotion(Promotion("CYBER20", Decimal("0.20"), CYBER_MONDAY, CYBER_MONDAY,
+                            min_order=Decimal("150")))
+```
+
+`cart_totals()` gives the discount, but not the reason when there is
+none. A shopper who types a code and sees no discount deserves a clear
+message. So we write a small helper that checks the rules in order and
+returns one reason.
+
+```{python}
+def promo_check(items, code, on, customer_id="CUS-100015"):
+    """One plain reason why a promo code applies to a cart or not."""
+    promo, customer = o2c.promotions.get(code), o2c.customers[customer_id]
+    if promo is None:
+        return "unknown code"
+    if promo.channel != customer.channel:
+        return f"{promo.channel} code, ignored on a {customer.channel} order"
+    if not promo.start <= on <= promo.end:
+        return f"valid {promo.start:%d %b} to {promo.end:%d %b} only"
+    full = sum(o2c.products[s].list_price * q for s, q in items.items())
+    if full < promo.min_order:
+        return f"needs {promo.min_order:.2f} before discount, cart has {full:.2f}"
+    if not any(promo.applies(o2c.products[s], on) for s in items):
+        return "no item in the promo's categories"
+    return f"applies: {promo.pct_off:.0%} off"
+```
+
+Now we try several codes on Henry's final cart, and on a bigger cart
+with a pair of trekking poles added.
+
+```{python}
+base = {"PCK-3002": 1, "SOK-6002": 2, "LGT-9001": 1}
+bigger = base | {"SNW-7002": 1}
+tests = [("BLACKFRIDAY25", CYBER_MONDAY, base), ("BLACKFRIDAY25", date(2024, 12, 3), base),
+         ("WELCOME10", CYBER_MONDAY, base), ("CYBER20", CYBER_MONDAY, base),
+         ("CYBER20", CYBER_MONDAY, bigger), ("RAIN15", CYBER_MONDAY, base), ("SAVE50", CYBER_MONDAY, base)]
+rows = []
+for code, on, items in tests:
+    t = totals_row(code, items, code, on)
+    rows.append({"code": code, "on": on, "discount": t["discount"], "total": t["total"],
+                 "reason": promo_check(items, code, on)})
+pd.DataFrame(rows)
+```
+
+The same cart costs \$106.94 on Cyber Monday and \$142.58 one day later.
+`WELCOME10` gives 10% off, so the free shipping is safe. `CYBER20`
+fails on the \$137 cart. With the trekking poles, the cart is \$186
+before the discount. It qualifies, and the shopper pays \$148.80 of
+merchandise, which is below \$150. That is the rule working as
+designed.
+
+A real store adds more rules to `WELCOME10`: first order only, one use
+per email address. Our package does not check those. The first
+exercise asks you to add the first-order rule.
+
+### A web code on a wholesale order
+
+Front Range Climbing Co. is one of our six wholesale shops. Suppose
+its buyer types `BLACKFRIDAY25` on a reorder of ten daypacks.
+
+```{python}
+wholesale = Cart("SCRATCH-W", datetime(2024, 12, 2, 9, 0), "CUS-W003", {"PCK-3002": 10}, "BLACKFRIDAY25")
+print(o2c.cart_totals(wholesale, CYBER_MONDAY))
+print(promo_check(wholesale.items, "BLACKFRIDAY25", CYBER_MONDAY, "CUS-W003"))
+```
+
+The shop already pays the wholesale price, 55% of list: \$32.45 per
+daypack. A web code would stack a second discount on top. So the code
+is ignored. There is no shipping and no sales tax either, because
+wholesale prices include delivery and the shop buys to resell.
+
+## Sales tax at checkout
+
+An online store in the United States usually charges the sales tax of
+the place it ships to. The **ship-to state** decides the rate, not the
+store's home state. That is why the cart asks for an address before it
+shows the final total.
+
+::: {.callout-note title="Tax rates in this book are simplified"}
+We use one statewide base rate per state, with no city or county taxes
+on top. Real stores use a tax service that knows thousands of local
+rates and rules. Our rates are sample data for learning, not tax advice.
+:::
+
+Our tax rules from `erp_o2c.tax` have three parts:
+
+- Each state has one base rate. Oregon has no sales tax.
+- Pennsylvania, New Jersey, Minnesota and Vermont do not tax most
+  clothing. Our socks, jackets, boots and hats have the tax code
+  `clothing`.
+- New York does not tax a clothing item that costs less than \$110.
+
+First we finish Henry's real cart: the headlamp and the promo code.
+Then we ship it to four states and compare.
+
+```{python}
+cart.add("LGT-9001", 1, at=datetime(2024, 12, 2, 7, 49, 40))
+cart.promo_code = "BLACKFRIDAY25"
+rows = []
+for state in ["CA", "OR", "PA", "NY"]:
+    cart.ship_to_state = state
+    t = o2c.cart_totals(cart, CYBER_MONDAY)
+    rows.append({"ship_to": state,
+                 "rate_general": float(tax_rate(state, "general")),
+                 "rate_socks": float(tax_rate(state, "clothing", Decimal("16.50"))),
+                 "merchandise": float(t["merchandise"]), "tax": float(t["tax"]),
+                 "total": float(t["total"])})
+cart.ship_to_state = ""          # back to the state on Henry's record
+pd.DataFrame(rows)
+```
+
+The same three products cost four different totals.
+
+| Ship to | What is taxed | Tax |
+|---|---|---|
+| California | Everything at 7.25% | \$7.45 |
+| Oregon | Nothing | \$0.00 |
+| Pennsylvania | Daypack and headlamp at 6%, socks exempt | \$4.19 |
+| New York | Daypack and headlamp at 4%, socks under \$110 exempt | \$2.79 |
+
+The tax is computed on the discounted price. The shopper pays tax on
+what they pay, not on the list price. Shipping is free here, so there
+is no tax question about it. (Some states tax shipping charges and some
+do not. Our package does not tax shipping.)
+
+## Checkout: from cart to order
+
+At 7:58 Henry presses "Pay". `checkout()` turns the cart into a sales
+order. It does four things:
+
+1. Creates the sales order with the same prices the cart showed.
+2. Chooses the fulfillment center. Pennsylvania is not a western state,
+   so the home center is DEN. DEN has every item, so DEN it is.
+3. Reserves the stock there, with `place_order()` from @sec-ch03.
+4. Authorizes the card for the total and records an `Authorization`.
+
+Before we press the button, we count the journal lines in the ledger
+and note the available stock at DEN.
+
+```{python}
+skus = list(cart.items)
+lines_before = len(gl.lines_frame())
+available_before = {s: o2c.available(s, "DEN") for s in skus}
+
+order = o2c.checkout("CART-24120457", "SO-24120457", CYBER_MONDAY)
+print(order.order_id, "from", order.location, "| cart is now", cart.status)
+pd.DataFrame([{"line": l.line_no, "sku": l.sku, "qty": l.qty, "unit_price": float(l.unit_price),
+               "amount": float(l.amount), "reserved": l.qty_reserved,
+               "available_before": available_before[l.sku],
+               "available_after": o2c.available(l.sku, "DEN")} for l in order.lines])
+```
+
+The order has three lines at the Cyber Monday prices. Every unit is
+reserved at DEN, and available stock went down by the same amount. The
+cart is now `checked_out` and points to its order.
+
+Now the card and the ledger.
+
+```{python}
+auth = o2c.authorizations[order.order_id]
+print(auth)
+print("Days until it expires:", (auth.expires - auth.auth_date).days, "| AUTH_DAYS =", AUTH_DAYS)
+print("New journal lines:", len(gl.lines_frame()) - lines_before)
+```
+
+The authorization holds \$106.94, the exact total Henry saw. It expires
+on 9 December, seven days later. And the ledger has **no new entry**.
+Nothing was posted at checkout. Pinecrest has not shipped anything and
+has not taken any money. The bank has only promised that the money is
+there. In accounting terms, nothing has happened yet.
+
+### Authorize versus capture
+
+A card payment has two steps. They happen at different times, for good
+reasons.
+
+| | Authorize | Capture |
+|---|---|---|
+| When at Pinecrest | At checkout | When the order ships |
+| What it does | Checks the card and holds the amount | Takes the held money |
+| Money moves | No. The shopper sees a "pending" amount | Yes. The processor pays it out later |
+| Journal entry | None | Dr card clearing, Cr accounts receivable (@sec-ch12) |
+| Can be undone | Void it, at no cost to anyone | Only with a refund, which costs a fee |
+| Lasts | About a week (our `AUTH_DAYS = 7`) | Final |
+
+Why wait until shipping to capture? Because many things can happen
+between checkout and the box leaving the building. An item turns out to
+be missing. The shopper cancels an hour later. Fraud checks stop the
+order. If we captured at checkout, each of these would become a refund.
+Refunds cost card fees and annoy the shopper. A voided authorization
+costs nothing. @sec-ch01 showed what capturing too early did on Black
+Friday.
+
+### When an authorization expires
+
+The hold does not last forever. If an order is still waiting for stock
+when the authorization expires, the store has two choices:
+
+- **Re-authorize.** Ask the card processor for a new hold on the open
+  amount. This can fail: the card may be expired, blocked or out of
+  credit by now. Then the store contacts the shopper for a new card.
+- **Cancel.** Cancel the open lines, tell the shopper, and void what
+  is left of the hold. In our package, `cancel_order()` voids the
+  authorization when nothing is left to ship (@sec-ch09).
+
+Stores watch authorizations that will expire soon, often with a daily
+report, so the decision comes before day seven.
+
+## The double click: idempotency
+
+Henry pressed "Pay" a second time. The browser sent the same request
+again. What does our module do?
+
+```{python}
+again = o2c.checkout("CART-24120457", "SO-24120458", CYBER_MONDAY)
+print("Same order:", again is order, "|", again.order_id)
+print("Orders:", len(o2c.orders), "| authorizations:", len(o2c.authorizations))
+print("Reserved daypacks at DEN:", o2c.reserved[("PCK-3002", "DEN")])
+```
+
+It returns the same order. There is still one order, one authorization
+and one reserved daypack. The new order number `SO-24120458` was never
+used.
+
+An operation is **idempotent** when doing it twice has the same effect
+as doing it once. Pressing an elevator button is idempotent. Pressing
+"Pay" must be idempotent too. Our `checkout()` gets this from the cart:
+a cart that is already `checked_out` returns its order.
+
+Real systems cannot always rely on a cart. A mobile app may lose its
+connection and retry. A server may time out and try again. So payment
+APIs use an **idempotency key**:
+
+1. When the checkout page opens, the shop creates a unique key, a long
+   random string, for this one payment attempt.
+2. Every request for that payment carries the key. Payment APIs such as
+   Stripe's accept it in an `Idempotency-Key` header.
+3. The server stores each key with its result. When a key comes again,
+   the server returns the stored result and does nothing new.
+
+Here is the idea in a few lines. The `processed` dictionary stands for
+a table in the server's database.
+
+```{python}
+processed = {}      # idempotency key -> order id
+
+def pay(idempotency_key, cart_id, order_id, on):
+    if idempotency_key in processed:
+        return o2c.orders[processed[idempotency_key]]
+    order = o2c.checkout(cart_id, order_id, on)
+    processed[idempotency_key] = order.order_id
+    return order
+
+roger = o2c.new_cart("CART-24120611", datetime(2024, 12, 2, 8, 3), customer_id="CUS-100007")
+roger.add("DJK-5001-M", 1, at=datetime(2024, 12, 2, 8, 4))
+first = pay("chk-7f3a9c2e", "CART-24120611", "SO-24120611", CYBER_MONDAY)
+second = pay("chk-7f3a9c2e", "CART-24120611", "SO-24120612", CYBER_MONDAY)
+print(first.order_id, second.order_id, "| ships from", first.location, "| orders:", len(o2c.orders))
+```
+
+Roger Serrano lives in California, so the down jacket ships from RNO.
+Two calls with the same key give one order. Disabling the "Pay" button
+after the first click also helps, but it is not enough on its own. The
+server must protect itself.
+
+## Guest checkout
+
+Not every shopper has an account. A **guest checkout** lets a shopper
+pay with only an email and an address. Many shops offer it because
+asking for an account at checkout loses sales.
+
+But the ERP cannot have an order without a customer. Every order needs
+a `customer_id` for the invoice, the payment and any return. So the
+shop creates a customer record at checkout, even for a guest. Our
+`checkout()` refuses a cart with no customer.
+
+```{python}
+guest_cart = o2c.new_cart("CART-24120733", datetime(2024, 12, 2, 8, 15), ship_to_state="TX")
+guest_cart.add("CK-8004", 2, at=datetime(2024, 12, 2, 8, 16))
+guest_cart.add("SOK-6002", 1, at=datetime(2024, 12, 2, 8, 17))
+try:
+    o2c.checkout("CART-24120733", "SO-24120733", CYBER_MONDAY)
+except ValueError as e:
+    print("Refused:", e)
+```
+
+The shop takes the name and email from the checkout form and creates a
+guest customer. The name is made up, and the email uses `example.com`.
+
+```{python}
+guest = o2c.add_customer(Customer("CUS-100201", "Riley Brooks", "web", "TX", "Austin",
+                                  email="riley.brooks@example.com"))
+guest_order = o2c.checkout("CART-24120733", "SO-24120733", CYBER_MONDAY, customer_id=guest.customer_id)
+print(guest_order.order_id, guest_order.customer.name, "| from", guest_order.location,
+      "| authorized", o2c.authorizations[guest_order.order_id].amount)
+```
+
+The guest order looks like any other order. The cost comes later. If
+Riley creates an account next month, the shop may create a second
+customer record for the same person. @sec-ch07 showed how to find such
+duplicates by email.
+
+## Abandoned carts
+
+Many carts never check out. Our package does not set the `abandoned`
+status by itself, so here is a short helper. It marks open carts with
+no event in the last 24 hours.
+
+```{python}
+def abandon_stale_carts(o2c, now, hours=24):
+    stale = []
+    for c in o2c.carts.values():
+        last = max([e[0] for e in c.events], default=c.created)
+        if c.status == "open" and (now - last).total_seconds() > hours * 3600:
+            c.status = "abandoned"
+            stale.append(c.cart_id)
+    return stale
+
+left = o2c.new_cart("CART-24120802", datetime(2024, 12, 2, 21, 30), customer_id="CUS-100037")
+left.add("TNT-1002", 1, at=datetime(2024, 12, 2, 21, 31))
+print(abandon_stale_carts(o2c, datetime(2024, 12, 4, 9, 0)))
+print({c.cart_id: c.status for c in o2c.carts.values()})
+```
+
+Deborah Kaiser left a family tent in the cart on Monday night. By
+Wednesday morning the cart is abandoned. The tent was never reserved,
+so no stock was blocked.
+
+::: {.callout-important title="Common mistakes"}
+- **Charging at order time for backordered goods.** If an item is not
+  in stock, the shopper may wait weeks. Capture only for what ships.
+  Hold the rest with an authorization, and re-authorize or cancel when
+  it expires.
+- **Rounding tax per order in one place and per line in another.**
+  Three lines of \$14.00 at 7.25% give \$1.015 each. Rounded per line,
+  that is \$1.02 three times, \$3.06. Rounded per order, \$42.00 times
+  7.25% is \$3.045, or \$3.05. Pick one method and use it in the cart,
+  the order, the invoice and the credit memo. Our package rounds per
+  line everywhere.
+- **Showing a price that the order then changes.** The cart and the
+  order must use the same pricing code, with the same date. A cart
+  built at 23:58 on Cyber Monday can be paid at 00:02 the next day,
+  when `BLACKFRIDAY25` no longer applies. Decide which date counts,
+  show any change before the shopper pays, and authorize the amount the
+  shopper saw.
+- **Trusting the browser.** Never take the total from the web page. The
+  server computes it again at checkout.
+:::
+
+::: {.callout-tip title="In the real world"}
+Shop platforms split the cart and the checkout into separate objects.
+The cart can live for weeks. The checkout object holds the address,
+shipping choice and payment for one attempt to pay. The order reaches
+the ERP only after the payment is authorized, through an integration
+between the two systems. In a large ERP, the order then arrives with a
+card **token** (a stand-in for the card number, never the number
+itself) and the authorization reference, ready for capture at shipping.
+:::
+
+## Summary
+
+- A **cart** is a draft in the shop. A **sales order** is a promise in
+  the ERP. Most carts are abandoned. Only checkout turns a cart into an
+  order.
+- A cart keeps its current items and an **event** history of every add
+  and remove with a timestamp. The history is data for analysis.
+- The cart total is built in a fixed order: discounted merchandise,
+  then shipping (free from \$99 after the discount, else \$7.95), then
+  sales tax per line, then the total. `cart_totals()` uses the same
+  code as the order and posts nothing.
+- A promo code has rules: it must exist, be in its dates, match the
+  categories, meet the minimum (checked before the discount) and match
+  the channel. A web code on a wholesale order is ignored.
+- Sales tax follows the **ship-to state**. Some states exempt clothing,
+  and New York exempts clothing items under \$110. Our rates are
+  simplified statewide base rates.
+- `checkout()` creates the order, chooses the fulfillment center,
+  reserves stock and **authorizes** the card for 7 days. Nothing is
+  posted. The money is **captured** when the order ships.
+- Checkout must be **idempotent**: a second "Pay" returns the same
+  order. Real systems use an **idempotency key**.
+- A guest still gets a customer record, because every order needs a
+  customer.
+
+## Try it yourself
+
+1. Change `promo_check` so that `WELCOME10` only works on a customer's
+   first order. (Hint: look for any order in `o2c.orders` with the same
+   `customer_id`.) Test it on Henry before and after checkout.
+2. Ship Henry's final cart to Minnesota and Vermont. Which lines are
+   taxed? Then replace the socks with a Summit 650 down jacket, size M
+   (`DJK-5001-M`, \$189.00 before the discount), and ship it to New
+   York. Is the jacket taxed? Why?
+3. Build a cart with only two packs of socks and `BLACKFRIDAY25`. How
+   many more packs must the shopper add to get free shipping?
+4. Make a cart for a shopper in Washington and check out twice with two
+   different idempotency keys using `pay()`. How many orders do you
+   get? Why does our module still protect the shopper?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Cart | A list of items a shopper plans to buy; a draft that lives in the shop |
+| Abandoned cart | A cart the shopper left without paying |
+| Cart event | One add or remove in a cart, with a timestamp |
+| Checkout | The step where the shopper confirms the cart, gives an address and pays |
+| Merchandise | The value of the goods on an order, after any discount, without shipping or tax |
+| Promo code | A word a shopper types to get a discount, with rules for dates, categories, minimum and channel |
+| Minimum order | The smallest merchandise amount, before the discount, for a promo to apply |
+| Ship-to state | The state the order ships to; it decides the sales tax rate |
+| Tax exempt item | An item a state does not tax, such as clothing in Pennsylvania |
+| Authorization | A check and a hold on a card; no money moves |
+| Capture | Taking the money that an authorization held, at shipping |
+| Void | Cancelling an authorization before capture, at no cost |
+| Idempotent | Doing an operation twice has the same effect as doing it once |
+| Idempotency key | A unique key sent with a request so the server can spot a repeat |
+| Guest checkout | Paying without an account; the ERP still creates a customer record |

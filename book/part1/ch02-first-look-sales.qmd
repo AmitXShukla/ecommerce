@@ -1,0 +1,644 @@
+# A first look at sales data {#sec-ch02}
+
+**In this chapter**
+
+- How to load a year of Pinecrest Outfitters orders and read the two tables an ERP keeps for them.
+- Six numbers every sales report starts with: revenue, orders, average order value, units per order,
+  discount rate and the share of new customers.
+- Why a few large wholesale orders can bend an average, and how to keep them apart.
+- How to answer "when, where and what" with three pandas tools: `groupby`, `resample` and `pivot_table`.
+- How to see seasons and the Black Friday spike in a chart.
+
+## The first-day question
+
+It is Monday, 6 January 2025. A new analyst starts at Pinecrest Outfitters, our made-up online
+outdoor gear store. The laptop works. The data is ready. Before lunch, the head of sales stops by
+with one question:
+
+> "How did we do this year, and where?"
+
+It sounds like one question. It is really a family of questions. How much did we sell? When?
+Where? Which products? Did Black Friday help?
+
+The first edition of this book called these **ad-hoc reports**. An ad-hoc report answers one
+question, for one person, right now. The first edition showed sales by region, by period, by
+item and by item category. We build the same reports in this chapter, in Python, on a full year of
+orders.
+
+@sec-ch01 showed what goes wrong when a store sells what it does not have. This chapter steps back.
+Before we fix the process, we want to see what normal selling looks like. We have not met the
+`erp_o2c` package yet. So we use plain pandas, and one function from the package that hands us the
+data.
+
+## Loading a year of orders
+
+The function `sample_orders()` builds every order Pinecrest Outfitters took in 2024. It returns two
+tables. It takes about three seconds, so we run it once, at the top.
+
+```{python}
+import pandas as pd
+import matplotlib.pyplot as plt
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis
+from erp_o2c.sample_data import sample_orders, products_frame, REGION
+
+use_book_style()
+pd.options.display.float_format = "{:,.2f}".format   # 1,234.50 instead of 1234.5
+
+oh, ol = sample_orders()          # 2024, about 3 seconds
+print(f"order headers: {oh.shape}")
+print(f"order lines:   {ol.shape}")
+```
+
+The **shape** of a DataFrame is its number of rows and columns. We have about 42,700 orders and
+about 77,000 order lines. The names `oh` and `ol` are short for *order header* and *order line*.
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its customers are not real. We generate these numbers with Python so they
+look like the sales data of a real online store:
+
+- **Days of the week.** Mondays are busiest and Saturdays are quietest, as at many online stores.
+- **Months.** Sales are slow in February, rise through the summer and peak in December.
+- **Seasons by category.** Tents and stoves sell in summer. Down jackets and snowshoes sell in
+  winter. Rain gear sells in spring and fall.
+- **Black Friday and Cyber Monday.** Orders jump to five times a normal day or more.
+- **Promo codes.** WELCOME10 for first orders, RAIN15 in April, SUMMER20 in mid-July and
+  BLACKFRIDAY25 from Thanksgiving to Cyber Monday.
+- **New and returning customers.** A bit more than half of web orders come from first-time buyers.
+- **Wholesale.** Six outdoor shops order every two weeks or so. They buy about two months ahead of
+  their own busy season, in cases of six.
+
+Real ERP data has the same shape, so everything you learn here works on real data too.
+:::
+
+## Two tables: headers and lines
+
+Let us look at the first rows of each table.
+
+```{python}
+oh.head(3)
+```
+
+```{python}
+ol.head(4)
+```
+
+An order has two levels. The **order header** holds the facts that belong to the whole order:
+who bought, when, where it ships and the totals. The **order line** holds one row per product on the
+order: which SKU, how many, at what price. A **SKU** (stock keeping unit) is the code for one
+product that a store stocks, such as one jacket in size M.
+
+```{mermaid}
+%%| label: fig-header-line
+%%| fig-cap: "One order header has one or more order lines. They share the order_id."
+erDiagram
+    ORDER_HEADER ||--|{ ORDER_LINE : "has"
+    ORDER_HEADER {
+        string order_id
+        date order_date
+        string customer_id
+        string ship_to_state
+        float merchandise
+        float total
+    }
+    ORDER_LINE {
+        string order_id
+        int line_no
+        string sku
+        int qty
+        float unit_price
+        float amount
+    }
+```
+
+Here is what each column means.
+
+| Table | Column | Meaning |
+|-------|--------|---------|
+| header | `order_id` | The order number, such as `SO-24000071`. Wholesale orders start with `SO-W`. |
+| header | `order_date`, `order_ts` | The day of the order, and the exact time stamp |
+| header | `channel` | `web` (shoppers who pay by card) or `wholesale` (shops that buy on credit) |
+| header | `customer_id`, `new_customer` | Who bought, and whether this was their first order |
+| header | `ship_to_state`, `region` | Where the order goes |
+| header | `ship_from` | The warehouse: `DEN` (Denver) or `RNO` (Reno) |
+| header | `promo_code` | The promo code used, or empty |
+| header | `merchandise` | The value of the goods after discounts |
+| header | `discount`, `shipping`, `tax`, `total` | Money taken off, shipping charged, sales tax and the amount the customer pays |
+| line | `line_no`, `sku`, `category` | The position on the order, the product and its group |
+| line | `qty`, `list_price`, `discount_pct` | Units, the normal price and the percent off |
+| line | `unit_price`, `amount` | The price paid per unit, and `unit_price` times `qty` |
+| line | `unit_cost`, `tax` | What one unit cost us, and the tax on the line |
+
+The two tables must agree. The line amounts of an order add up to its `merchandise` on the header.
+Let us check that, because a report built on tables that disagree is wrong from the start.
+
+```{python}
+line_sum = ol.groupby("order_id")["amount"].sum()
+header = oh.set_index("order_id")["merchandise"]
+diff = (line_sum - header).abs().max()
+print(f"largest difference between lines and header: ${diff:,.2f}")
+```
+
+This is our first `groupby`. It works in three steps, often called **split, apply, combine**.
+pandas *splits* the lines into one group per `order_id`. It *applies* `sum()` to the `amount` of
+each group. Then it *combines* the results into one Series, with one row per order. You will use
+this pattern in almost every report. @sec-ch05 looks at the header and line model in much more
+detail.
+
+## Six numbers that sum up a year
+
+Before any chart, a sales report gives a few headline numbers. A headline number that a business
+watches closely is called a **KPI** (key performance indicator).
+
+**Revenue.** In this chapter, revenue means **merchandise revenue**: the value of the goods sold,
+after discounts. It leaves out shipping and sales tax.
+
+$$
+\text{revenue} = \sum_{i=1}^{n} m_i
+$$
+
+- $n$ is the number of orders.
+- $m_i$ is the `merchandise` value of order $i$.
+
+**Average order value.** The **average order value** (AOV) is what a typical order is worth.
+
+$$
+AOV = \frac{\text{revenue}}{\text{orders}}
+$$
+
+- revenue is the sum above.
+- orders is the number of distinct orders, not the number of lines.
+
+**Units per order.** How many items a shopper puts in one order.
+
+$$
+UPO = \frac{\sum \text{qty}}{\text{orders}}
+$$
+
+- $\sum \text{qty}$ adds the quantity of every line of those orders.
+
+**Discount rate.** The share of the normal price that promo codes gave away.
+
+$$
+d = \frac{\text{discount}}{\text{revenue} + \text{discount}}
+$$
+
+- discount is the money taken off by promo codes.
+- revenue plus discount is **gross sales**: what the goods would have cost at list price.
+
+**Share of new customers.** The share of orders placed by a customer buying for the first time.
+
+$$
+s_{new} = \frac{\text{orders from new customers}}{\text{orders}}
+$$
+
+Here are the same five formulas in Python, plus the order count. The function takes any set of
+headers, finds their lines and returns one row of KPIs.
+
+```{python}
+def sales_kpis(headers, lines):
+    """The six numbers every sales report starts with."""
+    my_lines = lines[lines["order_id"].isin(headers["order_id"])]
+    revenue = headers["merchandise"].sum()
+    discount = headers["discount"].sum()
+    orders = headers["order_id"].nunique()
+    return pd.Series({
+        "revenue": revenue,
+        "orders": orders,
+        "aov": revenue / orders,
+        "units_per_order": my_lines["qty"].sum() / orders,
+        "discount_rate_pct": 100 * discount / (revenue + discount),
+        "new_customer_pct": 100 * headers["new_customer"].mean(),
+    })
+
+web = oh[oh["channel"] == "web"]
+wholesale = oh[oh["channel"] == "wholesale"]
+kpis = pd.DataFrame({"all": sales_kpis(oh, ol),
+                     "web": sales_kpis(web, ol),
+                     "wholesale": sales_kpis(wholesale, ol)})
+kpis
+```
+
+A few notes on the code. `isin` keeps the lines whose `order_id` is in the list of headers.
+`nunique` counts distinct values. `new_customer` is True or False, and the mean of True and False
+values is the share of True values.
+
+### Why we keep web and wholesale apart
+
+Look at the `aov` row. All orders together give an AOV of about \$182. Web orders alone give about
+\$154. Wholesale orders give about \$8,000. Which number is "our" average order?
+
+Wholesale orders are **big and few**. A shop buys dozens of jackets and tents at once. There are only
+153 of them in the whole year, less than half of one percent of all orders. But they carry about one
+sixth of the revenue. When we mix them in, they pull the average up by almost \$30. The "all"
+average describes no real order. It is too high for a shopper and far too low for a shop.
+
+Units per order show the same gap: 2.2 for web, 154 for wholesale.
+
+The **median** shows this well. The median is the middle value when you sort all orders by size.
+One huge order cannot move it much.
+
+```{python}
+pd.DataFrame({
+    "mean": oh.groupby("channel")["merchandise"].mean(),
+    "median": oh.groupby("channel")["merchandise"].median(),
+    "orders": oh.groupby("channel").size(),
+})
+```
+
+The web median is \$99. That is no accident. Shipping is free from \$99, so many shoppers add one
+more item to reach it. Online stores set free shipping thresholds for exactly this reason.
+
+The rule for the rest of this book: report web and wholesale separately. Add them together only for
+totals, such as total revenue, never for averages.
+
+## When do we sell? Sales by month
+
+Now the ad-hoc reports. The first is sales by period. We want revenue for each month, for each
+channel.
+
+pandas has a tool made for time: `resample`. It is like `groupby`, but the groups are time periods.
+`resample("MS", on="order_date")` puts every row into the month of its `order_date`. `"MS"` means
+"month start", so each month is labelled with its first day. Other common codes are `"D"` for day
+and `"W"` for week.
+
+```{python}
+monthly = pd.DataFrame({
+    "web": web.resample("MS", on="order_date")["merchandise"].sum(),
+    "wholesale": wholesale.resample("MS", on="order_date")["merchandise"].sum(),
+})
+monthly.index = monthly.index.strftime("%b")     # 2024-01-01 -> Jan
+monthly.T
+```
+
+`.T` turns the table on its side, so twelve months fit across the page.
+
+```{python}
+#| label: fig-monthly-sales
+#| fig-cap: "Revenue by month in 2024. Web sales peak in July and December. Wholesale stays steady and small."
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.bar(monthly.index, monthly["web"], color=CORAL, label="Web")
+ax.bar(monthly.index, monthly["wholesale"], bottom=monthly["web"], color=PLUM, label="Wholesale")
+ax.set_title("Merchandise revenue by month, 2024")
+ax.set_ylabel("Revenue")
+money_axis(ax)
+ax.legend()
+plt.show()
+```
+
+Three things stand out. February is the slowest month. July has a summer peak, helped by the
+SUMMER20 sale. December is the biggest month by far, because of gift shopping and the end of the
+Black Friday weekend. Wholesale is a thin, steady band, a little lower in December because the shops
+have already bought for winter.
+
+## Which days and hours?
+
+Next, the day of the week. Here is a trap. In 2024, a leap year that starts on a Monday, there are 53
+Mondays and 53 Tuesdays, but only 52 of every other weekday. If we simply count orders per weekday,
+Monday and Tuesday win an extra day. So we first count orders per calendar day, then take the
+**average per day** for each weekday.
+
+```{python}
+#| label: fig-weekday
+#| fig-cap: "Average web orders per day, by day of the week. Monday is the busiest day and Saturday the quietest."
+daily = web.groupby("order_date").size()              # orders on each calendar day
+by_weekday = daily.groupby(daily.index.day_name()).mean()
+days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+by_weekday = by_weekday.reindex(days)
+
+fig, ax = plt.subplots(figsize=(7, 3.5))
+ax.bar([d[:3] for d in days], by_weekday, color=[CORAL if d == "Monday" else GREY for d in days])
+ax.set_title("Average web orders per day, 2024")
+ax.set_ylabel("Orders per day")
+plt.show()
+```
+
+`groupby` works on anything with one label per row. Here the label is the day name of each date.
+`reindex` puts the rows in calendar order instead of alphabetical order.
+
+Many online stores see this pattern: people browse on the weekend and buy on Sunday evening or
+Monday.
+
+Now the hour of the day. `order_ts` is a time stamp, and `.dt.hour` takes the hour from it.
+
+```{python}
+#| label: fig-hour
+#| fig-cap: "Web orders by hour of the day, 2024. A wide daytime plateau and a peak around 8 PM."
+by_hour = web["order_ts"].dt.hour.value_counts().sort_index()
+
+fig, ax = plt.subplots(figsize=(8, 3.5))
+ax.bar(by_hour.index, by_hour.values, color=SKY)
+ax.bar(by_hour.idxmax(), by_hour.max(), color=CORAL)
+ax.set_title("Web orders by hour of the day, 2024")
+ax.set_xlabel("Hour of the order")
+ax.set_ylabel("Orders")
+ax.set_xticks(range(0, 24, 2))
+plt.show()
+```
+
+Orders are few at night and rise from 7 AM. They stay high all day and peak in the evening, when
+people are home from work. This matters for the business. A website update should run at 3 AM, not
+at 8 PM. Customer service needs people in the evening too.
+
+In this sample data, every time stamp uses one clock. A real store sells across four or more time
+zones, so it must decide which clock its reports use. Most use the time zone of the head office.
+
+## Where do we sell? Sales by region
+
+The question was "how did we do, and where?" The orders have a `ship_to_state`. Fifty states are too
+many for one chart, so the package groups them into five **regions** with a plain dictionary,
+`REGION`. The `region` column was filled with that dictionary. We can rebuild it with `map`, which
+looks up each value of a column in a dictionary.
+
+```{python}
+print(list(REGION.items())[:4])
+rebuilt = oh["ship_to_state"].map(REGION)
+print("region column matches REGION map:", (rebuilt == oh["region"]).all())
+```
+
+Now we want a table with regions down the side and channels across the top. This is the job of
+`pivot_table`. You tell it which column goes in the rows (`index`), which column goes across
+(`columns`), which numbers to fill in (`values`) and how to combine them (`aggfunc`). If you have
+used a pivot table in Excel, it is the same idea.
+
+```{python}
+by_region = oh.pivot_table(index="region", columns="channel", values="merchandise",
+                           aggfunc="sum", fill_value=0)
+by_region["total"] = by_region.sum(axis=1)
+by_region.sort_values("total", ascending=False)
+```
+
+`fill_value=0` puts a zero where a region has no sales in a channel, instead of an empty cell.
+
+```{python}
+#| label: fig-region
+#| fig-cap: "Revenue by region and channel, 2024. The West leads. Wholesale sales come only from the regions where the six shops are."
+by_region = by_region.sort_values("total")
+fig, ax = plt.subplots(figsize=(7, 3.5))
+ax.barh(by_region.index, by_region["web"], color=CORAL, label="Web")
+ax.barh(by_region.index, by_region["wholesale"], left=by_region["web"], color=PLUM, label="Wholesale")
+ax.set_title("Merchandise revenue by region, 2024")
+ax.set_xlabel("Revenue")
+money_axis(ax, axis="x")
+ax.legend(loc="lower right")
+plt.show()
+```
+
+The West is the largest region. California alone sends more orders than any other state. The six
+wholesale shops are in Montana, Utah, Colorado, Oregon, Washington and Vermont, so the Midwest and
+the South have no wholesale sales at all. This is why a region chart must show the channel. Without
+it, the Mountain region looks much stronger on the web than it is.
+
+Is a West order bigger than a Midwest order? A `groupby` with `agg` gives several numbers at once.
+
+```{python}
+web.groupby("region").agg(orders=("order_id", "size"),
+                          revenue=("merchandise", "sum"),
+                          aov=("merchandise", "mean")).sort_values("orders", ascending=False)
+```
+
+The web AOV is almost the same everywhere, around \$155. Regions differ in how *many* people buy,
+not in how *much* each person spends.
+
+## What do we sell? Items and categories
+
+The third question is "what?". Products live on the order lines. We take the web lines, and we add
+the `order_date` from the header, because we need it for the season chart later. `merge` joins two
+tables on a shared column, like a join in SQL.
+
+```{python}
+web_lines = ol.merge(web[["order_id", "order_date"]], on="order_id")   # web lines only
+names = products_frame()[["sku", "name"]]
+
+top10 = (web_lines.groupby("sku")
+         .agg(units=("qty", "sum"), revenue=("amount", "sum"))
+         .nlargest(10, "revenue")
+         .reset_index()
+         .merge(names, on="sku"))
+top10[["sku", "name", "units", "revenue"]]
+```
+
+`nlargest(10, "revenue")` keeps the ten rows with the most revenue. The 2-person tent leads. It is
+not the most sold item by units, but it costs \$279. Notice that the down jacket shows up twice,
+once for size M and once for size L. Each size is its own SKU. A style-level report would add them
+up, and @sec-ch06 shows how the catalog links sizes to one style.
+
+Now by category.
+
+```{python}
+#| label: fig-category
+#| fig-cap: "Web revenue by product category, 2024."
+by_cat = web_lines.groupby("category")["amount"].sum().sort_values()
+
+fig, ax = plt.subplots(figsize=(7, 4))
+ax.barh(by_cat.index, by_cat.values, color=SAGE)
+ax.set_title("Web revenue by category, 2024")
+ax.set_xlabel("Revenue")
+money_axis(ax, axis="x")
+plt.show()
+```
+
+Insulation and tents are the two big categories. Sun and bug products are small, because a bottle of
+sunscreen costs \$14.
+
+## Seasons: a category by month heatmap
+
+A total for the whole year hides the seasons. To see them, we need categories down the side and
+months across the top. That is another `pivot_table`.
+
+But there is a catch. December is big for *every* category, because December is big overall. If we
+color the raw numbers, December looks hot everywhere and the seasons get lost. So we ask a better
+question: what share of each month's sales did a category take, compared with its normal share?
+
+$$
+I_{c,m} = 100 \times \frac{s_{c,m}}{\bar{s}_c}
+$$
+
+- $s_{c,m}$ is the share of category $c$ in the sales of month $m$.
+- $\bar{s}_c$ is the average of those shares for category $c$ over the twelve months.
+- $I_{c,m}$ is a **seasonal index**. 100 means a normal month for that category. 200 means the
+  category took twice its normal share. 50 means half.
+
+```{python}
+web_lines["month"] = web_lines["order_date"].dt.month
+cat_month = web_lines.pivot_table(index="category", columns="month",
+                                  values="amount", aggfunc="sum")
+share = cat_month / cat_month.sum()                       # each month's column adds up to 1
+index = 100 * share.div(share.mean(axis=1), axis=0)       # 100 = a normal month
+index.round(0).astype(int).iloc[:, :6]
+```
+
+`cat_month.sum()` adds up each column, so dividing gives each category's share of its month.
+`share.div(..., axis=0)` divides each row by that row's own average. We print the first six months
+here. The chart shows all twelve.
+
+```{python}
+#| label: fig-season-heatmap
+#| fig-cap: "Seasonal index of web sales by category and month (100 = a normal month). Tents and sun gear peak in summer, insulation and snow gear in winter, rain gear in spring and fall."
+fig, ax = plt.subplots(figsize=(9, 4.5))
+im = ax.imshow(index.values, cmap="RdPu", aspect="auto")
+ax.set_xticks(range(12), ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                          "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
+ax.set_yticks(range(len(index)), index.index)
+for r in range(index.shape[0]):
+    for c in range(12):
+        v = index.iat[r, c]
+        ax.text(c, r, f"{v:.0f}", ha="center", va="center", fontsize=7,
+                color="white" if v > 160 else "#3b3042")
+ax.set_title("Seasonal index by category, web sales 2024")
+ax.grid(False)
+fig.colorbar(im, ax=ax, label="Index (100 = normal)")
+plt.show()
+```
+
+Now the seasons are plain to see:
+
+- **Tents, camp kitchen and sun and bug** are summer products. Their index is far below 100 in
+  winter and well above it from May to August.
+- **Insulation and snow** are winter products. Down jackets peak from November to February.
+- **Rain gear** has two peaks: spring (March to May, with the RAIN15 sale in April) and fall
+  (October and November).
+- **Footwear, packs and lights** sell all year, so their rows stay much closer to 100.
+
+This one chart tells a buyer when to stock each category, and marketing when to run each sale.
+
+## Black Friday week
+
+Last, the zoom. The monthly chart showed that late November and early December are big. How big?
+We take the daily web orders from mid-November to early December.
+
+```{python}
+#| label: fig-black-friday
+#| fig-cap: "Daily web orders around Black Friday 2024. Black Friday (29 Nov) and Cyber Monday (2 Dec) bring five to more than six times the orders of a normal day."
+bf = web.groupby("order_date").agg(orders=("order_id", "size"),
+                                   revenue=("merchandise", "sum"))
+zoom = bf.loc["2024-11-15":"2024-12-10"]
+big = {pd.Timestamp("2024-11-29"): "Black Friday", pd.Timestamp("2024-12-02"): "Cyber Monday"}
+
+fig, ax = plt.subplots(figsize=(8, 3.8))
+ax.bar(zoom.index, zoom["orders"], color=[CORAL if d in big else ROSE for d in zoom.index])
+for d, label in big.items():
+    ax.annotate(label, (d, zoom.loc[d, "orders"]), xytext=(0, 4),
+                textcoords="offset points", ha="center", fontsize=9, color=PLUM)
+ax.axhline(daily.median(), color=GREY, linestyle="--", linewidth=1)
+ax.set_title("Web orders per day, 15 Nov to 10 Dec 2024")
+ax.set_ylabel("Orders")
+ax.tick_params(axis="x", rotation=45)
+plt.show()
+```
+
+The dashed line is the median day of the year, a little over 100 orders. Black Friday brings almost
+600 orders. Cyber Monday brings almost 700. Here is the week in numbers, with the share of orders
+that used the BLACKFRIDAY25 code.
+
+```{python}
+week = web[(web["order_date"] >= "2024-11-25") & (web["order_date"] <= "2024-12-03")]
+bf_week = week.groupby("order_date").agg(
+    orders=("order_id", "size"),
+    revenue=("merchandise", "sum"),
+    aov=("merchandise", "mean"),
+    promo_pct=("promo_code", lambda s: 100 * (s == "BLACKFRIDAY25").mean()))
+bf_week.index = bf_week.index.strftime("%a %d %b")
+bf_week
+```
+
+The `lambda` is a small function written in one line. For each day, it takes the promo codes and
+returns the percent that equal BLACKFRIDAY25.
+
+The sale runs from Thanksgiving to Cyber Monday, and most orders on those days use the code. In the
+sample data, Cyber Monday is bigger than Black Friday. That also matches the real world. Adobe
+Analytics reported that US shoppers spent \$10.8 billion online on Black Friday 2024 and \$13.3
+billion on Cyber Monday 2024. @sec-ch01 showed why this week tests every part of the order to cash
+process. Now you can see the size of the test.
+
+## Common mistakes
+
+Here are three numbers that look right and are wrong. Each one is a real mistake that shows up in
+sales reports.
+
+```{python}
+lines_count = len(ol)
+orders_count = oh["order_id"].nunique()
+avg_of_avgs = (web["merchandise"].mean() + wholesale["merchandise"].mean()) / 2
+true_aov = oh["merchandise"].sum() / orders_count
+print(f"rows in order lines: {lines_count:,}   real orders: {orders_count:,}")
+print(f"average of channel averages: ${avg_of_avgs:,.2f}   real AOV: ${true_aov:,.2f}")
+print(f"sum of total: ${oh['total'].sum():,.0f}   merchandise revenue: ${oh['merchandise'].sum():,.0f}")
+```
+
+::: {.callout-warning title="Common mistakes"}
+- **Mixing order date and ship date.** An order placed on 31 December and shipped on 2 January
+  counts in December by order date. In the books it is revenue in January, because the store
+  records the sale when it ships and bills the goods (chapters 10 and 11). A sales report and the
+  income statement can both be right and still disagree. Always say which date a report uses.
+- **Counting lines instead of orders.** The line table has almost twice as many rows as there are
+  orders. `len(ol)` is not the order count. Count distinct `order_id` values with `nunique()`.
+- **Averaging averages.** The web average and the wholesale average, averaged again, give about
+  \$4,000. The real AOV is about \$182. An average of averages ignores how many orders sit behind
+  each one. Always divide a total by a count.
+- **Including tax and shipping in revenue.** The `total` column is what customers paid. It includes
+  sales tax, which belongs to the state, and shipping, which the books keep in its own account.
+  Merchandise revenue is the `merchandise` column.
+:::
+
+## What comes next
+
+We answered the first-day question with about a hundred lines of pandas. The same questions come
+back later in the book.
+
+- In Part 4, chapter 19 loads the same orders into a **Postgres** database and asks these questions
+  in SQL. A database is how a real store keeps millions of orders, and SQL is how most analysts
+  reach them.
+- In Part 3, chapter 16 adds **weather, holidays and local events**. A rainy week in Seattle sells
+  rain jackets. A warm December sells fewer down jackets. These outside facts explain much of what
+  looks like noise in our charts.
+- Chapter 24 uses the monthly pattern and the seasons to **forecast** revenue.
+
+First, though, we need the process behind the data. @sec-ch03 follows one order from the cart to
+the cash in the bank.
+
+## Summary
+
+- An ERP keeps sales orders in two tables: the **order header** (one row per order) and the
+  **order line** (one row per product on the order). They share the `order_id`.
+- Six KPIs summarize a year: revenue, orders, average order value, units per order, discount rate and
+  the share of new customers.
+- Wholesale orders are big and few. Mixed with web orders, they distort every average. Report
+  channels separately and use the median as a check.
+- `groupby` splits rows into groups, applies a function and combines the results.
+  `resample` does the same for time periods. `pivot_table` builds a table with one field down the
+  side and one across the top.
+- Pinecrest Outfitters sells most on Mondays, in the evening, in the West, in July and in December.
+- A seasonal index shows that tents sell in summer, insulation in winter and rain gear in spring and
+  fall.
+- Black Friday and Cyber Monday bring five to more than six times the orders of a normal day.
+
+## Try it yourself
+
+1. Change `resample("MS", ...)` to `resample("W", ...)` and draw web revenue by week. Which week of
+   the year is the biggest? Which is the smallest?
+2. Build a table of web revenue with regions down the side and categories across the top, using
+   `pivot_table`. Does the West buy more rain gear than its share of total sales would suggest?
+3. Use `sales_kpis` to compare orders with a promo code and orders without one. Is the AOV of promo
+   orders higher or lower? Why might that be?
+4. Find the busiest hour on Black Friday, 29 November 2024. Is it the same as the busiest hour of a
+   normal day?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Ad-hoc report | A report that answers one question, for one person, right now |
+| Order header | The part of an order with facts for the whole order: customer, date, totals |
+| Order line | One row per product on an order: SKU, quantity, price |
+| SKU | Stock keeping unit: the code for one product a store stocks, such as one size of a jacket |
+| KPI | Key performance indicator: a headline number the business watches |
+| Merchandise revenue | The value of goods sold after discounts, without tax and shipping |
+| Gross sales | The value of goods at list price, before discounts |
+| Average order value (AOV) | Revenue divided by the number of orders |
+| Discount rate | The share of gross sales given away as discounts |
+| Median | The middle value of a sorted list. One huge value cannot move it much |
+| Channel | The way a sale comes in: web or wholesale |
+| groupby | A pandas tool that splits rows into groups, applies a function and combines the results |
+| resample | Like groupby, but the groups are time periods such as days, weeks or months |
+| pivot_table | A pandas tool that builds a table with one field down the side and one across the top |
+| Seasonal index | A number that shows how a month compares with a normal month (100) |

@@ -1,0 +1,886 @@
+# Forecasting revenue with weather and events {#sec-ch24}
+
+Part 5 puts machine learning to work on Pinecrest's data. Each chapter takes one business question
+and answers it with a model, a fair test and a link back to the ledger. We forecast revenue (this
+chapter), find items bought together (Chapter 25) and recommend products (Chapter 26). We predict
+who will buy again (Chapter 27), spot fraud orders (Chapter 28), and forecast late payments and
+cash (Chapter 29). Chapter 30 puts the store behind a REST API. The rules stay the same in every
+chapter: split the data by time, beat a simple baseline, and report honest scores.
+
+**In this chapter**
+
+- How to turn "how much will we sell?" into a daily forecast with numbers, and test it fairly on a
+  year the model has never seen.
+- What SARIMA means (AR, I, MA and a seasonal part), and how SARIMAX adds calendar, weather and
+  event columns.
+- Two simple baselines, same weekday last year and a 7-day moving average, and why a model must
+  beat them.
+- What a planner can really know in advance (the calendar) and what is a best case (perfect
+  weather), and how much each one helps.
+- Forecast intervals, and how a forecast by order date compares with revenue in the ledger, which
+  counts sales at the ship date.
+
+## Planning 2025 at Pinecrest
+
+It is Tuesday, 7 January 2025, at Pinecrest Outfitters. The planning meeting for the new year
+starts at nine. Four people bring four questions.
+
+The warehouse manager asks how many packers to hire for the summer sale and for Black Friday. The
+buyer asks how much stock to order, and when (@sec-ch17). Marketing asks which days are worth an
+email campaign. Finance asks for revenue by month, for the budget.
+
+All four questions are really one question. How much will Pinecrest sell each day and each week in
+2025? And how do weather, holidays and retail events change that?
+
+The first edition of this book answered this with a **SARIMA** model, a classic time series model,
+in Julia. This chapter keeps that idea and rebuilds it in Python with `statsmodels`. We pretend it
+is January 2025. We may use 2023 and 2024. Then we check every forecast against what really
+happened in 2025, a year the models have never seen.
+
+## The question in numbers
+
+A **forecast** is a number we expect before it happens. Here we forecast the **daily web
+revenue**: the merchandise value of all web orders placed on a day, after discounts and
+cancelled lines, without shipping and tax. We use the order date, because that is when demand shows up. Wholesale orders
+are left out. Six shops ordering every two weeks is a different, much smaller question.
+
+```{python}
+import time
+import warnings
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
+from sklearn.linear_model import LinearRegression
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+from erp_o2c.simulate import cached_simulation, build_ledger
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis
+
+warnings.filterwarnings("ignore")      # statsmodels warns a lot while it fits
+use_book_style()
+started = time.time()
+sim = cached_simulation()
+orders, lines = sim["order_header"], sim["order_line"]
+calendar, weather, local_events = sim["calendar"], sim["weather"], sim["local_events"]
+web = orders[orders.channel == "web"]
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its customers are not real. The simulator of @sec-ch18 makes three years
+of daily orders that behave like a real online store: they grow every year, peak in November and
+December, jump on Black Friday, and change with rain, snow and local events in each region. Real
+ERP and shop data has the same shape, so the same steps work on real sales.
+:::
+
+We sum each day's orders. We also keep the **lost sales**: units a shopper cancelled because
+neither fulfillment center had stock (@sec-ch17), valued at the price they would have paid.
+
+```{python}
+daily = (web.groupby("order_date")
+            .agg(revenue=("merchandise", "sum"), orders=("order_id", "size"))
+            .asfreq("D"))
+daily.index.name = "date"
+web_lines = lines.merge(web[["order_id", "order_date"]], on="order_id")
+lost = (web_lines.qty_cancelled * web_lines.unit_price).groupby(web_lines.order_date).sum()
+daily["lost"] = lost.reindex(daily.index, fill_value=0)
+print(f"{len(daily)} days from {daily.index[0]:%d %b %Y} to {daily.index[-1]:%d %b %Y}")
+daily.groupby(daily.index.year).sum().round(0)
+```
+
+Web revenue grows from about \$5.0 million in 2023 to \$6.6 million in 2025. Lost sales are small
+over a year, about 3%, but they are not spread evenly. We come back to them in December.
+
+```{python}
+#| label: fig-ch24-daily
+#| fig-cap: "Daily web revenue by order date (grey) and its 7-day average (plum). The shaded year, 2025, is the test year: no model sees it while it learns. The tallest spikes are the Black Friday weekends, the smaller ones the summer sales."
+fig, ax = plt.subplots(figsize=(8, 3.6))
+ax.plot(daily.index, daily.revenue, color=GREY, lw=0.6, alpha=0.7, label="daily")
+ax.plot(daily.index, daily.revenue.rolling(7).mean(), color=PLUM, lw=1.6, label="7-day average")
+ax.axvspan(pd.Timestamp("2025-01-01"), pd.Timestamp("2025-12-31"), color=ROSE, alpha=0.18,
+           label="test year")
+ax.set(title="Web revenue per day, 2023 to 2025", ylabel="Revenue per day")
+ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 7]))
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
+money_axis(ax)
+ax.legend(loc="upper left")
+plt.show()
+```
+
+The chart shows three things a forecast must handle. A **trend**: the 7-day average climbs year
+after year. A **season**: every year has a quiet winter, a summer hump and a big November and
+December. And **spikes** on a few known days. Under all of that sits day-to-day noise. A normal
+day can be 20% above or below its neighbours.
+
+## The forecasting workflow
+
+@fig-ch24-workflow shows the steps of this chapter. The most important rule is in the middle. We
+split the days by **time**: train on 2023 and 2024, test on 2025. We never shuffle days across the
+split. A shuffled test lets the model peek at the days around each test day, and that makes the
+scores look far better than any real forecast can be.
+
+```{mermaid}
+%%| label: fig-ch24-workflow
+%%| fig-cap: "The forecasting workflow. Features known in advance and the actual weather are kept apart, so we can see what a planner could really know."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A["order header: web revenue per day"] --> D["one row per day"]
+    B["calendar: weekday, holidays, retail events"] --> D
+    C["weather and local events, weighted by region"] --> D
+    D --> E["split by time: train 2023-2024, test 2025"]
+    E --> F["baselines: last year, 7-day average"]
+    E --> G["SARIMA and SARIMAX, linear model"]
+    F --> H["scores on 2025: MAPE and MAE"]
+    G --> H
+    H --> I["use: staff, stock buys, marketing, budget"]
+    H --> J["compare with the ledger, account 4000"]
+```
+
+## Building the daily features
+
+A **feature** is a column a model uses to make its forecast. We build one row per day, in two
+groups. The first group is known in advance. The second group, the weather, is not.
+
+### Weather for the whole country
+
+The weather table has one row per day and region (@sec-ch16). Our forecast is for the whole
+country, so we need one number per day. We weight each region by its share of web orders in the
+training years. A rainy day in the West, with about 30% of the orders, counts more than a rainy
+day in the Midwest.
+
+```{python}
+train_end = pd.Timestamp("2024-12-31")
+share = web[web.order_date <= train_end].region.value_counts(normalize=True)
+w = weather.assign(weight=weather.region.map(share))
+national = pd.DataFrame({
+    "rain_share": (w.rain * w.weight).groupby(w.date).sum(),
+    "snow_share": (w.snow * w.weight).groupby(w.date).sum(),
+    "temp_anomaly": (w.temp_anomaly_f * w.weight).groupby(w.date).sum(),
+})
+ev = local_events[["date", "region"]]
+ev_days = pd.concat([ev, ev.assign(date=ev.date - pd.Timedelta(days=1))]).drop_duplicates()
+national["local_events"] = ev_days.groupby("date").size().reindex(national.index, fill_value=0)
+print(share.round(3).to_dict())
+national.describe().loc[["mean", "min", "max"]].round(2)
+```
+
+| Column | Meaning |
+|---|---|
+| `rain_share` | Share of orders that come from regions where it rains today, 0 to 1 |
+| `snow_share` | The same for snow |
+| `temp_anomaly` | How many °F warmer (+) or colder (-) than normal, weighted by orders |
+| `local_events` | Regions with a local event today or tomorrow (people buy the day before) |
+
+On an average day, regions with about 27% of the orders see rain. Snow is rare, 3% on average,
+but on the snowiest day it reached regions with 48% of the orders.
+
+### The calendar
+
+The calendar part is plain **dummy columns**: a column that is 1 on the days that match and 0 on
+the others. One column per weekday except Sunday, one per month except January, Thanksgiving,
+other federal holidays and each retail event. A `trend` column counts the years since the start,
+so the model can learn growth. A `const` column of ones lets it learn the base level.
+
+```{python}
+cal = calendar.set_index("date")
+X = pd.DataFrame({"const": 1.0, "trend": (cal.index - cal.index[0]).days / 365.25},
+                 index=cal.index)
+for d in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]:        # Sunday is the base day
+    X[f"wd_{d}"] = (cal.weekday == d).astype(float)
+for m in range(2, 13):                                        # January is the base month
+    X[f"month_{m:02d}"] = (cal.index.month == m).astype(float)
+X["thanksgiving"] = (cal.holiday == "Thanksgiving").astype(float)
+X["other_holiday"] = ((cal.holiday != "") & (cal.holiday != "Thanksgiving")).astype(float)
+EVENTS = {"Black Friday": "black_friday", "Cyber weekend": "cyber_weekend",
+          "Cyber Monday": "cyber_monday", "Summer Trail Sale": "summer_sale",
+          "Rain Ready Week": "rain_week", "Too late for holiday delivery": "too_late"}
+for name, col in EVENTS.items():
+    X[col] = (cal.retail_event == name).astype(float)
+X = X.join(national).asfreq("D")
+X["log_multiplier"] = np.log(cal.demand_multiplier)
+WEATHER = ["rain_share", "snow_share", "temp_anomaly"]
+KNOWN = [c for c in X.columns if c not in WEATHER + ["log_multiplier"]]
+FEATURES = {"calendar": KNOWN, "calendar + weather": KNOWN + WEATHER,
+            "calendar + multiplier": KNOWN + ["log_multiplier"]}
+print(len(KNOWN), "columns known in advance, for example:", ", ".join(KNOWN[-6:]))
+```
+
+We put the local events in the "known" group. Festival and race dates are published months ahead,
+so a planner can list them. The weather is different. Nobody knows on 7 January whether it will
+rain in Seattle on 14 June.
+
+That gives three feature sets:
+
+| Feature set | What it holds | Fair for a plan made in January? |
+|---|---|---|
+| calendar | Trend, weekday, month, holidays, retail events, local events | Yes, all known in advance |
+| calendar + weather | The same plus the actual rain, snow and temperature | No. A best case, like a perfect weather forecast |
+| calendar + multiplier | The calendar plus the simulator's own `demand_multiplier` | No. A peek inside the simulator |
+
+The **demand multiplier** needs a word of warning. It is the simulator's own knob (@sec-ch18): the
+number it multiplies the expected orders by on special days, such as 5.5 on Black Friday or 1.25
+in the first half of December. A real store never sees such a column. Using it is a little like
+cheating, because the model is told the answer the simulator used. We show it only to see how far
+the honest calendar is from the true pattern.
+
+::: {.callout-note title="What the simulator put in"}
+To trust the results, it helps to know what drives the numbers (read `simulate_pinecrest` in
+`erp_o2c/simulate.py`). The expected web orders per day are a base of 78, growing 14% a year,
+times a weekday factor, a month factor and the event multiplier. The real count is drawn at random
+around that (a Poisson draw). Then, region by region, rain adds 6% to the orders, snow 12%, and a
+local event today or tomorrow 20%. Weather also changes *which* products people pick: rain gear on
+rainy days, snow gear after snow, warm layers in a cold snap. Each day is drawn on its own. Apart
+from returning customers and the stock on the shelves, the simulator has no memory from one day
+to the next. We will see this
+again in the results.
+:::
+
+### Train and test
+
+We forecast the **log** of revenue, not revenue itself. The effects in the data multiply: Black
+Friday is "about four times a normal Friday", not "\$40,000 more". On a log scale, multiplying
+becomes adding, and the models below add things up. At the end we turn the log back into dollars
+with `np.exp`.
+
+```{python}
+y = np.log(daily.revenue)
+train, test = y.index <= train_end, y.index > train_end
+actual = daily.revenue[test]
+print(f"train: {train.sum()} days (2023-2024), test: {test.sum()} days (2025)")
+```
+
+## How we score a forecast
+
+We use two error measures. The **MAE** (mean absolute error) is the average miss in dollars. The
+**MAPE** (mean absolute percentage error) is the average miss as a share of the actual value.
+
+$$
+\text{MAE} = \frac{1}{n}\sum_{t=1}^{n} \lvert F_t - A_t \rvert, \qquad
+\text{MAPE} = \frac{100}{n}\sum_{t=1}^{n} \frac{\lvert F_t - A_t \rvert}{A_t}
+$$
+
+- $F_t$ is the forecast for day $t$, and $A_t$ is the actual revenue that day.
+- $n$ is the number of days we score, here the 365 days of 2025.
+- $\lvert \cdot \rvert$ means "size of the miss", so a miss up and a miss down both count.
+
+MAPE is easy to explain ("we were 12% off on an average day"). It fails when actuals can be zero,
+but every Pinecrest day has sales. The same formulas in Python:
+
+```{python}
+def scores(forecast):
+    a = actual.loc[forecast.index]
+    err = forecast - a
+    return {"MAPE %": round((err.abs() / a).mean() * 100, 1), "MAE $": round(err.abs().mean())}
+```
+
+## Two baselines
+
+A **baseline** is a simple rule that any model must beat to be worth its cost. We use two.
+
+**Same weekday last year.** The forecast for a day is the revenue 364 days earlier. 364 days is
+exactly 52 weeks, so a Friday is compared with a Friday. Black Friday also lines up: 28 November
+2025 minus 364 days is 29 November 2024, Black Friday that year. Holidays on fixed dates, such as
+4 July, move by one weekday instead.
+
+```{python}
+last_year = daily.revenue.shift(364)[test]
+last_year["2025-12-31"] = daily.revenue.shift(728)["2025-12-31"]   # 1 Jan 2025 is not known yet
+scores(last_year)
+```
+
+For 31 December 2025, 364 days back is 1 January 2025, a day we do not know in our January
+planning meeting. So we take two years back for that one day.
+
+**7-day moving average.** The forecast for the next seven days is the average of the last seven.
+This only makes sense for a short **horizon**, the time between the forecast and the day it is
+for. Next week can look like last week. Next November does not look like this January. We use it
+in the week-ahead test below.
+
+## SARIMA in plain words
+
+A **time series** is a list of numbers in time order, one per day here. SARIMA builds a forecast
+from the series itself. Its name lists its parts.
+
+| Part | Stands for | Idea in plain words | In the formula |
+|---|---|---|---|
+| AR | Auto regression | Today looks a little like yesterday | $\phi_1 y_{t-1}$ |
+| I | Integrated | Model the *change* from yesterday, not the level, to remove a trend | $y_t - y_{t-1}$ |
+| MA | Moving average | Correct today for yesterday's surprise | $\theta_1 \varepsilon_{t-1}$ |
+| S | Seasonal | The same three ideas, but with last week's same day | lags of 7 days, $s = 7$ |
+
+A SARIMA model is written SARIMA$(p, d, q)(P, D, Q)_s$. The small letters say how many days of AR,
+differencing and MA it uses. The capital letters say the same for the season of $s$ days. We use
+$s = 7$ for the week.
+
+Our first model uses no features at all. It is SARIMA$(1,1,1)(0,1,1)_7$: it looks at the change
+from yesterday *and* from last week, one AR term, one MA term, and one seasonal MA term.
+
+```{python}
+sarima = SARIMAX(y[train], order=(1, 1, 1), seasonal_order=(0, 1, 1, 7)).fit(disp=False)
+sarima.params.round(3)
+```
+
+`ma.S.L7` is close to $-1$. That is the model saying: last week's surprise should be almost fully
+undone this week. In other words, the weekly pattern is steady.
+
+### SARIMAX: SARIMA plus features
+
+The X in **SARIMAX** stands for **exogenous** features, columns from outside the series, such as
+the calendar and the weather. A SARIMAX model is a regression on the features, with a small
+SARIMA model for whatever the features do not explain. We use one AR term for yesterday and one
+seasonal AR term for last week:
+
+$$
+\log(\text{revenue}_t) = \beta^\top x_t + u_t, \qquad
+u_t = \phi_1 u_{t-1} + \Phi_1 u_{t-7} - \phi_1 \Phi_1 u_{t-8} + \varepsilon_t
+$$
+
+- $x_t$ is the row of features for day $t$ (calendar, maybe weather), and $\beta$ holds one weight
+  per feature. $\beta^\top x_t$ is the weighted sum: the "expected" log revenue for that kind of
+  day.
+- $u_t$ is what the features do not explain, on the log scale.
+- $\phi_1$ is the AR weight on yesterday's $u$, and $\Phi_1$ the seasonal AR weight on the same
+  day last week. The small $-\phi_1\Phi_1 u_{t-8}$ term appears because the daily and the weekly
+  parts are multiplied together inside the model.
+- $\varepsilon_t$ is new random noise, the part nobody can forecast.
+
+We fit one SARIMAX model for each feature set. The fit finds $\beta$, $\phi_1$ and $\Phi_1$ by
+**maximum likelihood**: it picks the values that make the training days most probable.
+
+```{python}
+def fit_sarimax(columns):
+    return SARIMAX(y[train], exog=X.loc[train, columns], order=(1, 0, 0),
+                   seasonal_order=(1, 0, 0, 7)).fit(disp=False, maxiter=200)
+
+models = {name: fit_sarimax(cols) for name, cols in FEATURES.items()}
+p = models["calendar"].params
+p[["trend", "ar.L1", "ar.S.L7", "sigma2"]].round(4)
+```
+
+The trend weight is about 0.136 on the log scale, which is $e^{0.136} \approx 1.145$, or about
+14.5% growth a year. The simulator uses 14%. Both AR weights are close to zero. Once the model knows the
+calendar, yesterday tells it almost nothing more. That matches what the simulator put in: each day
+is drawn on its own.
+
+To see that the formula really is the model, we compute the forecast for 1 January 2025 by hand
+and compare it with `statsmodels`.
+
+```{python}
+beta = p[KNOWN]
+u = y[train] - X.loc[train, KNOWN] @ beta                # what the calendar did not explain
+phi, Phi = p["ar.L1"], p["ar.S.L7"]
+u_next = phi * u.iloc[-1] + Phi * u.iloc[-7] - phi * Phi * u.iloc[-8]
+jan1 = pd.Timestamp("2025-01-01")
+by_hand = np.exp(X.loc[jan1, KNOWN] @ beta + u_next)
+by_model = np.exp(models["calendar"].forecast(1, exog=X.loc[[jan1], KNOWN]).iloc[0])
+print(f"by hand: ${by_hand:,.2f}   statsmodels: ${by_model:,.2f}")
+```
+
+The two agree. `np.exp` of a log forecast gives the middle (median) day. That is the right choice
+for MAE and MAPE, and it is about 1% below the average day, which matters a little when we add
+days up into months.
+
+### A simple regression model
+
+The last model has no time series part at all. It is an ordinary **linear regression** on the log
+revenue, with the same features. In the formula above, it is $\beta^\top x_t$ alone. With
+`fit_intercept=False`, because our `const` column already plays that role.
+
+```{python}
+def fit_linear(columns):
+    return LinearRegression(fit_intercept=False).fit(X.loc[train, columns], y[train])
+```
+
+## Test 1: the plan for the whole year
+
+On 7 January 2025, finance wants a forecast for every day of the year. That is a horizon of up to
+365 days. Each model forecasts all of 2025 at once, from what it knew at the end of 2024.
+
+```{python}
+def year_ahead(model, columns=None):
+    exog = X.loc[test, columns] if columns else None
+    return np.exp(model.get_forecast(len(actual), exog=exog).predicted_mean)
+
+plan = {"same weekday last year": last_year, "SARIMA, no features": year_ahead(sarima)}
+for name, cols in FEATURES.items():
+    plan[f"SARIMAX, {name}"] = year_ahead(models[name], cols)
+for name in ["calendar", "calendar + weather"]:
+    cols = FEATURES[name]
+    plan[f"linear, {name}"] = pd.Series(np.exp(fit_linear(cols).predict(X.loc[test, cols])),
+                                        actual.index)
+year_scores = pd.DataFrame({k: scores(v) for k, v in plan.items()}).T
+year_scores
+```
+
+Read the table from the top.
+
+- **Same weekday last year** misses by about 19% on an average day. It has no growth, so over the
+  year it is about 13% too low, and one noisy day last year becomes one wrong day this year.
+- **SARIMA with no features** is the worst, at about 48%. A year ahead, it has nothing to go on
+  but its own recent past. Its forecast keeps the weekly shape, but it cannot know that June is
+  busier than February, or when Black Friday is. Its two differences also let the trend run away.
+- **SARIMAX with the calendar** misses by about 12%. That is a big step: the error falls by more
+  than a third against last year.
+- **Adding the actual weather does not help.** The error goes from 12.0% to 12.1%, even though the
+  model was handed the true weather of every day of 2025.
+- **The demand multiplier** helps a little, mostly in December (see below).
+- **The linear model scores the same as SARIMAX** with the same features.
+
+Why does the weather not help? The weather effects in the simulator are small for the whole
+store. Rain adds 6% to the orders of the regions where it rains, so a day with rain in regions
+holding 30% of the orders gets about 2% more orders. The random day-to-day noise is far bigger,
+about 15% on the log scale. A 2% signal under 15% noise is hard to learn from two years, and the
+model's guesses about it are themselves noisy. The fitted weights tell the same story.
+
+```{python}
+np.exp(models["calendar + weather"].params[WEATHER + ["local_events"]]).round(3)
+```
+
+Each number is a multiplier for one unit of the feature. A day with snow in regions holding *all*
+the orders would get about 1.21 times the revenue. The simulator adds 12% more orders on snowy
+days, and the estimate is rough, because snowy days are few. Rain gets almost exactly 1.0, although the true effect is 1.06 for
+the regions it touches. A local event in one region adds about 2.5% to the whole store. These are
+real effects, but too small to see in a daily total.
+
+::: {.callout-important title="The simulation helps the calendar models"}
+The calendar models do well partly because the simulator *is* a calendar model: a base level times
+a weekday factor, a month factor and an event factor, plus noise. A log-linear regression has
+exactly that shape. Real sales also have marketing campaigns, a competitor's sale, a site outage
+and a viral post. Those leave patterns that last for days, and there the AR and MA parts of
+SARIMAX earn their place. Expect a real store's errors to be larger than ours.
+:::
+
+## Test 2: next week, every week
+
+The warehouse manager plans shifts one week at a time. Every Sunday evening, each model forecasts
+Monday to Sunday. Here the models may use everything known up to that Sunday. We do not fit the
+models again each week. We keep the fitted weights and feed them the newer days with `apply`, as
+many shops do between monthly refits.
+
+At this horizon the weather becomes fair to use. A 7-day weather forecast is good enough that the
+actual weather is a reasonable stand-in for it.
+
+```{python}
+SUNDAYS = pd.date_range("2024-12-29", "2025-12-28", freq="W-SUN")
+
+def week_ahead(model, columns=None):
+    parts = []
+    for origin in SUNDAYS:
+        known = y[:origin]
+        days = pd.date_range(origin + pd.Timedelta(days=1), periods=7)
+        days = days[days <= actual.index[-1]]
+        refit = model.apply(known, exog=X.loc[known.index, columns] if columns else None)
+        f = refit.forecast(len(days), exog=X.loc[days, columns] if columns else None)
+        parts.append(np.exp(f))
+    out = pd.concat(parts)
+    return out[out.index > train_end]
+```
+
+The moving average needs no model: each Sunday's 7-day average becomes the forecast for the next
+seven days.
+
+```{python}
+avg7 = daily.revenue.rolling(7).mean()
+moving = pd.concat([pd.Series(avg7[o], pd.date_range(o + pd.Timedelta(days=1), periods=7))
+                    for o in SUNDAYS])
+moving = moving[(moving.index > train_end) & (moving.index <= actual.index[-1])]
+week = {"7-day moving average": moving, "same weekday last year": last_year,
+        "SARIMA, no features": week_ahead(sarima)}
+for name in ["calendar", "calendar + weather"]:
+    week[f"SARIMAX, {name}"] = week_ahead(models[name], FEATURES[name])
+week_scores = pd.DataFrame({k: scores(v) for k, v in week.items()}).T
+week_scores
+```
+
+The SARIMA model without features gets much better with fresh data: from about 48% to about 16%.
+A week ahead, "like last week, plus the usual weekly shape" is a fair guess. The moving average
+misses by about 18%. It knows the level, but it treats a Monday like a Saturday and is blind to
+events.
+
+The SARIMAX models score exactly as they did a year ahead. With almost no memory in the data, the
+last few days add nothing that the calendar did not already say. And again the weather adds
+nothing to the total.
+
+```{python}
+#| label: fig-ch24-scores
+#| fig-cap: "MAPE on the 365 days of 2025, lower is better. Left: the plan made on 7 January for the whole year. Right: a new forecast every Sunday for the week ahead. Coral bars use only what a planner knows in advance, grey bars are baselines, plum bars peek at the weather or the simulator."
+fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), sharex=True)
+for ax, tab, title in [(axes[0], year_scores, "Plan for 2025"),
+                       (axes[1], week_scores, "Week ahead")]:
+    tab = tab.iloc[::-1]
+    colour = [GREY if ("last year" in n or "moving" in n) else
+              PLUM if ("weather" in n or "multiplier" in n) else CORAL for n in tab.index]
+    ax.barh(tab.index, tab["MAPE %"], color=colour)
+    for i, v in enumerate(tab["MAPE %"]):
+        ax.text(v + 0.8, i, f"{v:.1f}%", va="center", fontsize=9)
+    ax.set(title=title, xlabel="MAPE (%)")
+plt.tight_layout()
+plt.show()
+```
+
+## Month by month, and the Black Friday weekend
+
+An average over a year can hide bad months. Here is the daily MAPE in each month of 2025, for the
+plan made in January.
+
+```{python}
+def mape_by_month(forecast):
+    a = actual.loc[forecast.index]
+    return ((forecast - a).abs() / a).groupby(a.index.month).mean() * 100
+
+show = ["same weekday last year", "SARIMA, no features", "SARIMAX, calendar",
+        "SARIMAX, calendar + multiplier"]
+monthly = pd.DataFrame({k: mape_by_month(plan[k]) for k in show}).T.round(1)
+monthly.columns = [pd.Timestamp(2025, m, 1).strftime("%b") for m in monthly.columns]
+monthly
+```
+
+The calendar model stays between about 8% and 15% in every month. It is worst in February and
+March, two of the quietest months, where the same random swing in orders is a larger share of a smaller
+day. The multiplier version is better only in December. The honest calendar has one dummy for
+the whole month, but the simulator adds 25% in the first half of December and takes 20% away from
+18 to 25 December. The calendar knows "too late for holiday delivery" from the 18th, but not the
+gift rush before it. A real marketing calendar would add that window as its own event.
+
+Now the busiest days of the year: Thanksgiving to Cyber Monday, 27 November to 1 December 2025.
+
+```{python}
+bfcm = pd.date_range("2025-11-27", "2025-12-01")
+weekend = pd.DataFrame({k: {"forecast $": round(v[bfcm].sum()),
+                            "MAPE %": round(((v[bfcm] - actual[bfcm]).abs() / actual[bfcm]).mean() * 100, 1)}
+                        for k, v in plan.items()}).T
+print(f"actual: ${actual[bfcm].sum():,.0f}, lost to stockouts: ${daily.lost[bfcm].sum():,.0f}")
+weekend
+```
+
+These five days brought about \$273,000. The calendar SARIMAX forecast about \$281,000, 3% too
+high in total and about 9% off on an average day. Same weekday last year forecast about \$266,000,
+too low again because it has no growth. The SARIMA model with no features, which does not know
+when Black Friday is, forecast only about half the real number.
+
+Retail events are the place where the calendar earns most. The model's weights say how much each
+event lifts revenue, compared with a normal day of the same weekday and month:
+
+```{python}
+lift = np.exp(p[list(EVENTS.values()) + ["thanksgiving", "other_holiday"]]).round(2)
+lift.rename("revenue lift").to_frame().T
+```
+
+Black Friday brings about 4.3 times a normal November Friday in revenue. The simulator gives it
+5.5 times the *orders*. The difference is the 25% discount of BLACKFRIDAY25: more orders, but each
+one is cheaper. The summer sale shows the same effect. Other federal holidays have no lift at all,
+as @sec-ch16 found.
+
+## Weekly and monthly totals
+
+Staff plans need weekly numbers. Budgets need monthly ones. Errors on single days partly cancel
+when we add the days up, so totals are easier to forecast than days.
+
+```{python}
+def total_error(forecast, rule):
+    f, a = forecast.resample(rule).sum(), actual.resample(rule).sum()
+    if rule == "W-SUN":
+        f, a = f.iloc[1:-1], a.iloc[1:-1]        # drop the two part weeks at the ends
+    return round(((f - a).abs() / a).mean() * 100, 1)
+
+pd.DataFrame({k: {"weekly MAPE %": total_error(plan[k], "W-SUN"),
+                  "monthly MAPE %": total_error(plan[k], "ME"),
+                  "2025 total $": round(plan[k].sum())} for k in show}).T
+```
+
+For the whole of 2025, the calendar SARIMAX forecast about \$6.51 million against an actual
+\$6.61 million, about 1.5% low. About 1% of that is the median effect we met above. Its weeks miss
+by about 5% and its months by about 3%. That is good enough to plan staff and a budget.
+
+## Forecast intervals
+
+A forecast is never exactly right, so a planner also needs a range. A **forecast interval** is a
+range that should hold the actual value with a stated chance. An 80% interval should hold about 8
+days in 10. SARIMAX gets it from the size of the noise it saw in training.
+
+```{python}
+fc = models["calendar"].get_forecast(len(actual), exog=X.loc[test, KNOWN])
+mid = np.exp(fc.predicted_mean)
+band80, band95 = np.exp(fc.conf_int(alpha=0.20)), np.exp(fc.conf_int(alpha=0.05))
+for name, band in [("80%", band80), ("95%", band95)]:
+    inside = actual.between(band.iloc[:, 0], band.iloc[:, 1]).mean()
+    print(f"{name} interval holds the actual on {inside:.1%} of the days in 2025")
+```
+
+The intervals are honest: the 80% interval held 79.7% of the days and the 95% interval held
+95.9%. The check is called **coverage**, and it is worth running on every forecast you publish.
+
+```{python}
+#| label: fig-ch24-interval
+#| fig-cap: "The plan made on 7 January 2025, October to December, from SARIMAX with calendar features: the forecast (coral), 80% and 95% intervals (shaded) and actual revenue (plum dots). Gold crosses add the sales lost to stockouts in December, a rough measure of real demand."
+q4 = slice("2025-10-01", "2025-12-31")
+fig, ax = plt.subplots(figsize=(8.5, 3.8))
+ax.fill_between(band95[q4].index, band95[q4].iloc[:, 0], band95[q4].iloc[:, 1],
+                color=ROSE, alpha=0.25, label="95% interval")
+ax.fill_between(band80[q4].index, band80[q4].iloc[:, 0], band80[q4].iloc[:, 1],
+                color=ROSE, alpha=0.5, label="80% interval")
+ax.plot(mid[q4].index, mid[q4], color=CORAL, lw=1.5, label="forecast")
+ax.plot(actual[q4].index, actual[q4], "o", ms=3, color=PLUM, label="actual")
+dec = slice("2025-12-01", "2025-12-31")
+demand = actual[dec] + daily.lost[dec]
+ax.plot(demand.index, demand, "x", ms=4, color=GOLD, label="actual + lost sales")
+ax.set(title="Q4 2025: forecast, intervals and actual", ylabel="Revenue per day")
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
+money_axis(ax)
+ax.legend(loc="upper left", ncol=2, fontsize=9)
+plt.show()
+```
+
+The interval is wide: on an October day, the 80% band runs from roughly \$13,000 to \$19,500.
+That is the noise of about 100 orders a day, each with its own basket. Plan staff for the upper
+part of the band, and plan cash for the middle.
+
+### December: sales are not demand
+
+Look at the gold crosses in December. The two centers ran out of many items, warm layers
+(insulation) above all, then packs and rain gear (@sec-ch17, @sec-ch18). About two thirds of
+December's lost sales came in the first half of the month, the gift rush. Shoppers cancelled the
+missing lines, so the actual sales are *lower than the demand*.
+
+```{python}
+print(f"December 2025 forecast:          ${mid[dec].sum():>10,.0f}")
+print(f"December 2025 actual sales:      ${actual[dec].sum():>10,.0f}")
+print(f"December 2025 sales + lost:      ${demand.sum():>10,.0f}")
+```
+
+The forecast lands close to the actual sales, not to the demand. That is no accident. The model
+learned from December 2023 and December 2024, which also had stockouts. So it forecasts "sales
+with the usual December shortages". For finance that is a fair number. For the buyer it is a trap:
+order stock to this forecast, and next December runs short again. A buyer should forecast demand,
+for example sales plus lost sales, and buy to that.
+
+## Where weather does matter: rain gear
+
+The weather did not help the store total. But @sec-ch16 showed that rain sells rain jackets. The
+effect hides in the total because rain gear is only part of the catalog. Let us forecast one
+category, rain gear, with the calendar only and with the weather.
+
+```{python}
+rain_gear = (web_lines[web_lines.category == "Rain Gear"].groupby("order_date").amount.sum()
+             .reindex(daily.index, fill_value=0))
+y_rain = np.log(rain_gear + 1)                     # +1 so a day with no sales has a log
+rain_fc = {}
+for name in ["calendar", "calendar + weather"]:
+    cols = FEATURES[name]
+    lin = LinearRegression(fit_intercept=False).fit(X.loc[train, cols], y_rain[train])
+    rain_fc[name] = pd.Series(np.exp(lin.predict(X.loc[test, cols])) - 1, actual.index)
+a = rain_gear[test]
+pd.DataFrame({k: {"MAPE %": round(((f - a).abs() / a).mean() * 100, 1),
+                  "MAE $": round((f - a).abs().mean())} for k, f in rain_fc.items()}).T
+```
+
+Now the weather counts. The error falls from about 28% to about 21%. Rain changes rain gear sales
+by much more than it changes the store total, so the signal is large enough to learn.
+
+```{python}
+#| label: fig-ch24-rain-gear
+#| fig-cap: "Rain gear revenue per day, April and May 2025. Plum: actual. Grey: forecast from the calendar only. Coral: forecast with the actual weather. Blue bars (right axis): share of orders from regions where it rained."
+spring = slice("2025-04-01", "2025-05-31")
+fig, ax = plt.subplots(figsize=(8.5, 3.8))
+ax2 = ax.twinx()
+ax2.bar(X.index[X.index.isin(a[spring].index)], X.loc[spring, "rain_share"], color=SKY, alpha=0.25)
+ax2.set(ylim=(0, 2.5), ylabel="Rain share")
+ax2.grid(False)
+ax.plot(a[spring].index, a[spring], color=PLUM, lw=1.4, label="actual")
+ax.plot(rain_fc["calendar"][spring], color=GREY, lw=1.2, label="calendar only")
+ax.plot(rain_fc["calendar + weather"][spring], color=CORAL, lw=1.2, label="calendar + weather")
+ax.set(title="Rain gear: the weather helps where it matters", ylabel="Revenue per day")
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
+ax.set_zorder(ax2.get_zorder() + 1)
+ax.patch.set_visible(False)
+money_axis(ax)
+ax.legend(loc="upper right", fontsize=9)
+plt.show()
+```
+
+The grey calendar line knows only that April has the Rain Ready Week. The coral line rises on wet
+days and falls in dry spells, and it follows the actual line much better. This is the useful
+lesson for the buyer. A weather forecast a week or two ahead helps the category plans and the stock
+transfers between Denver and Reno, even when it does not help the revenue total.
+
+## Using the forecast
+
+Each person at the planning meeting uses the same forecast in a different way.
+
+| Who | Uses | Horizon | Which numbers |
+|---|---|---|---|
+| Warehouse manager | Packer shifts, temporary staff | 1 to 8 weeks | Orders per day, upper end of the interval |
+| Buyer | Purchase orders (@sec-ch17) | Lead time plus review period, 2 to 6 weeks | Units per category, demand not sales |
+| Marketing | Campaign calendar | A quarter to a year | Event lifts, quiet weeks that need a push |
+| Finance | Budget and cash | Months to a year | Monthly revenue, middle of the interval |
+
+The warehouse thinks in orders, not dollars. The same model works for the order count: we only
+change what we forecast. Here is the plan for Thanksgiving week 2025, next to the warehouse limit.
+
+```{python}
+y_orders = np.log(daily.orders)
+orders_model = SARIMAX(y_orders[train], exog=X.loc[train, KNOWN], order=(1, 0, 0),
+                       seasonal_order=(1, 0, 0, 7)).fit(disp=False, maxiter=200)
+ofc = orders_model.get_forecast(len(actual), exog=X.loc[test, KNOWN])
+week48 = pd.date_range("2025-11-24", "2025-12-02")
+staff = pd.DataFrame({"forecast": np.exp(ofc.predicted_mean[week48]).round(),
+                      "upper 80%": np.exp(ofc.conf_int(alpha=0.2).iloc[:, 1][week48]).round(),
+                      "actual": daily.orders[week48]})
+staff.index = staff.index.strftime("%a %d %b")
+staff.T
+```
+
+The simulator lets the two fulfillment centers ship 1,200 and 800 orders a day, plus 10% for
+every year (@sec-ch18): about 2,600 together by late 2025. Even the upper 80% band on Cyber Monday,
+about 960 orders, stays well below that. Packing hours are the real limit for the staff. The
+warehouses do not ship on Sundays, and orders placed after 2 pm ship the next working day. So
+Monday 1 December must pack Sunday's orders as well as part of Cyber Monday's own. A forecast by
+day shows the manager which shifts need extra packers. The one large miss, Tuesday 2 December, is
+the simulator's extra boost on the day after Cyber Monday. Our calendar has no event for that day,
+so the model treats it as a normal Tuesday in December.
+
+## Forecast and the ledger
+
+Finance will compare the forecast with the ledger every month. In the general ledger (book 1), web
+sales go to account 4000 Web Sales. `build_ledger` posts them in monthly summary entries
+(@sec-ch18). Let us put the three monthly numbers side by side for 2025.
+
+```{python}
+gl = build_ledger(sim)
+gl_lines = gl.lines_frame()
+web_sales = gl_lines[gl_lines.account == "4000"]
+ledger_4000 = web_sales.groupby(pd.to_datetime(web_sales.date).dt.to_period("M")).credit.sum()
+compare = pd.DataFrame({"forecast (order date)": mid.resample("ME").sum().to_period("M"),
+                        "actual (order date)": actual.resample("ME").sum().to_period("M"),
+                        "ledger 4000 (ship date)": ledger_4000.loc["2025"]}).round(0)
+compare["ledger - actual"] = compare["ledger 4000 (ship date)"] - compare["actual (order date)"]
+compare
+```
+
+The ledger and the order-date sales do not agree, and they should not. @sec-ch11 explains why:
+Pinecrest **recognizes revenue** when control of the goods passes to the customer, and in our
+module that is the ship date. An order placed on 30 December and shipped on 2 January is December
+demand but January revenue. Three things move dollars between the months:
+
+1. **Orders do not ship on the day they are placed.** Orders placed after 2 pm ship the next
+   working day, and the warehouses do not ship on Sundays. Orders from the last day or two of a
+   month often ship in the next month. In 2025, 30 November was a Sunday. The busy Cyber weekend
+   orders of Saturday afternoon and Sunday shipped on Monday 1 December, so November's ledger is
+   well below November's orders.
+2. **Backorders wait for stock.** A backordered order counts as revenue only when new stock
+   arrives and it ships, which can be weeks later. On 31 December 2025, backorders from every
+   week of December were still waiting.
+
+The gaps are largest around the holidays. January 2025 has about \$40,000 more in the ledger than
+in orders, because December 2024 orders shipped in January. November 2025 has about \$58,000 less,
+because of the Cyber weekend. December 2025 is in between: it gains November's late orders, but
+loses its own orders that had not shipped by 31 December. Over the whole year the two totals are
+within about 0.5% of each other, so the gap is mostly about *when*, not *how much*.
+
+```{python}
+dec25 = web[web.order_date.between("2025-12-01", "2025-12-31")]
+not_shipped = dec25[dec25.ship_date.isna()].merchandise.sum()
+from_nov = web[web.order_date.dt.month.eq(11) & web.order_date.dt.year.eq(2025)
+               & web.ship_date.between("2025-12-01", "2025-12-31")].merchandise.sum()
+print(f"December orders not shipped by 31 Dec (no revenue yet): ${not_shipped:,.0f}")
+print(f"November orders shipped in December (revenue in December): ${from_nov:,.0f}")
+print(f"2025 in total: orders ${compare.iloc[:, 1].sum():,.0f}, ledger 4000 ${compare.iloc[:, 2].sum():,.0f}")
+```
+
+So a revenue forecast for the ledger needs one more step. Forecast orders by order date, as we did,
+then move each day's forecast to its expected ship date, using the usual delay between order and
+shipment for that time of year. Many ERPs call this a **revenue forecast by ship date**, and the
+planning team keeps both numbers.
+
+```{python}
+#| label: fig-ch24-ledger
+#| fig-cap: "Web revenue per month in 2025: the plan made in January by order date (coral line), actual orders by order date (plum) and the ledger's account 4000 Web Sales, which counts sales at the ship date (sage)."
+fig, ax = plt.subplots(figsize=(8.5, 3.6))
+months = compare.index.to_timestamp()
+ax.bar(months - pd.Timedelta(days=5), compare["actual (order date)"], width=10, color=PLUM,
+       label="actual, order date")
+ax.bar(months + pd.Timedelta(days=5), compare["ledger 4000 (ship date)"], width=10, color=SAGE,
+       label="ledger 4000, ship date")
+ax.plot(months, compare["forecast (order date)"], color=CORAL, marker="o", lw=1.8,
+        label="forecast, order date")
+ax.set(title="Forecast, orders and the ledger, 2025", ylabel="Revenue per month")
+money_axis(ax)
+ax.legend(loc="upper left", fontsize=9)
+plt.show()
+print(f"Whole chapter ran in {time.time() - started:.0f} seconds")
+```
+
+::: {.callout-tip title="In the real world"}
+Many large retailers forecast each product in each store or region every day, and add the numbers
+up for the plan. They keep the weather *forecast* that was known on each past day, not only what
+happened, so they can test a model fairly. Planning tools in large ERPs (demand planning modules)
+offer SARIMA, exponential smoothing and regression side by side, pick the best one per item by a
+backtest, and let planners override a number with a note ("store opening", "TV campaign"). The
+planner's notes are often the most valuable feature.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- **Shuffling the days** before a train and test split. The scores look great, and the forecast
+  fails on the first real day.
+- **Using the actual weather in a long-range plan.** On 7 January nobody knows June's rain. Test
+  with what you would really know: the calendar, or the weather forecast of that day.
+- **Forecasting sales and calling it demand.** Stockouts cut sales. Buy stock to demand.
+- **A seasonal period of 365 days in SARIMAX.** It is very slow and needs many years of data. Use
+  month dummies or a few sine and cosine terms for the year, and $s = 7$ for the week.
+- **Comparing the forecast with the ledger without the timing.** Orders and revenue live on
+  different dates.
+- **Forgetting the baseline.** A model that cannot beat "same weekday last year" is not worth
+  running.
+:::
+
+## Summary
+
+- We forecast Pinecrest's **daily web revenue** by order date, on the log scale, trained on 2023
+  and 2024 and tested on all of 2025. We never shuffled days across the split.
+- **SARIMA** builds a forecast from the series itself: AR (yesterday), I (changes, not levels), MA
+  (yesterday's surprise) and a seasonal part with $s = 7$ for the week. **SARIMAX** adds outside
+  features as a regression.
+- **Same weekday last year** missed by about 19% a day and the **7-day moving average** by about
+  18%. SARIMA with no features was fine a week ahead (16%) and poor a year ahead (48%).
+- SARIMAX and a linear model with **calendar features**, which a planner knows in advance, missed
+  by about 12% a day, 5% a week and 3% a month. The 80% and 95% intervals held 79.7% and 95.9% of
+  the days.
+- The **actual weather** did not improve the store total, because its effect is small next to the
+  daily noise. It did improve the forecast of **rain gear**, from about 28% to 21%.
+- The simulator's **demand multiplier** helped only in December. Using it is a peek inside the
+  simulator, not something a real store has.
+- In **December**, stockouts cut sales below demand. A forecast trained on past Decembers repeats
+  that. Buy stock to demand, not to sales.
+- The ledger's account **4000 Web Sales** counts sales at the **ship date**, so it differs from an
+  order-date forecast by the shipping delay and by backorders that wait for stock.
+
+## Try it yourself
+
+1. Add a dummy column `gift_window` that is 1 from 1 to 15 December. Refit the calendar SARIMAX.
+   How close does it get to the "calendar + multiplier" version in December? Is it fair to use?
+2. Train on 2023 only and test on 2024, then train on 2023 and 2024 and test on 2025. Does the
+   calendar SARIMAX improve with the extra year? What happens to the trend weight?
+3. Forecast **demand** instead of sales: use `daily.revenue + daily.lost` as the target. How much
+   higher is the December 2025 forecast? Which forecast should the buyer use?
+4. Forecast rain gear revenue for the West region only, with the West's own `rain` column instead
+   of the national share. Does the weather help more or less than for the whole country?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Forecast | A number we expect before it happens |
+| Horizon | How far ahead a forecast looks |
+| Baseline | A simple rule that a model must beat to be worth using |
+| Time series | Numbers in time order, one per period |
+| Trend | The slow, long-term direction of a series |
+| Season | A pattern that repeats every week or every year |
+| SARIMA | A time series model with auto regression, differencing, moving average and a seasonal part |
+| SARIMAX | SARIMA plus outside (exogenous) features, such as the calendar and the weather |
+| Feature | A column a model uses to make its forecast |
+| Dummy column | A column that is 1 on matching days and 0 on the others |
+| MAE | The average miss, in dollars |
+| MAPE | The average miss as a percentage of the actual value |
+| Forecast interval | A range that should hold the actual value with a stated chance |
+| Coverage | How often the actual value really fell inside the interval |
+| Lost sales | Units shoppers wanted but cancelled because there was no stock |
+| Revenue recognition | The rule that says when a sale counts as revenue; at Pinecrest, the ship date |

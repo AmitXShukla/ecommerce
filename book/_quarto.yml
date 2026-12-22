@@ -1,0 +1,71 @@
+project:
+  type: book
+  output-dir: _book
+
+book:
+  title: "E-commerce from Scratch"
+  subtitle: "ERP from Scratch, with Python"
+  author: "Amit Shukla"
+  date: last-modified
+  site-url: https://amitxshukla.github.io/ecommerce/
+  repo-url: https://github.com/AmitXShukla/ecommerce
+  chapters:
+    - index.qmd
+    - part: "Part 1: The story and the process"
+      chapters:
+        - part1/ch01-black-friday.qmd
+        - part1/ch02-first-look-sales.qmd
+        - part1/ch03-order-to-cash.qmd
+        - part1/ch04-setting-up.qmd
+        - part1/ch05-data-model.qmd
+        - part1/ch06-catalog-prices.qmd
+    - part: "Part 2: Selling and collecting"
+      chapters:
+        - part2/ch07-customers.qmd
+        - part2/ch08-cart-checkout.qmd
+        - part2/ch09-sales-orders-reservation.qmd
+        - part2/ch10-pick-pack-ship.qmd
+        - part2/ch11-invoices-revenue.qmd
+        - part2/ch12-card-payments-payouts.qmd
+        - part2/ch13-returns-refunds.qmd
+        - part2/ch14-credit-collections.qmd
+        - part2/ch15-aging-tax-statements.qmd
+    - part: "Part 3: Demand and stock"
+      chapters:
+        - part3/ch16-weather-holidays-events.qmd
+        - part3/ch17-inventory-online.qmd
+        - part3/ch18-sample-data.qmd
+    - part: "Part 4: Analytics"
+      chapters:
+        - part4/ch19-postgres-sales-questions.qmd
+        - part4/ch20-customer-cohorts-clv.qmd
+        - part4/ch21-funnel-abandoned-carts.qmd
+        - part4/ch22-promotions-pricing.qmd
+        - part4/ch23-dashboards-live-numbers.qmd
+    - part: "Part 5: ML for e-commerce"
+      chapters:
+        - part5/ch24-forecasting-revenue.qmd
+        - part5/ch25-items-bought-together.qmd
+        - part5/ch26-guided-buying.qmd
+        - part5/ch27-who-will-buy-again.qmd
+        - part5/ch28-spotting-fraud.qmd
+        - part5/ch29-late-payments-cash-forecast.qmd
+        - part5/ch30-rest-api.qmd
+  appendices:
+    - appendix-julia.qmd
+
+format:
+  html:
+    theme: [cosmo, custom.scss]
+    toc: true
+    number-sections: true
+    code-fold: false
+    code-copy: true
+    fig-width: 7
+    fig-height: 4
+
+execute:
+  freeze: auto
+  warning: false
+
+jupyter: python3

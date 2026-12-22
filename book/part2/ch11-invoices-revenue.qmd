@@ -1,0 +1,777 @@
+# Invoices and revenue recognition {#sec-ch11}
+
+**In this chapter**
+
+- What a sales invoice holds, and the journal entry it posts.
+- The difference between money received, orders placed and revenue earned.
+- The five steps of revenue recognition, with a Pinecrest example for each.
+- Customer deposits and gift cards: money we hold before we deliver.
+- Cut-off: which period a sale belongs to, and how to check it in the ledger.
+
+## "How much did we really sell this year?"
+
+It is Tuesday, 31 December 2024, at the Pinecrest Outfitters head
+office in Denver. The holiday rush is over. Dana Whitfield, the
+controller, is getting ready to close the year. A **controller** is the
+person in charge of the company's accounting and its financial reports.
+
+The owners want one number for 2024: how much did Pinecrest sell? Dana
+looks at three reports, and each one gives a different answer.
+
+- The **order report** counts every order placed in 2024.
+- The **bank** shows every dollar that came in during 2024.
+- The **general ledger** shows the revenue accounts.
+
+Dana notes why they differ:
+
+- Puget Sound Trailhead, a wholesale shop, paid a deposit in December
+  for spring rain gear. The bank has the money. The goods leave the
+  Reno Fulfillment Center in January.
+- Shoppers bought gift cards for Christmas. The bank has that money
+  too, but nobody has chosen a single product yet.
+- Today is New Year's Eve. Orders keep coming in all afternoon. Both
+  fulfillment centers stop packing at noon and stay closed on
+  1 January. Afternoon orders ship on Thursday, 2 January.
+
+So what did Pinecrest *really* sell? To answer, we need a rule for when
+a sale counts. That rule is called revenue recognition. In this chapter
+we build a small December for Pinecrest in Python and answer Dana's
+question with the ledger.
+
+## What is on a sales invoice
+
+A **sales invoice** is the bill we send to a customer for goods we
+shipped. In book 2, Cedar Valley Health received invoices from its
+suppliers. Here Pinecrest is the seller, so we write them.
+
+| Field | Example | Why it matters |
+|---|---|---|
+| Invoice ID | `INV-512201` | Our own number, unique across the company. |
+| Invoice date | 16 December 2024 | The day we bill. In our module it is the ship date. |
+| Customer | Maya Chen, `CUS-100245` | Who owes the money. |
+| Order and shipment | `SO-24121407`, `SHP-312201` | What was ordered and what left the shelf. |
+| Lines | 1 fleece at \$59.00, 1 beanie at \$24.00 | Item, quantity, unit price and amount. We bill only what shipped. |
+| Shipping | \$7.95 | The delivery charge, if any. |
+| Sales tax | \$6.02 | Tax we collect for the state. |
+| Total | \$96.97 | What the customer must pay. |
+| Payment terms and due date | Due now (card) or net 30 | When the money is due. |
+
+A web invoice and a wholesale invoice share these fields, but they fill
+them in differently:
+
+| | Web | Wholesale |
+|---|---|---|
+| Prices | Web price list (100% of list) | Wholesale price list (55% of list) |
+| Shipping | \$7.95, free from \$99 | Always 0, the price includes delivery |
+| Sales tax | Tax of the ship-to state | None, the shop buys to resell |
+| Terms | Paid by card, due at once | Net 30 or net 45 |
+| Revenue account | 4000 Product Sales - Web | 4010 Product Sales - Wholesale |
+
+The invoice total is the sum of the line amounts plus shipping and tax:
+
+$$
+T = \sum_{i=1}^{m} q_i \, p_i \, (1 - d_i) + S + X
+$$
+
+- $T$ is the invoice total.
+- $m$ is the number of invoice lines.
+- $q_i$ is the quantity shipped on line $i$.
+- $p_i$ is the unit price on line $i$, from the price list.
+- $d_i$ is the promotion discount on line $i$, like 0.15 for 15% off.
+- $S$ is the shipping charge.
+- $X$ is the sales tax.
+
+In Python, `SalesInvoice.total` adds the same three parts:
+
+```python
+total = sum(l.amount for l in inv.lines) + inv.shipping + inv.tax
+```
+
+The **due date** is the invoice date plus the customer's payment terms.
+A web customer has terms of 0 days, so the due date is the invoice date
+itself.
+
+## The journal entry of an invoice
+
+When an invoice posts, it creates one journal entry. A **journal
+entry** is a set of debit and credit lines with equal totals on both
+sides (book 1, chapter 4 builds them from scratch).
+
+| Line | Debit | Credit |
+|---|---|---|
+| The total the customer owes | 1100 Accounts Receivable | |
+| Product sales, web order | | 4000 Product Sales - Web |
+| Product sales, wholesale order | | 4010 Product Sales - Wholesale |
+| Shipping charged to the customer | | 4100 Shipping Income |
+| Sales tax collected | | 2200 Sales Tax Payable |
+
+**Accounts receivable** (AR) is money customers owe us. The credits
+explain where that money belongs: product sales, shipping income, and
+tax that belongs to the state.
+
+## Two invoices side by side
+
+We start with a fresh Pinecrest from `new_pinecrest()`. As in
+@sec-ch03, a small helper shows only the ledger lines posted since we
+last called it.
+
+```{python}
+from datetime import date, datetime
+from decimal import Decimal
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from erp_gl import JournalEntry
+from erp_o2c import Customer
+from erp_o2c.sample_data import new_pinecrest, web_customers, sample_orders
+from erp_o2c.statements import income_statement
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, money_axis
+
+use_book_style()
+gl, o2c = new_pinecrest()
+
+COLS = ["date", "source", "reference", "account", "account_name",
+        "department", "debit", "credit"]
+seen = len(gl.lines_frame())
+
+def new_lines():
+    global seen
+    lines = gl.lines_frame()
+    out = lines.iloc[seen:][COLS].reset_index(drop=True)
+    seen = len(lines)
+    return out
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, Dana Whitfield, the shoppers and the wholesale
+shops are not real. The products, prices and shops come from
+`erp_o2c.sample_data`, and the shoppers have made-up names with
+`example.com` emails. We built this December to look like the end of
+a real year at an online outdoor store: wholesale shops ordering spring
+gear in winter and paying a deposit, gift cards sold in the week before
+Christmas, and a burst of orders on New Year's Eve that cannot ship
+until the warehouse opens again. Real ERP data has the same documents
+and the same timing problems, so everything you learn here works on
+real data too.
+:::
+
+First, a web order. Maya Chen in Sacramento buys a fleece pullover and
+a merino beanie on Saturday, 14 December. The order ships from Reno on
+Monday, and the card is captured the same day.
+
+```{python}
+o2c.add_customer(Customer("CUS-100245", "Maya Chen", "web", "CA",
+                          city="Sacramento", email="maya.chen@example.com"))
+web = o2c.new_order("SO-24121407", date(2024, 12, 14), "CUS-100245",
+                    {"FLC-5002-M": 1, "HAT-5003": 1}, ship_to_state="CA")
+o2c.place_order(web, "RNO")
+o2c.ship("SHP-312201", web.order_id, date(2024, 12, 16))
+inv_web = o2c.invoice("INV-512201", "SHP-312201")
+pmt_web = o2c.receive_payment("PMT-612201", date(2024, 12, 16), "INV-512201",
+                              method="card")
+```
+
+Next, a wholesale order. Front Range Climbing Co. in Boulder orders
+snowshoes, trekking poles and gloves on 9 December. It ships from
+Denver on 16 December.
+
+```{python}
+whs = o2c.new_order("SO-W24120031", date(2024, 12, 9), "CUS-W003",
+                    {"SNW-7001": 10, "SNW-7002": 12, "GLV-5004-L": 24},
+                    ship_to_state="CO")
+o2c.place_order(whs, "DEN")
+o2c.ship("SHP-312202", whs.order_id, date(2024, 12, 16))
+inv_whs = o2c.invoice("INV-512202", "SHP-312202")
+
+def invoice_card(inv):
+    return {"invoice_id": inv.invoice_id, "customer": inv.customer.name,
+            "channel": inv.order.channel, "invoice_date": inv.invoice_date,
+            "due_date": inv.due_date, "lines": len(inv.lines),
+            "merchandise": inv.merchandise, "shipping": inv.shipping,
+            "tax": inv.tax, "total": inv.total, "status": inv.status}
+
+pd.DataFrame([invoice_card(inv_web), invoice_card(inv_whs)]).set_index("invoice_id").T
+```
+
+Maya's merchandise is \$83.00,
+below the \$99 free shipping line, so Maya pays \$7.95 for shipping.
+California tax at the simplified statewide rate of 7.25% adds \$6.02.
+The invoice is already paid, because the card was captured. The
+wholesale invoice is \$1,536.70 at 55% of list, with no shipping and no
+tax. It is open, and it is due on 15 January 2025, 30 days after the
+invoice date.
+
+Now the ledger lines. Each step of the two orders posted something, so
+we keep only the invoice entries.
+
+```{python}
+lines = new_lines()
+lines[lines.reference.isin(["INV-512201", "INV-512202"])]
+```
+
+Maya's invoice splits \$96.97 into three credits: \$83.00 of web
+product sales, \$7.95 of shipping income and \$6.02 of sales tax. The
+wholesale invoice has only one credit, to 4010. The revenue lines carry
+a department, D100 Online Store or D200 Wholesale, so the income
+statement can show sales by channel. The tax line has no department,
+because the tax belongs to the state, not to a team.
+
+## Revenue recognition in plain words
+
+**Revenue** is what a company earns by selling goods or services to
+customers. **Revenue recognition** is the rule that says *when* the
+company may count it in its books.
+
+The main idea fits in one sentence: **we earn revenue when we deliver
+what we promised.** It does not matter when the customer pays. A
+customer can pay before we deliver, at the same time, or 45 days later.
+
+Accountants say revenue is recognized when **control** passes to the
+customer. Control means the customer can use the goods and has the
+risks of owning them. For an online store, control usually passes when
+the goods ship. That is why our module posts revenue on the invoice,
+and the invoice date is the ship date. Some stores recognize revenue on
+delivery instead. The shipping terms in the contract decide. Pinecrest
+uses the ship date.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+  A[Order placed] --> B[Stock reserved]
+  B --> C[Goods ship]
+  C --> D[Invoice posts]
+  D --> E[Customer pays]
+  P[Deposit or gift card paid] -. money first .-> L[(Liability 2300 or 2310)]
+  L -. used later .-> E
+  C == revenue earned here ==> R[(Revenue 4000 or 4010)]
+```
+
+On the dotted path, money arrives first. That money is a
+**liability**, a debt to the customer, until we deliver.
+
+### The five steps
+
+In the United States, the rule is called **ASC 606**, "Revenue from
+Contracts with Customers". Most other countries use **IFRS 15**, which
+has the same name and works almost the same way. Both describe five
+steps.
+
+| Step | What it means | Pinecrest example |
+|---|---|---|
+| 1. Identify the contract | There is an agreement with a customer that both sides must keep. | Maya clicks "Place order" and accepts the store's terms. Puget Sound Trailhead sends a purchase order. |
+| 2. Identify the performance obligations | List each promise to deliver something. | Deliver one fleece and one beanie. A gift card is a promise to deliver goods the holder picks later. |
+| 3. Determine the transaction price | How much we expect to get, without amounts we collect for others. | \$83.00 of goods plus \$7.95 shipping. The \$6.02 of tax is not part of it, because it belongs to California. |
+| 4. Allocate the price | Split the price over the promises. | \$59.00 to the fleece, \$24.00 to the beanie. A promo discount is spread over the lines it applies to. |
+| 5. Recognize revenue | Count it when each promise is kept. | On 16 December, when the box leaves Reno. |
+
+For most Pinecrest orders the five steps are short. They matter more
+for deposits, gift cards, bundles and sales with a right to return.
+
+::: {.callout-important title="Not accounting advice"}
+This chapter explains the main idea of revenue recognition so that you
+can build and test the software. It is not accounting advice. Real
+companies apply ASC 606 or IFRS 15 with their accountants and auditors,
+and the details depend on their contracts, their country and their
+industry.
+:::
+
+## Money before goods: a customer deposit
+
+Wholesale shops order early. In winter they buy what they will sell in
+spring. On 10 December, Puget Sound Trailhead in Tacoma orders rain
+jackets, rain pants and trekking umbrellas for March. The goods will
+ship in mid-January. Puget Sound has net 45 terms, but Pinecrest asks
+for a **deposit** on pre-season orders: part of the price, paid in
+advance.
+
+```{python}
+pre = o2c.new_order("SO-W24120045", date(2024, 12, 10), "CUS-W005",
+                    {"RJK-4001-M": 40, "RJK-4001-L": 40, "RPT-4003-M": 24,
+                     "RPT-4003-L": 24, "UMB-4004": 36}, ship_to_state="WA")
+o2c.place_order(pre, "RNO")
+print(pre.order_id, pre.status, "| merchandise", pre.merchandise)
+new_lines()
+```
+
+The order is placed and the stock is reserved, but the ledger is empty.
+A sales order is a promise, not money (@sec-ch09). On 12 December the
+shop sends \$3,000 by ACH as a deposit.
+
+```{python}
+dep = o2c.take_deposit("DEP-240012", date(2024, 12, 12), "CUS-W005",
+                       "3000.00", method="ach", order_id=pre.order_id)
+new_lines()
+```
+
+The entry debits cash (1000), because the money is in the bank. It
+credits 2300 **Customer Deposits**, a liability. It does not credit
+revenue. Pinecrest has the money but has not delivered anything. If
+Pinecrest never shipped, it would have to give the \$3,000 back. That
+is exactly what a liability is.
+
+Now we look at the books on 31 December. This is the **cut-off** view:
+the balances that go into the 2024 year-end reports.
+
+```{python}
+ACCOUNTS = {"1000": "Cash", "1100": "Accounts receivable",
+            "2300": "Customer deposits", "4010": "Wholesale sales (since 1 Jan 2024)"}
+
+def balances(as_of):
+    return pd.Series({name: float(gl.balance(acct, as_of))
+                      for acct, name in ACCOUNTS.items()}, name=str(as_of))
+
+dec31 = balances(date(2024, 12, 31))
+dec31
+```
+
+The \$3,000 sits in 2300. Wholesale sales hold only the Front Range
+invoice. Puget Sound's order is not in 2024 revenue, even though its
+money is in 2024 cash.
+
+On Wednesday, 15 January 2025, the order ships from Reno. We invoice it
+and apply the deposit to the invoice.
+
+```{python}
+o2c.ship("SHP-320101", pre.order_id, date(2025, 1, 15))
+inv_pre = o2c.invoice("INV-520101", "SHP-320101")
+o2c.apply_deposit("DEP-240012", "INV-520101", date(2025, 1, 15))
+print(inv_pre.invoice_id, "total", inv_pre.total, "| balance due",
+      inv_pre.balance_due, "|", inv_pre.status, "| due", inv_pre.due_date)
+lines = new_lines()
+lines[lines.source == "AR"]
+```
+
+Two entries. The invoice debits AR and credits wholesale sales for
+\$6,408.60. Now the revenue is earned, because the goods have shipped.
+Then `apply_deposit` debits 2300 and credits AR for \$3,000. The
+liability is gone, and the shop owes the rest, \$3,408.60, by
+1 March 2025.
+
+```{python}
+jan31 = balances(date(2025, 1, 31))
+pd.concat([dec31, jan31], axis=1).assign(change=lambda t: t.iloc[:, 1] - t.iloc[:, 0])
+```
+
+The table shows the cut-off in numbers. Customer deposits go from
+\$3,000 to zero. Wholesale sales grow by \$6,408.60 in January, not in
+December. Cash does not change in January, because the money came in
+December. The money arrived in one year and the revenue in the next.
+
+## Gift cards
+
+A **gift card** is a card with a stored amount that the holder can
+spend in the store later. When Pinecrest sells one, it takes money but
+delivers nothing yet. So, like a deposit, a gift card sale is a
+liability: 2310 **Gift Card Liability**.
+
+In the week before Christmas, Pinecrest sells ten gift cards, from \$25
+to \$250, all paid by card.
+
+```{python}
+amounts = [50, 100, 100, 50, 25, 100, 200, 50, 75, 250]
+for k, amount in enumerate(amounts, start=1):
+    o2c.sell_gift_card(f"GC-24{k:03d}", date(2024, 12, 19 + k % 5), amount)
+lines = new_lines()
+print("Gift cards sold:", len(amounts), "| liability 2310:", gl.balance("2310"))
+lines.head(2)
+```
+
+Each sale debits 1050 Card Payments Clearing, because the card
+processor pays the money out later (@sec-ch12), and credits 2310. Not
+one dollar reaches revenue.
+
+On 8 January, Sam Okafor in Denver uses the \$100 card `GC-24002` to
+buy an insulated bottle and a headlamp. The order is a normal web order
+until the payment. Then we call `receive_payment` with
+`method="gift_card"`.
+
+```{python}
+o2c.add_customer(Customer("CUS-100377", "Sam Okafor", "web", "CO",
+                          city="Denver", email="sam.okafor@example.com"))
+gift = o2c.new_order("SO-25010812", date(2025, 1, 8), "CUS-100377",
+                     {"CK-8004": 1, "LGT-9001": 1}, ship_to_state="CO")
+o2c.place_order(gift, "DEN")
+o2c.ship("SHP-320102", gift.order_id, date(2025, 1, 9))
+inv_gift = o2c.invoice("INV-520102", "SHP-320102")
+o2c.receive_payment("PMT-620102", date(2025, 1, 9), "INV-520102",
+                    method="gift_card", gift_card_id="GC-24002")
+card = o2c.gift_cards["GC-24002"]
+print("invoice total", inv_gift.total, "| card used", card.redeemed,
+      "| left on card", card.balance, "|", card.status)
+lines = new_lines()
+lines[lines.reference.isin(["INV-520102", "PMT-620102"])]
+```
+
+Look at the two entries. The invoice posts revenue as usual: \$63.00 of
+web sales, \$7.95 of shipping and \$1.83 of Colorado tax. The revenue
+is recognized now, in January, when the goods ship. The payment entry
+debits 2310 and credits AR for \$72.78. Part of the gift card liability
+has turned into revenue. The card still holds \$27.22, which stays in
+2310 until Sam spends it.
+
+Three more holders use their cards in January. Each of these orders
+costs more than the card holds, so the holder pays the rest by credit
+card.
+
+```{python}
+shoppers = web_customers(n=6, seed=11)
+for c in shoppers:
+    o2c.add_customer(c)
+
+def gift_card_order(n, customer, items, card_id, on):
+    order = o2c.new_order(f"SO-2501{n:04d}", on, customer.customer_id, items,
+                          ship_to_state=customer.state)
+    o2c.place_order(order, o2c.choose_location(order.lines, customer.state))
+    o2c.ship(f"SHP-32{n:04d}", order.order_id, on)
+    inv = o2c.invoice(f"INV-52{n:04d}", f"SHP-32{n:04d}")
+    used = min(o2c.gift_cards[card_id].balance, inv.total)
+    o2c.receive_payment(f"PMT-62{n:04d}", on, inv.invoice_id, amount=used,
+                        method="gift_card", gift_card_id=card_id)
+    if inv.balance_due > 0:      # the rest by credit card
+        o2c.receive_payment(f"PMT-62{n:04d}C", on, inv.invoice_id, method="card")
+    return inv
+
+gift_card_order(103, shoppers[0], {"PCK-3002": 1}, "GC-24001", date(2025, 1, 13))
+gift_card_order(104, shoppers[2], {"BOT-6001-9": 1, "SOK-6002": 2}, "GC-24007", date(2025, 1, 20))
+gift_card_order(105, shoppers[4], {"HAT-5003": 1}, "GC-24005", date(2025, 1, 27))
+new_lines()   # read the new lines, so later steps start clean
+cards = pd.DataFrame([vars(c) | {"balance": c.balance} for c in o2c.gift_cards.values()])
+cards[["card_id", "sold_date", "amount", "redeemed", "balance", "status"]]
+```
+
+All three cards are used up. The boots and socks, for example, come to
+a little more than the \$200 on card `GC-24007`, so the last few
+dollars go on a credit card. One card is partly used, and six cards are
+still untouched on 31 January.
+
+### Breakage
+
+Some gift cards are never used. They get lost in a drawer, or the
+holder leaves a few dollars on the card. The part of gift card value
+that is never spent is called **breakage**.
+
+Breakage is real income for the store, but when may it count? A common
+approach under ASC 606 works like this. If the store's history shows
+that a stable share of card value is never used, it recognizes that
+share bit by bit, in the same rhythm as customers use their cards. When
+customers have used half of the value they are expected to use, the
+store recognizes half of the expected breakage.
+
+$$
+B_t = r \, A \cdot \frac{R_t}{(1 - r) \, A} = \frac{r}{1 - r} \, R_t
+$$
+
+- $B_t$ is the breakage recognized so far, up to date $t$.
+- $r$ is the share of card value we expect never to be used, from
+  history, like 0.05 for 5%.
+- $A$ is the total value of the cards sold.
+- $R_t$ is the value redeemed (used) up to date $t$.
+- $(1 - r) \, A$ is the value we expect customers to use in the end.
+
+Pinecrest's history (sample data) says about 5% of card value is never
+used. In Python:
+
+```{python}
+r = Decimal("0.05")
+sold = sum(c.amount for c in o2c.gift_cards.values())
+redeemed = sum(c.redeemed for c in o2c.gift_cards.values())
+breakage = (r / (1 - r) * redeemed).quantize(Decimal("0.01"))
+print(f"sold {sold:,.2f} | redeemed {redeemed:,.2f} | breakage to recognize {breakage:,.2f}")
+```
+
+There is no helper for breakage in our module, so we post a manual
+journal entry at the end of January. It moves the amount from the
+liability 2310 to 4200 **Gift Card Breakage**, a revenue account.
+
+```{python}
+je = (JournalEntry(date(2025, 1, 31), "Gift card breakage, December 2024 cards",
+                   source="GL", reference="BRK-202501")
+      .debit("2310", breakage, department="D100")
+      .credit("4200", breakage, department="D100"))
+gl.post(je)
+print("Gift card liability 2310 on 31 Jan 2025:", gl.balance("2310"))
+new_lines()
+```
+
+Each month the controller posts the next small amount. If customers
+use more of their cards than history says, the rate goes down.
+
+::: {.callout-warning title="Breakage depends on the law and on history"}
+Real breakage rules are not as simple as one rate. In the United States,
+federal law generally stops gift cards from expiring within five years,
+and many states have **unclaimed property** laws. Under some of them, a
+store must hand unused balances over to the state instead of keeping
+them. Then there is no breakage income at all for those cards. A store
+also needs years of its own redemption history before the rate can be
+trusted. Ask an accountant who knows the states you sell in.
+:::
+
+## Cut-off: which period does a sale belong to?
+
+**Cut-off** means putting every transaction in the right period. A sale
+belongs to the period in which the goods ship, not the one in which the
+order arrives. This matters most at month end, and most of all at year
+end.
+
+How big is the problem on New Year's Eve? We generate one December of
+sample orders and look at 31 December.
+
+```{python}
+headers, order_lines = sample_orders(start="2024-12-01", end="2024-12-31")
+nye = headers[headers.order_date == "2024-12-31"].copy()
+nye["product_sales"] = nye.merchandise - nye.discount
+nye["ships"] = pd.to_datetime(nye.order_ts).dt.hour.map(
+    lambda h: "31 Dec 2024" if h < 12 else "2 Jan 2025")
+nye.groupby("ships").agg(orders=("order_id", "count"),
+                         product_sales=("product_sales", "sum"))
+```
+
+On a normal day, the orders that ship tomorrow are about as many as
+the ones that shipped from yesterday, so the effect cancels out. At
+year end it matters. More than half of the New Year's Eve orders in the sample arrive in the
+afternoon. Their sales belong to January 2025, even though the shoppers
+placed them, and their cards were authorized, in 2024. An authorization
+only holds the money (@sec-ch08). The card is captured when the order
+ships.
+
+Now we build the same situation in our own ledger, with three orders
+from 31 December. The first arrives in the morning and ships the same
+day. The other two arrive in the afternoon and ship on 2 January.
+`fulfill` ships, invoices and captures the card in one call (@sec-ch03).
+
+```{python}
+nye_orders = [  # (order_id, time placed, shopper, items, ship date)
+    ("SO-24123101", "2024-12-31 09:40", shoppers[1], {"DJK-5001-M": 1}, date(2024, 12, 31)),
+    ("SO-24123102", "2024-12-31 15:05", shoppers[3], {"SNW-7001": 1, "SNW-7002": 1}, date(2025, 1, 2)),
+    ("SO-24123103", "2024-12-31 21:50", shoppers[5], {"SLP-2001": 1}, date(2025, 1, 2)),
+]
+for n, (order_id, placed, c, items, ship_date) in enumerate(nye_orders, start=312301):
+    order = o2c.new_order(order_id, date(2024, 12, 31), c.customer_id, items,
+                          ship_to_state=c.state)
+    o2c.place_order(order, o2c.choose_location(order.lines, c.state))
+    o2c.fulfill(order_id, ship_date, n=n)
+
+pd.DataFrame([{"order_id": oid, "placed": placed, "ships": s,
+               "merchandise": o2c.orders[oid].merchandise}
+              for oid, placed, _, _, s in nye_orders])
+```
+
+All three orders were placed in 2024. Only the first one is 2024
+revenue. The ledger agrees. We take the revenue lines from
+`gl.lines_frame()` and add them up by period.
+
+```{python}
+ledger = gl.lines_frame()
+revenue = ledger[ledger.account_type == "revenue"].copy()
+revenue["amount"] = revenue.credit - revenue.debit
+by_period = revenue.pivot_table(index="account_name", columns="period",
+                                values="amount", aggfunc="sum", fill_value=0)
+by_period.loc["Total revenue"] = by_period.sum()
+by_period
+```
+
+December holds Maya's order, the Front Range invoice and the New
+Year's Eve morning order. Everything else is January. The `period`
+column comes from the ledger itself, so the monthly reports use the
+same split.
+
+The chart compares what customers ordered in each month with the
+product revenue the ledger recognized.
+
+```{python}
+#| label: fig-ch11-orders-vs-revenue
+#| fig-cap: "Orders placed and product revenue recognized in our example, by month. December takes more orders than it earns, because the pre-season order and the New Year's Eve afternoon orders ship in January."
+orders = pd.DataFrame([{"period": o.order_date.strftime("%Y-%m"),
+                        "amount": float(o.merchandise)} for o in o2c.orders.values()])
+placed = orders.groupby("period").amount.sum()
+earned = (revenue[revenue.account.isin(["4000", "4010"])]
+          .groupby("period").amount.sum())
+fig, ax = plt.subplots()
+x = range(len(placed))
+ax.bar([i - 0.2 for i in x], placed.values, width=0.4, color=PLUM, label="Orders placed")
+ax.bar([i + 0.2 for i in x], earned.reindex(placed.index).values, width=0.4,
+       color=CORAL, label="Product revenue recognized")
+ax.set_xticks(list(x), ["December 2024", "January 2025"])
+ax.set_ylabel("Merchandise (USD)")
+ax.set_title("Orders placed versus revenue earned")
+money_axis(ax)
+ax.legend()
+plt.show()
+```
+
+In December, orders run far ahead of revenue. Most of the gap is the
+Puget Sound pre-season order. In January, the shipments catch up and
+revenue passes orders.
+
+::: {.callout-tip title="Bookings and revenue"}
+Many companies report both numbers. **Bookings** are the orders placed
+in a period. **Revenue** is what was delivered. Bookings tell you about
+demand and the months ahead. Revenue is the number in the income
+statement. Sales dashboards (Chapter 23) often show both.
+:::
+
+## Shipping income and sales tax
+
+Two amounts on every web invoice need care when you answer "how much
+did we sell?".
+
+**Shipping income** (4100) is revenue. The customer pays it to
+Pinecrest, and Pinecrest keeps it. But it is not *product* revenue.
+When the owners ask how many tents and jackets Pinecrest sold, shipping
+income should be left out. That is why it has its own account. The
+carrier's cost of delivering the box is an expense, 6620 Outbound
+Shipping (@sec-ch10).
+
+**Sales tax** is not revenue at all. Pinecrest collects it for the
+states and must pay it over (@sec-ch15). Until then it sits in 2200
+Sales Tax Payable, a liability.
+
+```{python}
+print("Sales tax collected (2200):", gl.balance("2200"))
+print("Web sales (4000):          ", gl.balance("4000"))
+print("Shipping income (4100):    ", gl.balance("4100"))
+```
+
+If the tax went to a revenue account, sales would look bigger than
+they are, and nobody would see what Pinecrest owes the states.
+
+Here are all the revenue accounts of Pinecrest, and what each one
+means:
+
+| Account | Name | What goes in |
+|---|---|---|
+| 4000 | Product Sales - Web | Goods shipped to online shoppers |
+| 4010 | Product Sales - Wholesale | Goods shipped to the six shops |
+| 4100 | Shipping Income | Shipping charged to web shoppers |
+| 4200 | Gift Card Breakage | Gift card value we expect never to be used |
+| 4900 | Sales Returns and Allowances | Goods returned, a minus account (@sec-ch13) |
+| 4910 | Sales Discounts | Early payment discounts taken by shops, a minus account (@sec-ch14) |
+
+## The December income statement
+
+Now we can give Dana the income statement for December 2024. An
+**income statement** lists revenue and expenses for a period, and the
+difference, net income. `erp_o2c.statements.income_statement` builds
+it from the ledger for any period.
+
+```{python}
+income_statement(gl, date(2024, 12, 1), date(2024, 12, 31))
+```
+
+December revenue is the three orders that shipped in December: Maya's
+order, the Front Range invoice and the New Year's Eve morning order.
+Cost of goods sold holds the cost of exactly the same three shipments,
+because the shipment posts the cost on the same date that the invoice
+posts the revenue. Revenue and its cost land in the same period. This
+is called **matching**. Our small example has no rent, wages or
+marketing, so the net income is just the gross margin of three orders.
+
+Now the answer to Dana's question, for our example ledger:
+
+```{python}
+dec31 = date(2024, 12, 31)
+answer = pd.Series({
+    "Revenue earned in December (4000, 4010, 4100)":
+        sum(float(gl.balance(a, dec31)) for a in ["4000", "4010", "4100"]),
+    "Held for customers: deposits (2300)": float(gl.balance("2300", dec31)),
+    "Held for customers: gift cards (2310)": float(gl.balance("2310", dec31)),
+    "Held for the states: sales tax (2200)": float(gl.balance("2200", dec31)),
+    "Ordered on 31 Dec, ships 2 Jan (merchandise)":
+        float(sum(o2c.orders[o].merchandise for o in ["SO-24123102", "SO-24123103"])),
+}, name="USD")
+answer
+```
+
+Only the first line is what Pinecrest sold. The next three are money
+Pinecrest holds for someone else: for the shop, for the gift card
+holders and for the states. The last line is real demand, but it is
+January's revenue.
+
+::: {.callout-warning title="Common mistakes"}
+- **Counting revenue when the order is placed.** An order is a promise.
+  Revenue comes when the goods ship.
+- **Counting revenue when the money arrives.** Deposits and gift cards
+  are liabilities until we deliver.
+- **Invoicing late at month end.** Our module posts revenue on the
+  invoice date. If a box ships on 31 December and the invoice is dated
+  3 January, the revenue lands in the wrong year. Keep the invoice date
+  equal to the ship date, or check cut-off at every month end.
+- **Booking sales tax as revenue.** It belongs to the state.
+- **Forgetting gift card balances.** A card that is half used still
+  carries a liability for the other half.
+:::
+
+::: {.callout-tip title="In the real world"}
+- **Cut-off reports.** At every month end, many companies list shipments
+  in the last few days of the month and the invoices for them. Any
+  shipment without an invoice in the same period is fixed before the
+  books close. Auditors test exactly this at year end.
+- **Ship date or delivery date.** In a large ERP, revenue can follow the
+  shipping terms on each order. Some companies set the ERP to wait for a
+  proof of delivery from the carrier before revenue posts.
+- **Revenue modules.** Companies with complex contracts, such as
+  software with support, use a separate revenue module (Oracle Revenue
+  Management, SAP Revenue Accounting and Reporting) that runs the five
+  steps for each contract.
+:::
+
+## Summary
+
+- A **sales invoice** bills what was shipped: lines, shipping, sales
+  tax, total and due date. Web invoices are due at once, wholesale
+  invoices on net 30 or net 45.
+- The invoice posts Dr 1100 Accounts Receivable, Cr 4000 or 4010
+  product sales, Cr 4100 shipping income and Cr 2200 sales tax.
+- **Revenue** is earned when we deliver what we promised, when
+  **control** passes to the customer. For Pinecrest that is the ship
+  date.
+- ASC 606 and IFRS 15 describe **five steps**: contract, performance
+  obligations, transaction price, allocation, recognition.
+- A **deposit** posts Dr 1000, Cr 2300. When the goods ship, we invoice
+  and apply it: Dr 2300, Cr 1100.
+- A **gift card** sale posts Dr 1050, Cr 2310. A redemption posts
+  Dr 2310, Cr 1100. **Breakage** moves expected unused value to 4200,
+  with a manual journal entry.
+- **Cut-off** puts each sale in the period it ships. Orders placed on
+  31 December that ship on 2 January are January revenue.
+- Shipping income is revenue but not product revenue. Sales tax is not
+  revenue at all.
+
+## Try it yourself
+
+1. Change the Puget Sound deposit to 50% of the order value. What are
+   the balances of 1000, 1100 and 2300 on 31 December 2024 and on
+   31 January 2025?
+2. Ship the New Year's Eve evening order (`SO-24123103`) on
+   31 December instead, and run `income_statement` for December again.
+   How much does December revenue grow? And cost of goods sold?
+3. Sam Okafor spends the last \$27.22 on card `GC-24002` in February.
+   Write the order, the invoice and the gift card payment. What is left
+   in 2310?
+4. Pinecrest's history changes: only 2% of card value is never used.
+   Recompute the January breakage with the formula. Is the entry
+   larger or smaller?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Controller | The person in charge of a company's accounting and financial reports |
+| Sales invoice | The bill we send a customer for goods shipped |
+| Accounts receivable (AR) | Money customers owe us |
+| Revenue | What a company earns by selling goods or services |
+| Revenue recognition | The rule for when revenue may be counted in the books |
+| Control | The customer can use the goods and carries the risk of owning them |
+| ASC 606 / IFRS 15 | The US and international rules for revenue from contracts with customers |
+| Performance obligation | A promise in a contract to deliver goods or a service |
+| Transaction price | What we expect to receive for the promises, without tax we collect for others |
+| Liability | A debt: money or goods we owe someone |
+| Customer deposit | Money paid before we ship; a liability until we deliver |
+| Gift card liability | Gift card value sold and not yet used |
+| Breakage | Gift card value that will never be used |
+| Unclaimed property | Laws that may make a store give unused balances to the state |
+| Cut-off | Putting each transaction in the right period |
+| Bookings | Orders placed in a period, before they are delivered |
+| Shipping income | What customers pay us for delivery; revenue, but not product revenue |
+| Income statement | Revenue and expenses for a period, and the net income |
+| Matching | Putting revenue and its cost in the same period |

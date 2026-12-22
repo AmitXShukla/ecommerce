@@ -1,0 +1,737 @@
+# Weather, holidays and events {#sec-ch16}
+
+**In this chapter**
+
+- Which kinds of outside data change what people buy, and where real stores get them.
+- The calendar table: holidays, retail events and how much busier each special day is.
+- How the sample weather is made: a seasonal temperature curve, weather systems that last a few
+  days, wet days that come in runs, and snow below 33 °F.
+- How to join orders to the weather by date and region, and measure the **lift** of rain, cold,
+  snow and heat on each product category.
+- How to build one tidy daily table of orders, weather and events for the forecasting and
+  recommendation chapters.
+
+## Snowshoes in Denver, rain jackets in Reno
+
+It is Monday, 13 May 2024, at Pinecrest Outfitters. The **merchandiser** opens the weekly stock
+report. A merchandiser decides what the store sells, how much of it to buy and where to keep it.
+Two lines on the report do not make sense.
+
+In January, the Denver Fulfillment Center almost ran out of aluminum snowshoes. On Sunday
+14 January only 9 pairs were left. The Reno Fulfillment Center had 159 pairs on the same day.
+Now, in May, it is Reno's turn. By Sunday 12 May, Reno has sold out of the Cascade rain jacket in
+size L and of the packable rain poncho. Its whole rain gear shelf is down to 151 units. Denver
+holds 683.
+
+Why does the same product run out in one place and not in the other? Both centers sell the same
+catalog, at the same prices, with the same promo codes.
+
+Much of the answer is outside the ERP. In January a run of snowy days and then a cold snap hit the
+Midwest, and Denver ships to the Midwest. In late April and early May, rain came to the West
+after a dry month, and Reno ships to the West. People buy snowshoes when it snows, and rain jackets
+when it rains.
+
+This is the core idea of the first edition of this book: **outside data**, data that does not
+come from our own systems, changes what people buy. The first edition used it to find
+**seasonality**, a pattern that repeats every year, for a SARIMA forecast. This chapter collects
+and joins the data. Chapter 24 builds the forecast.
+
+## Kinds of outside data
+
+Many things outside the store change demand. **Demand** is how much customers want to buy, before
+we know whether we have the stock. This table lists the common kinds.
+
+| Outside data | Example | What it changes | Where real stores get it |
+|---|---|---|---|
+| Weather | Rain, snow, a heat wave, a cold snap | Rain gear, warm layers, snow gear, sun care | Weather data services by API, national weather agencies |
+| Public holidays | Thanksgiving, Independence Day | Orders by day, delivery dates | Public holiday lists published by governments, open source libraries |
+| Retail events | Black Friday, Cyber Monday, our summer sale | Orders by day, discounts | The store's own marketing calendar, the retail industry calendar |
+| Local events | A trail race, a ski festival, a gear expo | Some categories in one region | Event listings, tourism boards, partners |
+| School calendars | Summer break, spring break | Family camping, back-to-school | School district websites |
+| News | A wildfire, a storm warning, a product recall | Sudden spikes or drops | News feeds by API |
+
+Weather data comes in two kinds. **Observations** say what the weather was. **Forecasts** say what
+it will be. To explain past sales we use observations. To plan next week's stock we need forecasts,
+because nobody knows next week's observations yet.
+
+::: {.callout-note title="Sensors then, a climate model now"}
+The first edition imagined IoT sensors in Los Angeles. Its sample weather was random numbers, so
+a hot day could follow a freezing one. Here the weather comes from a simple **climate model** in
+Python. It is still made up, but it behaves like real weather: a cold spell lasts several days,
+and rainy days come in runs.
+:::
+
+Our sample data has three of these: a calendar, the weather and local events. They meet our
+orders on two keys, the **date** and the **region**.
+
+```{mermaid}
+%%| label: fig-outside-data-flow
+%%| fig-cap: "Outside data joins the orders on date and region. The result is one tidy daily table that later chapters use."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A["calendar: holidays and retail events"] --> D["join on date"]
+    B["weather: one row per day and region"] --> E["join on date and region"]
+    C["local events: region and date"] --> E
+    F["order header and order lines"] --> E
+    D --> E
+    E --> G["lift by category"]
+    E --> H["tidy daily table"]
+    H --> I["Chapter 24: forecasting"]
+    H --> J["Chapter 26: recommendations"]
+```
+
+## Loading three years of data
+
+From this chapter on we use the full simulation of Pinecrest Outfitters, three years from
+1 January 2023 to 31 December 2025. @sec-ch18 explains every table it makes. Here we need five of
+them. `cached_simulation()` runs the simulation once and keeps the result in a file next to the
+chapter, so the next run loads in under a second.
+
+```{python}
+import inspect
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis
+from erp_o2c.simulate import cached_simulation, REGIONS, CLIMATE
+
+use_book_style()
+pd.set_option("display.width", 120)
+pd.options.display.float_format = "{:,.2f}".format
+
+sim = cached_simulation()        # loads pinecrest_sim.pkl, or simulates once (about 26 s)
+calendar, weather, local_events = sim["calendar"], sim["weather"], sim["local_events"]
+oh, ol = sim["order_header"], sim["order_line"]
+web = oh[oh.channel == "web"]
+print(f"{len(calendar):,} calendar days, {len(weather):,} weather rows, "
+      f"{len(local_events)} local events, {len(web):,} web orders")
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its customers and its weather are not real. We generate them with Python so
+they look like the data of a real online store in the United States:
+
+- **Weather** for five regions follows each region's climate. The West has wet winters and dry
+  summers. The Midwest has cold, snowy winters. The South is warm and wet all year.
+- **Holidays** are the real US federal holidays. **Retail events** are Black Friday, Cyber Monday
+  and two Pinecrest sales.
+- **Local events** are made-up trail races, festivals and gear expos, about four per region a year.
+- **Orders** follow the weekday, the month, the season of each product and the weather in the
+  shopper's region.
+
+Real ERP and weather data have the same shape, so every join and chart here works on real data too.
+:::
+
+First we check the merchandiser's story in the weekly stock table.
+
+```{python}
+sw = sim["stock_weekly"]
+picks = [("SNW-7001", "2024-01-07"), ("SNW-7001", "2024-01-14"),
+         ("RJK-4001-L", "2024-05-12"), ("RJK-4002", "2024-05-12")]
+check = pd.concat([sw[(sw.sku == sku) & (sw.week == week)] for sku, week in picks])
+rain_gear = sw[sw.sku.str.match("RJK|RPT|UMB") & (sw.week == "2024-05-12")]
+print("rain gear on hand, 12 May 2024:", rain_gear.groupby("location").on_hand.sum().to_dict())
+check.pivot_table(index=["sku", "week"], columns="location", values="on_hand")
+```
+
+The numbers match the story. Denver went from 58 pairs of snowshoes to 9 in one week, while Reno
+had plenty. In May, Reno had none of the two rain items, while Denver still had both. Now we look
+for the reason.
+
+## The calendar table
+
+The calendar table has one row per day: the weekday, the holiday, the retail event and the
+**demand multiplier**. The demand multiplier says how many times a normal day's orders arrive on
+that day. A value of 1 is a normal day.
+
+```{python}
+calendar[calendar.date.between("2024-11-27", "2024-12-04")]
+```
+
+Black Friday brings 5.5 times a normal day, and Cyber Monday 4.5 times. In real life, nobody gives
+you the demand multiplier. It is what we want to learn from the data. The simulator stores it so we
+can check our answers.
+
+Here are the retail events and their multipliers.
+
+```{python}
+events = calendar[calendar.retail_event != ""]
+(events.groupby("retail_event")
+       .agg(days_per_year=("date", lambda d: len(d) / 3),
+            multiplier=("demand_multiplier", "mean"))
+       .sort_values("multiplier", ascending=False))
+```
+
+Rain Ready Week (8 to 14 April) comes with the RAIN15 promo code. The Summer Trail Sale runs from
+15 to 17 July. From 18 December, standard delivery cannot arrive before the holidays, so orders drop
+to 80% of normal. Here is all of this in the daily web orders of 2024.
+
+```{python}
+#| label: fig-orders-calendar
+#| fig-cap: "Daily web orders in 2024. Grey lines are US federal holidays. Coloured bands are retail events."
+cal24 = calendar[calendar.date.dt.year == 2024].set_index("date")
+daily24 = web.groupby("order_date").size().loc["2024"]
+colors = {"Rain Ready Week": SAGE, "Summer Trail Sale": GOLD, "Black Friday": CORAL,
+          "Cyber weekend": ROSE, "Cyber Monday": CORAL, "Too late for holiday delivery": SKY}
+fig, ax = plt.subplots(figsize=(9, 4))
+for day, row in cal24.iterrows():
+    if row.retail_event:
+        ax.axvspan(day - pd.Timedelta(hours=12), day + pd.Timedelta(hours=12),
+                   color=colors[row.retail_event], alpha=0.35, lw=0)
+    if row.holiday:
+        ax.axvline(day, color=GREY, lw=0.8, ls="--")
+ax.plot(daily24.index, daily24.values, color=PLUM, lw=1)
+ax.set_title("Daily web orders, 2024")
+ax.set_ylabel("Web orders")
+handles = [Patch(color=colors[n], alpha=0.35, label=n)
+           for n in ["Rain Ready Week", "Summer Trail Sale", "Black Friday", "Too late for holiday delivery"]]
+ax.legend(handles=handles, loc="upper left")
+plt.show()
+```
+
+Black Friday and Cyber Monday tower over every other day. The two sales make small bumps in April
+and July. Most federal holidays change nothing visible. We come back to them later.
+
+## The weather table
+
+The weather table has one row for each day and region: five regions times 1,096 days. The regions
+group the states as in @sec-ch02: West, Mountain, Midwest, South and Northeast.
+
+```{python}
+weather[(weather.region == "Midwest") & weather.date.between("2024-01-14", "2024-01-20")]
+```
+
+| Column | Meaning |
+|---|---|
+| `temp_f` | The temperature of the day, in degrees Fahrenheit |
+| `normal_temp_f` | The usual temperature for that region on that day of the year |
+| `temp_anomaly_f` | `temp_f` minus `normal_temp_f`: how much warmer or colder than usual |
+| `precip_in` | Rain or snow that fell, in inches of water |
+| `rain`, `snow` | True on a rainy day or a snowy day |
+
+The **temperature anomaly** is the column that matters most for sales. A January day at 20 °F is
+normal in the Midwest. People already own winter coats. A day 10 °F colder than normal is a
+surprise, and surprises send people shopping.
+
+### How the temperature is made
+
+The function `build_weather()` makes the temperature in two parts. The first part is the
+**seasonal curve**, the normal temperature for each day of the year:
+
+$$
+T^{\text{normal}}_{r,d} = \mu_r - A_r \cos\left(\frac{2\pi\,(d - 20)}{365.25}\right)
+$$
+
+- $T^{\text{normal}}_{r,d}$ is the normal temperature in region $r$ on day of the year $d$.
+- $\mu_r$ is the average temperature of the region over the year.
+- $A_r$ is the swing: how far summer and winter are from the average.
+- $d$ is the day of the year, 1 to 366. The curve is coldest on day 20, about 20 January, and
+  warmest half a year later.
+- $365.25$ is the average length of a year in days.
+
+The second part is the **anomaly**. Real weather comes in systems: a cold front stays a few days,
+then moves on. The simulator copies this with an **AR(1) process** (autoregressive, order one).
+Each day keeps most of yesterday's anomaly and adds a random push:
+
+$$
+a_{r,d} = 0.75\, a_{r,d-1} + \varepsilon_{r,d}, \qquad \varepsilon_{r,d} \sim N(0,\ 4.2^2)
+$$
+
+$$
+T_{r,d} = T^{\text{normal}}_{r,d} + a_{r,d}
+$$
+
+- $a_{r,d}$ is the anomaly in region $r$ on day $d$, in °F.
+- $0.75$ is how much of yesterday's anomaly stays today. A value near 1 means long spells.
+  A value of 0 means every day is new.
+- $\varepsilon_{r,d}$ is today's random push. $N(0, 4.2^2)$ means a normal distribution with mean
+  0 and a standard deviation of 4.2 °F.
+- $T_{r,d}$ is the temperature of the day.
+
+Each region gets its own average and swing from the `CLIMATE` table. We rebuild the normal curve
+in Python and compare it with the table, then measure how much of yesterday's anomaly stays today.
+
+```{python}
+climate = pd.DataFrame(CLIMATE, index=["mean_f", "swing_f", "wet_month", "base_wet", "wet_swing"]).T
+w24 = weather[weather.date.dt.year == 2024].copy()
+mu, A = w24.region.map(climate.mean_f), w24.region.map(climate.swing_f)
+d = w24.date.dt.day_of_year
+w24["formula"] = mu - A * np.cos(2 * np.pi * (d - 20) / 365.25)
+print("largest difference from the table:",
+      round((w24.formula - w24.normal_temp_f).abs().max(), 2), "°F")
+persistence = weather.groupby("region").temp_anomaly_f.apply(lambda s: s.autocorr(1))
+climate.assign(persistence=persistence.round(2))
+```
+
+The formula matches the table to the rounding. The measured persistence is between 0.70 and 0.75,
+close to the 0.75 built in. Three years is only a sample, so it is never exact.
+
+### How rain and snow are made
+
+The chance of a wet day depends on the month. Each region has a wet season:
+
+$$
+p_{r,m} = \min\left(\max\left(b_r + s_r \cos\frac{2\pi\,(m - m_r)}{12},\ 0.03\right),\ 0.8\right)
+$$
+
+- $p_{r,m}$ is the base chance of a wet day in region $r$ in month $m$.
+- $b_r$ is the average chance (`base_wet`), and $s_r$ how much it changes over the year
+  (`wet_swing`).
+- $m_r$ is the wettest month (`wet_month`): January for the West, July for the South.
+- The `min` and `max` keep the chance between 3% and 80%.
+
+Wet days come in runs. After a wet day the chance is $1.9\,p_{r,m}$, after a dry day
+$0.7\,p_{r,m}$, never above 90%. The amount of water comes from an **exponential distribution**
+with a mean of 0.32 inches: most wet days bring a little, a few bring a lot. Below 33 °F, the wet
+day is a snow day. We check the runs in the data (wet means rain or snow).
+
+```{python}
+wx = weather.sort_values(["region", "date"]).copy()
+wx["wet"] = wx.rain | wx.snow
+wx["wet_yesterday"] = wx.groupby("region").wet.shift(1, fill_value=False)
+runs = wx.groupby(["region", "wet_yesterday"]).wet.mean().unstack()
+runs.columns = ["after a dry day", "after a wet day"]
+(100 * runs).round(1)
+```
+
+A wet day is about three times as likely after a wet day, and in the West more than four times.
+That is what makes a rainy week, not just a rainy day.
+
+The first chart shows each region's temperature in 2024, smoothed with a 7-day **rolling mean**,
+the average of the last seven days.
+
+```{python}
+#| label: fig-temp-regions
+#| fig-cap: "Temperature by region in 2024, 7-day rolling mean. The South stays warm, the Midwest and Mountain regions swing the most."
+fig, ax = plt.subplots(figsize=(9, 4))
+for region, color in zip(REGIONS, [CORAL, GOLD, SKY, SAGE, PLUM]):
+    s = w24[w24.region == region].set_index("date").temp_f.rolling(7).mean()
+    ax.plot(s.index, s.values, color=color, lw=1.4, label=region)
+ax.axhline(33, color=GREY, ls="--", lw=0.8)
+ax.text(pd.Timestamp("2024-06-01"), 35, "33 °F: rain turns to snow", color=GREY, fontsize=9)
+ax.set_title("Temperature by region, 2024")
+ax.set_ylabel("°F, 7-day rolling mean")
+ax.legend(ncol=5, loc="upper center", bbox_to_anchor=(0.5, -0.08))
+plt.show()
+```
+
+The second chart shows the share of rainy days for each region and month, over all three years.
+
+```{python}
+#| label: fig-rain-share
+#| fig-cap: "Share of rainy days by region and month, 2023 to 2025. Winter wet days in the Midwest, Mountain and Northeast regions often fall as snow instead."
+share = (weather.assign(month=weather.date.dt.month)
+         .pivot_table(index="region", columns="month", values="rain", aggfunc="mean")
+         .loc[REGIONS] * 100)
+fig, ax = plt.subplots(figsize=(9, 3.2))
+im = ax.imshow(share.values, cmap="BuPu", aspect="auto", vmin=0, vmax=60)
+ax.set_xticks(range(12), ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                          "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
+ax.set_yticks(range(5), share.index)
+for i in range(5):
+    for j in range(12):
+        ax.text(j, i, f"{share.values[i, j]:.0f}", ha="center", va="center", fontsize=8,
+                color="white" if share.values[i, j] > 40 else "#3b3042")
+ax.grid(False)
+ax.set_title("Rainy days, % of days in the month")
+fig.colorbar(im, ax=ax, label="% of days")
+plt.show()
+```
+
+The West is rainy in winter and almost dry in summer. In the Midwest, the share of rainy days falls
+in winter, but not because winter is dry. The water comes down as snow.
+
+## Joining orders to the weather
+
+Each web order has an `order_date` and a `region`, the region of the ship-to state. Each order
+line has a `category` and a `qty`. We add up units by day, region and category, count the orders,
+and join the weather on date and region. We also add yesterday's rain and snow, because people
+often shop the day after the weather arrives.
+
+```{python}
+lines = ol.merge(web[["order_id", "order_date", "region"]], on="order_id")
+units = lines.pivot_table(index=["order_date", "region"], columns="category",
+                          values="qty", aggfunc="sum", fill_value=0)
+orders = web.groupby(["order_date", "region"]).size().rename("orders")
+day_cat = units.join(orders).reset_index().rename(columns={"order_date": "date"})
+
+wx["rain_yesterday"] = wx.groupby("region").rain.shift(1, fill_value=False)
+wx["snow_yesterday"] = wx.groupby("region").snow.shift(1, fill_value=False)
+day_cat = day_cat.merge(wx, on=["date", "region"], how="left")
+print(day_cat.shape)
+day_cat[["date", "region", "orders", "Rain Gear", "Snow", "temp_f", "rain", "snow"]].head(3)
+```
+
+We have one row for each of the 5,480 days and regions, with units for every category and the
+weather of that day.
+
+### Lift: how much more on a weather day?
+
+We measure the effect with **lift**:
+
+$$
+\text{lift}_c = \frac{\bar u_c(\text{event days})}{\bar u_c(\text{other days})}
+$$
+
+- $\text{lift}_c$ is the lift for category $c$. A lift of 2 means twice as much on event days.
+- $\bar u_c(\text{event days})$ is the average daily units of category $c$ on days with the
+  weather event, such as rain.
+- $\bar u_c(\text{other days})$ is the average on all other days.
+
+There is a trap. Rainy days in the West fall mostly in winter. Hot days fall in summer. If we
+compare all rainy days with all dry days, we also compare winter with summer. So we compute the
+lift a second time, fairly. First we turn units into units per 100 orders, which removes busy and
+quiet days. Then we divide by the usual level for that region and calendar month. We call the
+result the **index**:
+
+$$
+\text{index}_{r,t,c} = 100 \times \frac{x_{r,t,c}}{\bar x_{r,m,c}}
+$$
+
+- $x_{r,t,c}$ is the units of category $c$ per 100 orders in region $r$ on day $t$.
+- $\bar x_{r,m,c}$ is the average of $x$ over all days of the same region and calendar month $m$.
+- An index of 100 means a usual day for that region and month. The fair lift is the average index
+  on event days divided by the average index on other days.
+
+```{python}
+def index_of(category):
+    """Units per 100 orders, as % of the usual level for that region and month."""
+    rate = 100 * day_cat[category] / day_cat.orders
+    usual = rate.groupby([day_cat.region, day_cat.date.dt.month]).transform("mean")
+    return 100 * rate / usual
+
+tests = {"Rain Gear: rainy day": ("Rain Gear", day_cat.rain),
+         "Rain Gear: day after rain": ("Rain Gear", day_cat.rain_yesterday & ~day_cat.rain),
+         "Insulation: 8 °F or more below normal": ("Insulation", day_cat.temp_anomaly_f <= -8),
+         "Snow: snowy day": ("Snow", day_cat.snow),
+         "Snow: day after snow": ("Snow", day_cat.snow_yesterday & ~day_cat.snow),
+         "Sun and Bug: above 85 °F": ("Sun and Bug", day_cat.temp_f > 85)}
+rows = []
+for name, (cat, flag) in tests.items():
+    idx = index_of(cat)
+    rows.append({"test": name, "event_days": int(flag.sum()),
+                 "simple_lift": day_cat.loc[flag, cat].mean() / day_cat.loc[~flag, cat].mean(),
+                 "fair_lift": idx[flag].mean() / idx[~flag].mean()})
+lift = pd.DataFrame(rows).set_index("test")
+lift
+```
+
+Every weather event lifts its category. Rain gear sells about twice as much on a rainy day and
+about 10% more the day after. Snow gear sells about twice as much on a snowy day. Insulation (down
+jackets, fleeces, beanies, gloves) sells almost 30% more on days 8 °F or more below normal.
+
+Now compare the two columns for Sun and Bug: a simple lift above 2, a fair lift near 1.1. Most of
+the simple lift is summer, not heat. The season factors of @sec-ch06 already explain that part.
+The next chart shows the index by region. First we put each day into a weather group.
+
+```{python}
+day_cat["cold_band"] = pd.cut(day_cat.temp_anomaly_f, [-99, -8, 5, 99],
+                              labels=["8 °F colder", "near normal", "5 °F warmer"])
+day_cat["heat_band"] = pd.cut(day_cat.temp_f, [-99, 80, 85, 199],
+                              labels=["below 80 °F", "80 to 85 °F", "above 85 °F"])
+day_cat["rain_day"] = np.select([day_cat.rain, day_cat.rain_yesterday], ["rain", "day after"], "dry")
+day_cat["snow_day"] = np.select([day_cat.snow, day_cat.snow_yesterday], ["snow", "day after"], "none")
+def bars(cat, col, levels, regions):
+    t = day_cat.assign(idx=index_of(cat))[day_cat.region.isin(regions)]
+    return t.pivot_table(index="region", columns=col, values="idx", aggfunc="mean",
+                         observed=True).loc[regions, levels]
+
+heat = ["below 80 °F", "80 to 85 °F", "above 85 °F"]
+panels = [("Rain Gear", bars("Rain Gear", "rain_day", ["dry", "rain", "day after"], REGIONS)),
+          ("Snow", bars("Snow", "snow_day", ["none", "snow", "day after"],
+                        ["Mountain", "Midwest", "Northeast"])),
+          ("Insulation", bars("Insulation", "cold_band",
+                              ["5 °F warmer", "near normal", "8 °F colder"], REGIONS)),
+          ("Sun and Bug, Camp Kitchen: South",
+           pd.concat({c: bars(c, "heat_band", heat, ["South"]).iloc[0] for c in
+                      ["Sun and Bug", "Camp Kitchen"]}, axis=1).T)]
+```
+
+```{python}
+#| label: fig-weather-lift
+#| fig-cap: "Index of units per 100 orders (100 = a usual day for that region and month) by weather. Each panel compares weather conditions within the same regions."
+fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+for ax, (title, table) in zip(axes.flat, panels):
+    table.plot.bar(ax=ax, color=[GREY, CORAL, PLUM], width=0.8, rot=0)
+    ax.axhline(100, color="#3b3042", lw=0.8)
+    ax.set_ylim(0, table.values.max() * 1.3)
+    ax.set_title(title)
+    ax.set_xlabel("")
+    ax.set_ylabel("Index, 100 = usual")
+    ax.legend(fontsize=8, ncol=3, loc="upper center")
+plt.tight_layout()
+plt.show()
+```
+
+The pattern is the same in every region. Rain lifts rain gear, snow lifts snow gear, and cold
+days lift insulation while warm days lower it. Dry days sit below 100 because the rainy days pull
+the usual level up. The heat panel is the weakest. Sun and bug care sells about 17% more above
+85 °F in the South, the only region with many such days. Camp kitchen gear barely moves.
+
+### The simulator built these effects in
+
+These effects are in the data because the simulator put them there. For each region and day, it
+gives every product a weight, the chance it lands in an order. This function multiplies the
+weights by the weather:
+
+```{python}
+from erp_o2c.simulate import _weather_mult
+print(inspect.getsource(_weather_mult))
+```
+
+On a rainy day, rain gear gets 1 + 1.6 = 2.6 times its usual weight, and 1.8 times the day after.
+The simulator also adds 6% more orders on rainy days and 12% on snowy days. So our analysis finds
+the effects by design. That is still a useful test: a method that misses an effect we know is
+there will miss it in real data too.
+
+The measured rain lift is about 1.9, not 2.6, because the weights of all products are scaled to
+add up to 1. When rain gear's weight goes up, the other shares go down, so rain gear's share grows
+less. Real data is noisier still. A rainy day in Seattle may be sunny in Phoenix, and both are in
+our West region. Real shoppers also see the forecast and buy before the rain.
+
+::: {.callout-warning title="Common mistakes"}
+- **Comparing across seasons.** Rainy days and hot days cluster in some months. Compare days in the
+  same region and month, or the season will look like a weather effect.
+- **Using the temperature instead of the anomaly.** Cold is normal in a Minnesota January. The
+  surprise, the anomaly, is what sends people shopping.
+- **Joining on the wrong place.** Join the weather to where the customer is, the ship-to region,
+  not to the warehouse that ships the order.
+- **Using future weather in a forecast.** Yesterday's observed weather is fine for explaining sales.
+  A forecast for next week can only use next week's weather forecast.
+:::
+
+## Local events
+
+Local events are small, but they matter in one region. The simulator creates about four per
+region each year. Each event lists the categories it sells.
+
+```{python}
+print(local_events.event.value_counts().to_string())
+local_events[local_events.date.dt.year == 2024].head(4)
+```
+
+On the event day and the day before, because people buy gear before they go, orders in that
+region rise by 20% and the event's categories get 1.6 times their usual weight. The events are
+random, so a few land in odd places, such as a ski festival in the South in March.
+
+Here is one example: the camping and music festival in the West on Sunday 18 August 2024.
+
+```{python}
+fest = ["Tents", "Sleeping", "Camp Kitchen", "Sun and Bug"]
+west = day_cat[(day_cat.region == "West") & day_cat.date.between("2024-08-12", "2024-08-20")]
+west.assign(festival_units=west[fest].sum(axis=1), weekday=west.date.dt.strftime("%a"))[
+    ["date", "weekday", "orders", "festival_units"]]
+```
+
+On Saturday 17 August, the day before the festival, festival categories jump to 55 units, against
+about 30 on other days that week. One event is noisy, so we line up all 60 events. For each, we
+divide the daily units of its categories by their average over the two weeks before.
+
+```{python}
+#| label: fig-local-events
+#| fig-cap: "Units of an event's categories in its region, by day around the event, averaged over all 60 local events (1 = the usual level). Shoppers buy on the day before and on the day itself."
+by_region = day_cat.set_index(["region", "date"]).sort_index()
+rows = []
+for e in local_events.itertuples():
+    cats = e.categories.split(", ")
+    window = by_region.loc[e.region].loc[e.date - pd.Timedelta(days=14):e.date + pd.Timedelta(days=3)]
+    s = window[cats].sum(axis=1)
+    base = s.loc[:e.date - pd.Timedelta(days=3)].mean()
+    rows += [{"day": (d - e.date).days, "ratio": v / base} for d, v in s.items()]
+study = pd.DataFrame(rows).groupby("day").ratio.mean()
+fig, ax = plt.subplots()
+ax.bar(study.index, study.values, color=[CORAL if d in (-1, 0) else GREY for d in study.index])
+ax.axhline(1, color="#3b3042", lw=0.8)
+ax.set_xticks(range(-14, 4, 2))
+ax.set_title("Sales of event categories around a local event")
+ax.set_xlabel("Days from the event (0 = event day)")
+ax.set_ylabel("Units compared with usual")
+plt.show()
+```
+
+The event's categories sell about 1.5 to 1.7 times their usual level on the day before and the
+event day, then fall back at once. A store that knows the event calendar can move stock to the
+right warehouse ahead of time and show the right products in that region.
+
+## Holidays and the day of the week
+
+Holidays feel important, but how much do they change web orders? We compare each holiday with the
+same weekday one week before and one week after. A ratio of 1 means the holiday was a normal day.
+
+```{python}
+daily = web.groupby("order_date").size().rename("orders")
+cal = calendar.set_index("date").join(daily)
+cal["same_weekday"] = (cal.orders.shift(7) + cal.orders.shift(-7)) / 2
+hol = cal[cal.holiday != ""].assign(ratio=lambda t: t.orders / t.same_weekday)
+holiday_ratio = hol.groupby("holiday").ratio.mean().sort_values()
+weekday = (cal.loc["2024"].groupby("weekday").orders.mean()
+           .loc[["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]])
+holiday_ratio.round(2)
+```
+
+```{python}
+#| label: fig-weekday-holidays
+#| fig-cap: "Left: average web orders by weekday in 2024. Right: orders on each federal holiday compared with the same weekday a week before and after, averaged over 2023 to 2025."
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 4))
+a1.bar(weekday.index, weekday.values, color=[PLUM if v == weekday.max() else SKY for v in weekday])
+a1.set_title("Orders by weekday, 2024")
+a1.set_ylabel("Average web orders per day")
+a2.barh(holiday_ratio.index, holiday_ratio.values,
+        color=[CORAL if r > 1.5 else GREY for r in holiday_ratio])
+a2.axvline(1, color="#3b3042", lw=0.8)
+a2.set_title("Holiday compared with a normal day")
+a2.set_xlabel("Ratio")
+plt.tight_layout()
+plt.show()
+```
+
+The weekday matters every week. Monday is the busiest day, about 40% busier than Saturday, as at
+many online stores. Among holidays, only Thanksgiving clearly stands out, at about 1.7 times a
+normal day, because it starts the Black Friday weekend.
+
+The other holidays fall between about 0.9 and 1.2. The simulator gives them no effect, so these
+differences are chance: each holiday appears only three times, and one day of orders moves by
+about 10% on its own. A real store may see real holiday effects, such as a Memorial Day sale. It
+should put that sale in its calendar as a retail event.
+
+## A tidy daily table for later chapters
+
+Later chapters need one clean table. A **tidy table** has one row for each thing we measure and
+one column for each fact. Here a row is one day in one region. We keep it in memory as
+`daily_features`.
+
+```{python}
+grid = pd.MultiIndex.from_product([calendar.date, REGIONS], names=["date", "region"])
+sales = (web.rename(columns={"order_date": "date"}).groupby(["date", "region"])
+            .agg(orders=("order_id", "size"), revenue=("merchandise", "sum"))
+            .reindex(grid, fill_value=0).reset_index())
+ev_days = pd.concat([local_events[["date", "region"]],
+                     local_events[["date", "region"]].assign(date=lambda t: t.date - pd.Timedelta(days=1))])
+ev_days["local_event"] = True
+daily_features = (sales
+    .merge(weather[["date", "region", "temp_f", "temp_anomaly_f", "rain", "snow"]], on=["date", "region"])
+    .merge(calendar[["date", "weekday", "holiday", "retail_event"]], on="date")
+    .merge(ev_days.drop_duplicates(["date", "region"]), on=["date", "region"], how="left"))
+daily_features["holiday"] = daily_features.holiday != ""
+daily_features["retail_event"] = daily_features.retail_event != ""
+daily_features["local_event"] = daily_features.local_event.fillna(False).astype(bool)
+daily_features["orders"] = daily_features.orders.astype(int)
+print(daily_features.shape)
+daily_features.head()
+```
+
+| Column | Meaning |
+|---|---|
+| `date`, `region`, `weekday` | The day, the ship-to region and the day of the week |
+| `orders`, `revenue` | Web orders placed, and their merchandise value after discounts |
+| `temp_f`, `temp_anomaly_f` | The temperature and how far it is from normal |
+| `rain`, `snow` | A rainy day, a snowy day |
+| `holiday`, `retail_event` | A US federal holiday, a retail event such as Black Friday |
+| `local_event` | A local event in this region today or tomorrow |
+
+The demand multiplier and the weather weights are *not* in the table. A real store never sees
+them, so a model must learn them from the columns above. We count every web order placed,
+cancelled ones too, because a cancelled order is still demand. A quick check: average orders per
+region on rainy, snowy and dry days.
+
+```{python}
+kind = np.select([daily_features.snow, daily_features.rain], ["snow", "rain"], "dry")
+daily_features.assign(kind=kind).pivot_table(index="region", columns="kind",
+                                             values="orders", aggfunc="mean").loc[REGIONS].round(1)
+```
+
+Rainy days show a few more orders than dry days, as built. Snowy days are mixed, although the
+simulator adds 12% on every snowy day. Snow falls in winter, which holds busy December and quiet
+February, so the season trap appears again. That is why the forecast in Chapter 24 uses the month
+and the weekday together with the weather. Chapter 26 uses the same table to recommend products by
+weather and event: rain jackets in a rainy region, snowshoes after a snowfall.
+
+## Back to the merchandiser
+
+Now we can answer the merchandiser. We sum each week, Monday to Sunday, as in the stock report,
+and show the units of the category sold per 100 orders.
+
+```{python}
+def weekly(region, category, start, end):
+    t = day_cat[(day_cat.region == region) & day_cat.date.between(start, end)]
+    g = t.groupby(pd.Grouper(key="date", freq="W-SUN"))
+    return pd.DataFrame({"rain_days": g.rain.sum(), "snow_days": g.snow.sum(),
+                         "coldest_anomaly_f": g.temp_anomaly_f.min(),
+                         "units_per_100_orders": 100 * g[category].sum() / g.orders.sum()})
+
+weekly("Midwest", "Snow", "2023-12-25", "2024-01-21")
+```
+
+```{python}
+weekly("West", "Rain Gear", "2024-04-01", "2024-05-12")
+```
+
+In the Midwest, the last week of December was very cold but had no snow: about 23 snow items per
+100 orders. Then came three weeks with snow on 13 of 21 days, and a cold snap down to 10 °F below
+normal. Snow gear rose to 34 to 42 items per 100 orders. Denver ships to the Midwest, so its
+snowshoes left fast.
+
+In the West, the first three weeks of April were dry, at 40 to 44 rain items per 100 orders. The
+next three weeks had seven rainy days and sold 56 to 64. Reno ships to the West, so its rain gear
+shelf emptied.
+
+Weather is not the whole answer. Each center also reorders on its own schedule, and Denver had
+just received a delivery. @sec-ch17 looks at that side. But nothing was wrong with the stock
+report. The weather was different in different places, and the stock moved with it.
+
+::: {.callout-tip title="In the real world"}
+Many large retailers join daily weather to sales by store or zip code, not by five big regions.
+They store the forecast that was known on each day as well as what really happened, so a forecast
+model can be tested fairly on the past. Weather services sell this history by API, and many
+national weather agencies publish free observations. Holiday lists are free. Local events are the
+hardest part: nobody collects them in one place, so many stores build the list by hand.
+:::
+
+@sec-ch17 uses these demand swings to decide how much stock each fulfillment center should keep.
+
+## Summary
+
+- **Outside data** (weather, holidays, retail and local events) changes what people buy. It joins
+  our orders on the date and the region.
+- The **calendar table** holds holidays, retail events and the demand multiplier. Black Friday
+  brings 5.5 times a normal day. Most federal holidays change little.
+- The **weather table** has one row per day and region: a seasonal curve plus an **AR(1)** anomaly,
+  wet days in runs, and snow below 33 °F.
+- **Lift** compares units on event days with other days. Compare within the same region and month.
+- Rain and snow about double their categories, cold lifts insulation by almost 30%, and heat lifts
+  sun and bug care a little. The simulator builds these in, so real data is noisier.
+- Local events lift their categories on the day before and the event day. Monday is the busiest
+  weekday.
+- `daily_features` is a tidy daily table for Chapter 24 (forecasting) and Chapter 26
+  (recommendations).
+
+## Try it yourself
+
+1. Change the cold test to `temp_anomaly_f <= -12` and run the lift cell again. Does the lift for
+   Insulation go up or down? How many event days are left?
+2. Measure the fair lift of rain on Footwear and on Tents. Both come out below 1, although the
+   simulator has no rule that rain lowers footwear sales. Why? (Hint: look at how the weights are
+   scaled to add up to 1.)
+3. Repeat the local event chart for the "Ski and snowshoe festival" only. Is the bump larger or
+   smaller than the average?
+4. Add a column `wet_days_last_3` to `daily_features` that counts rainy or snowy days in the last
+   three days for each region. Which category do you expect it to explain best?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Merchandiser | The person who decides what a store sells, how much to buy and where to keep it |
+| Outside data | Data that does not come from the store's own systems, such as weather or holidays |
+| Demand | How much customers want to buy, before we know whether we have the stock |
+| Seasonality | A pattern that repeats every year, such as more snowshoes in winter |
+| Observation and forecast | What the weather was, and what it is expected to be |
+| Demand multiplier | How many times a normal day's orders arrive on a special day |
+| Seasonal curve | The normal temperature for each day of the year |
+| Temperature anomaly | How much warmer or colder than normal a day is |
+| AR(1) process | A series where each value keeps part of the previous one and adds a random push |
+| Lift | Average sales on event days divided by average sales on other days |
+| Index | A value as a percent of its usual level; 100 means usual |
+| Rolling mean | The average of the last few values, moved along one day at a time |
+| Tidy table | A table with one row per thing measured and one column per fact |

@@ -1,0 +1,661 @@
+# Customers and accounts {#sec-ch07}
+
+**In this chapter**
+
+- The two kinds of customer at Pinecrest Outfitters, web shoppers and wholesale shops, and the fields of the customer master.
+- Guest checkout and accounts, and why one customer id must connect the shop platform, the ERP and the email tool.
+- How to keep personal data small: masked emails for screens and salted keys for analytics tables.
+- How to find and merge duplicate customers, and how to log every change to a customer.
+- A first look at customer value in pandas: new and returning shoppers, orders per customer and top customers.
+
+## "You have me three times"
+
+It is Monday, 6 January 2025, at Pinecrest Outfitters. The holiday rush
+is over. The customer service team reads the messages that came in over
+the weekend. One of them says:
+
+> "I bought a rain jacket as a guest in November, then made an account
+> in December, then ordered again from my phone. Now I got three welcome
+> emails with three WELCOME10 codes. Your system has me three times."
+
+The agent looks the shopper up. There are three customer records with
+the same name in the same state. The emails look different on the
+screen. One is in lower case. One has capital letters and a space in
+front. One is all capitals.
+
+Customer service thinks of a customer as a person who calls about an
+order. Marketing thinks of a customer as an address in its email tool.
+Neither view is wrong. But if nobody owns one true list of customers, one
+person becomes three: three welcome emails, three discount codes, and
+three short order histories instead of one long one.
+
+In this chapter we build that one list, the customer master, and learn
+to protect it, clean it and change it safely.
+
+## Two kinds of customer
+
+A **customer** is anyone who buys from us. Pinecrest has two kinds,
+and they work very differently.
+
+- A **web shopper** is a person who buys on the website and pays by card
+  at checkout. The store has thousands of them, and more every day.
+- A **wholesale shop** is a business that buys in bulk to sell again in
+  its own store. Pinecrest has six. They get an invoice and pay later.
+
+| | Web shopper | Wholesale shop |
+|---|---|---|
+| Who | A person | A business |
+| How many | Thousands, growing daily | Six |
+| Customer id | CUS-100245 | CUS-W001 |
+| How they pay | Card at checkout | Invoice on terms: net 30 or net 45 |
+| Credit limit | None, the card pays first | \$15,000 to \$60,000 |
+| Sales tax | Yes, by ship-to state | No, they hold a resale certificate |
+| Early payment discount | No | Two shops: 2% if paid within 10 days |
+| Price list | WEB (100% of list) | WHOLESALE (55% of list) |
+| Sales account | 4000 Product Sales - Web | 4010 Product Sales - Wholesale |
+| Department | D100 Online Store | D200 Wholesale |
+| Who creates the record | The shopper, at checkout | The wholesale and credit team, after a review |
+
+A few words need a short explanation.
+
+- **Terms** say when an invoice must be paid. "Net 30" means within 30
+  days of the invoice date. @sec-ch14 covers terms and collections.
+- A **credit limit** is the most a customer may owe us at one time.
+  Above it, new orders wait for a credit manager.
+- A **resale certificate** is a form from the state that says the buyer
+  will sell the goods again. Sales tax is paid once, by the final buyer,
+  so the shop pays no tax to us. We keep the certificate on file to show
+  a tax auditor why we charged no tax.
+- An **early payment discount** gives the shop 2% off if it pays within
+  10 days. Terms like this are written "2/10 net 30".
+
+## The customer master
+
+The **customer master** is the table with one row per customer. Like
+the product catalog in @sec-ch06, it is **master data**: it changes
+slowly, and every order, invoice and payment points to it by
+`customer_id`. We start with a fresh Pinecrest and look at the fields of
+a `Customer`.
+
+```{python}
+import dataclasses
+import hashlib
+from datetime import date
+
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from erp_o2c import Customer
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GREY
+from erp_o2c.customers import normalize_email, mask_email, email_key, duplicate_customers
+from erp_o2c.sample_data import (new_pinecrest, WHOLESALE_CUSTOMERS, customers_frame,
+                                 web_customers, sample_orders)
+
+use_book_style()
+gl, o2c = new_pinecrest()
+[f.name for f in dataclasses.fields(Customer)]
+```
+
+| Field | Meaning | Web example | Wholesale example |
+|-------|---------|-------------|-------------------|
+| `customer_id` | Our own number for the customer | CUS-100002 | CUS-W002 |
+| `name` | Person or company name | a made-up shopper | Wasatch Trail Supply |
+| `channel` | `web` or `wholesale` | web | wholesale |
+| `state`, `city` | Where we ship to | GA, Atlanta | UT, Salt Lake City |
+| `email` | Where we send order emails | ...@example.com | blank |
+| `terms_days` | Days to pay an invoice, 0 means pay now | 0 | 30 |
+| `credit_limit` | Most the customer may owe us | 0 | 60,000 |
+| `tax_exempt` | True if we charge no sales tax | False | True |
+| `discount_pct`, `discount_days` | Early payment discount | 0, 0 | 0.02, 10 |
+| `status` | `active`, `on_hold` or `closed` | active | active |
+
+The `channel` picks the price list, the sales account and the
+department. The `status` decides whether we accept new orders at all.
+
+Here are the six wholesale shops, as `customers_frame()` shows them.
+
+```{python}
+cols = ["customer_id", "name", "state", "terms_days", "credit_limit",
+        "discount_pct", "discount_days", "tax_exempt"]
+customers_frame(WHOLESALE_CUSTOMERS)[cols]
+```
+
+Every shop is tax exempt and on net 30, except Puget Sound Trailhead on
+net 45. Two shops get the early payment discount. The credit limits
+differ because the shops differ in size and in how reliably they pay.
+
+Now the web shoppers. `web_customers(200)` makes 200 of them.
+
+```{python}
+web = web_customers(200)
+for c in web:
+    o2c.add_customer(c)
+
+shoppers = customers_frame(web)
+print(len(o2c.customers), "customers in the master")
+shoppers[["customer_id", "name", "email", "city", "state"]].head()
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its customers are not real. The shopper names
+come from the Faker library, which makes up realistic names. Every email
+uses `example.com`, a domain kept for examples, so no real person gets
+mail. States follow the same weights as our sales data: more shoppers in
+large states like California and Texas, and many in the mountain states
+where people hike and camp. Each shopper lives in one large city of their
+state. Real customer masters have the same shape, so everything you learn
+here works on real data too.
+:::
+
+A web shopper has no terms and no credit limit. The card pays before
+anything ships, so we give no credit. That is why the web side can open
+thousands of accounts without a review, and the wholesale side cannot.
+
+## Guest checkout and accounts
+
+A web shopper can buy in two ways.
+
+- **Guest checkout.** The shopper types an email, an address and a card,
+  and buys. No password, no account.
+- **Registered account.** The shopper makes an account with an email and
+  a password. Next time the address is already there, and they can see
+  their past orders.
+
+Many shoppers leave if they must make an account first, so most online
+stores allow guest checkout. Chapter 21 measures where shoppers leave.
+
+But the ERP needs a customer on every order. At Pinecrest, a guest
+checkout still creates or finds a customer record. The checkout looks
+for an existing customer with the same email. If it finds one, the
+order goes to that customer. If not, it creates a new customer id.
+
+That rule only works if the email comparison is right. Our shopper typed
+the email with capital letters once and with a space once. The old
+checkout compared the raw text, found no match, and made a new customer
+each time.
+
+## Where customer data lives
+
+A customer is not stored in one system only. An online store usually
+keeps customer data in at least three places.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+  S["Shop platform: account, password, saved addresses"] -- "order with customer_id" --> E["ERP: customer master, orders, invoices, AR"]
+  E -- "customer_id and email" --> M["Email tool: subscribers, welcome and promo emails"]
+  S -- "card token" --> P["Card processor: card details"]
+  E -- "customer_key only" --> A["Analytics tables: no names, no emails"]
+```
+
+- The **shop platform** runs the website. It holds accounts, passwords
+  and saved addresses.
+- The **ERP** holds the customer master, orders, invoices and
+  **accounts receivable** (money customers owe us).
+- The **email tool** sends welcome emails, order emails and promotions.
+- The **card processor** holds the card numbers. The store keeps only a
+  **token**, a stand-in value that means "this card" to the processor
+  and nothing to anyone else. @sec-ch12 covers card payments.
+
+The systems agree only if they share **one id**. At Pinecrest the ERP
+is the **system of record** for customers: the one place that decides who
+a customer is. The other systems store its `customer_id` next to their
+own records.
+
+At Pinecrest, the email tool had no `customer_id`. It used the email text
+as the key. Three spellings meant three subscribers and three welcome
+emails.
+
+## Personal data: keep little, show little
+
+A customer record is **personal data**: information about a person who
+can be identified, such as a name, an email or a home address. Two
+simple rules protect it.
+
+1. **Keep little.** Store only what the business needs. Pinecrest does
+   not need a birthday to sell a tent.
+2. **Show little.** Show each person only what their job needs. A packer
+   needs the address on the label, not the email. An analyst counting
+   repeat buyers needs neither.
+
+Many places have privacy laws. Two well known ones are the **GDPR** in
+the European Union and the **CCPA** in California. They give people
+rights over their data, such as the right to see it and to ask for it to
+be deleted. The details differ by law. This book does not give legal
+advice: ask a privacy lawyer before you design a real system.
+
+### Masking for screens
+
+`mask_email` shows enough of an email to recognise it, and not enough to
+use it. A customer service screen can show the masked email next to the
+order. The agent asks the shopper to confirm the full address.
+
+```{python}
+service_view = shoppers[["customer_id", "name", "email", "state"]].head(4).copy()
+service_view["email"] = service_view["email"].map(mask_email)
+service_view
+```
+
+### Keys for analytics tables
+
+An analyst wants to count how often the same person buys. Joining on
+the email works, but then the analytics tables are full of emails, and
+many more people read analytics tables than the customer master.
+
+The answer is a **hash**. A hash function turns any text into a fixed
+string of letters and digits. The same input always gives the same
+output, and you cannot run it backwards. `email_key` uses SHA-256, a
+standard hash function, on the normalized email with a **salt** in
+front:
+
+$$
+k = \mathrm{SHA256}(s \,\|\, \mathrm{norm}(e))_{1..16}
+$$
+
+- $e$ is the email as the shopper typed it.
+- $\mathrm{norm}(e)$ is the email in lower case with spaces removed.
+- $s$ is the salt, a secret text that only our system knows.
+- $\|$ means "put the two texts together".
+- $_{1..16}$ means we keep the first 16 characters of the result.
+- $k$ is the customer key we store instead of the email.
+
+In Python it is one line, and it gives the same key as the package.
+
+```{python}
+def my_email_key(email, salt="pinecrest"):
+    return hashlib.sha256((salt + normalize_email(email)).encode()).hexdigest()[:16]
+
+e = shoppers.loc[1, "email"]
+print(my_email_key(e), email_key(e), email_key(" " + e.upper()))
+```
+
+The three keys are equal. The capital letters and the space do not
+matter, because `email_key` normalizes first.
+
+Why the salt? A plain hash, with no salt, is easy to undo by guessing.
+Anyone can take a list of email addresses, hash each one, and look for
+matches. This is called a **dictionary attack**. Here an attacker guesses
+three emails and finds our shopper in an analytics table that used plain
+hashes.
+
+```{python}
+plain = lambda email: hashlib.sha256(normalize_email(email).encode()).hexdigest()[:16]
+leaked_keys = {plain(x) for x in shoppers.email}              # a table with plain hashes
+guesses = ["chad.davis5@example.com", "chad.davis@example.com", "cdavis@example.com"]
+print("plain hash:", [g for g in guesses if plain(g) in leaked_keys])
+
+salted_keys = {email_key(x) for x in shoppers.email}
+print("salted, attacker has no salt:", [g for g in guesses if plain(g) in salted_keys])
+```
+
+With plain hashes, the guess finds the person. With a secret salt, the
+attacker's hashes match nothing. Two notes for real systems:
+
+- The salt must be secret and stored away from the data, for example in
+  a secrets vault. The default salt in our package is for the book only.
+  Many teams use HMAC, a standard way to hash with a secret key.
+- A key like this is **pseudonymous**, not anonymous. Our own system can
+  still link it back to the person. Privacy laws like the GDPR still treat
+  such data as personal data.
+
+## Cleaning the customer list
+
+Back to the three records. We rebuild the problem with our 200 shoppers
+and five extra rows, the way they could arrive from guest checkouts and
+phone orders. Two extra rows belong to our shopper, CUS-100002. One
+belongs to CUS-100004. One shares a name and state with CUS-100006. One
+is clean and new.
+
+```{python}
+extra = pd.DataFrame([
+    ("CUS-100201", "Debra Jones",  " Debra.Jones1@Example.com", "TN"),
+    ("CUS-100202", "DEBRA JONES",  "DEBRA.JONES1@EXAMPLE.COM ", "TN"),
+    ("CUS-100203", "Brian Romero", "BRIAN.ROMERO3@example.com", "CO"),
+    ("CUS-100204", "Chad Davis",   "chad.d.outdoors@example.com", "MT"),
+    ("CUS-100205", "Nora Quinn",   "nora.quinn@example.com", "OR"),
+], columns=["customer_id", "name", "email", "state"])
+messy = pd.concat([shoppers[["customer_id", "name", "email", "state"]], extra],
+                  ignore_index=True)
+messy[messy.name.str.lower().isin(["debra jones", "brian romero", "chad davis"])]
+```
+
+First we count. How many different emails does the list have, before and
+after `normalize_email`?
+
+```{python}
+before = messy.email.nunique()
+after = messy.email.map(normalize_email).nunique()
+print(f"rows: {len(messy)}, distinct raw emails: {before}, distinct normalized: {after}")
+```
+
+The raw text says 205 different emails. After lower case and trimming,
+there are 202. The three extra ones were the same addresses written in
+another way. This is exactly the mistake the email tool made.
+
+`normalize_email` does only two safe things: lower case and no spaces.
+We do not guess other rules, such as `+` tags that some mail providers
+ignore. A wrong merge is worse than a missed one, because it mixes two
+people's orders.
+
+Now `duplicate_customers` looks for two kinds of match: the same
+normalized email, or the same name in the same state.
+
+```{python}
+dups = duplicate_customers(messy)
+dups
+```
+
+The check finds three groups. A pair that matches in both ways appears
+twice, once for each kind of match. Each group needs a decision.
+
+| Group | Match | Decision |
+|-------|-------|----------|
+| CUS-100002, -100201, -100202 | Same email and same name and state | Merge into CUS-100002 |
+| CUS-100004, -100203 | Same email and same name and state | Merge into CUS-100004 |
+| CUS-100006, -100204 | Same name and state, different email | Do not merge without proof |
+
+An email match is strong: one address belongs to one person. A name and
+state match is weak. An agent compares the two addresses, or asks the
+shopper. In our story the addresses differ, so these are two people. A
+flag is a question for a person, not an answer.
+
+To **merge** means to keep one **surviving customer** and point the others
+to it. We pick the oldest id as the survivor, because it has the longest
+history. The other ids are not deleted. Old orders point to them. They
+get the status `closed` and a note that names the survivor.
+
+```{python}
+email_dups = dups[dups.match == "email"].copy()
+email_dups["email_norm"] = email_dups.email.map(normalize_email)
+survivor = email_dups.groupby("email_norm").customer_id.transform("min")
+merge_map = dict(zip(email_dups.customer_id, survivor))
+merge_map = {old: new for old, new in merge_map.items() if old != new}
+print(merge_map)
+
+clean = messy.assign(customer_id=messy.customer_id.replace(merge_map))
+clean = clean.drop_duplicates("customer_id")
+print(f"before: {messy.customer_id.nunique()} customers, after: {clean.customer_id.nunique()}")
+```
+
+We go from 205 customer records to 202. The `merge_map` also fixes the
+order history: an old order of CUS-100201 now reads as an order of
+CUS-100002, so three short histories become one.
+
+Cleaning once is not enough. The real fix is at the door: the checkout and
+the email tool must normalize the email before they compare, and the
+email tool must store `customer_id`.
+
+## Changing a customer and keeping a trail
+
+Customers change. People move and change emails. Shops grow and ask for
+more credit. Every change to master data should leave an **audit trail**:
+a record of who changed which field, from what, to what, and when.
+
+A `Customer` in our package is frozen, so you cannot edit a field in
+place. `update_customer` makes a new copy, swaps it in, and writes one
+row per changed field into `customer_log`.
+
+Our shopper writes back: please use a new email from now on, and by the
+way, they moved from Tennessee to Georgia. Agent `tbrooks` in customer
+service makes the change.
+
+```{python}
+o2c.update_customer("CUS-100002", changed_by="tbrooks", on=date(2025, 1, 6),
+                    email="debra.trails@example.com", state="GA", city="Atlanta")
+pd.DataFrame(o2c.customer_log)
+```
+
+Three fields changed, so the log has three rows. Open orders now point
+to the new record. Shipped orders keep the old one, which is correct:
+they really went to Tennessee.
+
+### A credit limit change
+
+Credit limits are the wholesale side of the same idea. Hood River Paddle
+and Pack buys more before the summer paddling season. The shop asks for a
+higher limit, from \$25,000 to \$35,000. The **credit manager**, user
+`lnguyen`, reviews how the shop has paid and approves it.
+
+```{python}
+o2c.update_customer("CUS-W004", changed_by="lnguyen", on=date(2025, 1, 8),
+                    credit_limit=35000)
+print(o2c.customers["CUS-W004"].credit_limit)
+pd.DataFrame(o2c.customer_log).tail(1)
+```
+
+In a real ERP only the credit team can change a limit. A salesperson who
+wants a bigger order should not be able to raise it alone. @sec-ch14
+shows the credit check that uses this limit.
+
+### Putting a customer on hold
+
+Every customer has a status.
+
+```{mermaid}
+stateDiagram-v2
+  [*] --> active : created
+  active --> on_hold : certificate expired, unpaid bills, suspected fraud
+  on_hold --> active : problem fixed
+  active --> closed : merged or no longer a customer
+  on_hold --> closed : relationship ended
+```
+
+Lake Champlain Outdoor's resale certificate has expired. Without a valid
+certificate, we cannot sell to the shop tax free. The credit manager puts
+the shop `on_hold` until a new certificate arrives. Now the shop's buyer
+sends an order.
+
+```{python}
+o2c.update_customer("CUS-W006", changed_by="lnguyen", on=date(2025, 1, 9),
+                    status="on_hold")
+order = o2c.new_order("SO-W250001", date(2025, 1, 10), "CUS-W006",
+                      {"SNW-7001": 6, "SNW-7002": 12})
+try:
+    o2c.place_order(order, "DEN")
+except PermissionError as e:
+    print("PermissionError:", e)
+```
+
+`place_order` refuses the order. Nothing is reserved, and nothing is
+posted. The order desk tells the shop what is missing. Two days later the
+new certificate arrives and the hold is lifted. The order desk enters the
+same order again, and this time it goes through.
+
+```{python}
+o2c.update_customer("CUS-W006", changed_by="lnguyen", on=date(2025, 1, 12),
+                    status="active")
+order = o2c.new_order("SO-W250001", date(2025, 1, 12), "CUS-W006",
+                      {"SNW-7001": 6, "SNW-7002": 12})
+placed = o2c.place_order(order, "DEN")
+print(placed.order_id, placed.status, [l.qty_reserved for l in placed.lines])
+pd.DataFrame(o2c.customer_log).tail(2)
+```
+
+The log now tells the full story of the shop: who put it on hold, when,
+and who released it. An auditor can read it in seconds.
+
+::: {.callout-tip title="In the real world"}
+SAP keeps customers as business partners. Oracle and PeopleSoft keep a
+customer table with separate bill-to and ship-to sites. Platforms such as
+Shopify, Magento and Salesforce Commerce keep their own customer accounts
+and send them to the ERP. Many companies add a **master data management**
+tool that matches records from many systems into one "golden record" per
+customer. The ideas stay the same: one id, clean matching keys, masked
+personal data and a log of every change.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- Comparing emails as raw text, so capital letters and spaces create new customers.
+- Merging on a name and state match alone.
+- Deleting merged customers instead of closing them, which breaks old orders.
+- Copying names and emails into analytics tables, or hashing them with no secret salt.
+- Letting the person who wants a bigger order also raise the credit limit.
+:::
+
+## A first look at customer value
+
+Who are our best customers, and do shoppers come back? These questions
+need a full year of orders. We generate 2024 once and keep the web
+orders.
+
+```{python}
+oh, ol = sample_orders()          # about 3 seconds for a full year
+web_orders = oh[oh.channel == "web"]
+print(f"{len(web_orders):,} web orders from {web_orders.customer_id.nunique():,} shoppers")
+```
+
+::: {.callout-note title="This is sample data"}
+These are the same made-up 2024 orders as in @sec-ch02. A bit more than
+half of the web orders come from a first-time buyer, and the rest from
+someone who bought before, picked at random. The order sample has its own
+customer ids, so CUS-100002 here is not the shopper from earlier in this
+chapter. Every shopper in the sample made their first order in 2024. Real
+data has the same columns, so the same code works on it.
+:::
+
+### New and returning orders by month
+
+The `new_customer` column is True when the order is the shopper's first.
+Its mean by month is the share of orders from new customers.
+
+```{python}
+#| label: fig-ch07-new-share
+#| fig-cap: "Share of web orders from new and returning customers by month, 2024."
+share = (web_orders.groupby(web_orders.order_date.dt.month)["new_customer"]
+         .mean().mul(100))
+fig, ax = plt.subplots()
+ax.bar(share.index, share, color=CORAL, label="New customers")
+ax.bar(share.index, 100 - share, bottom=share, color=PLUM, label="Returning customers")
+ax.set_xticks(range(1, 13), ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                             "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
+ax.set_ylabel("Share of web orders (%)")
+ax.set_title("New and returning orders by month")
+ax.legend(loc="lower right")
+plt.show()
+```
+
+About 55% of orders come from new shoppers in every month. Our generator
+keeps this share flat. In real data it moves with marketing and the
+seasons, so it is worth watching.
+
+### Orders per customer
+
+How many times does one shopper order in a year? We count orders per
+`customer_id`.
+
+```{python}
+#| label: fig-ch07-orders-per-customer
+#| fig-cap: "Number of web orders per shopper in 2024. Most shoppers order once."
+per_customer = web_orders.groupby("customer_id").size()
+counts = per_customer.value_counts().sort_index()
+fig, ax = plt.subplots()
+ax.bar(counts.index, counts.values, color=SAGE)
+ax.set_xlabel("Orders in 2024")
+ax.set_ylabel("Shoppers")
+ax.set_title("Orders per shopper")
+ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+plt.show()
+```
+
+The shape is typical for online stores: a tall bar at one order and a
+long tail to the right. A useful number is the **repeat rate**, the share
+of shoppers who ordered more than once:
+
+$$
+r = \frac{\left|\{\, c \in C : n_c \ge 2 \,\}\right|}{|C|}
+$$
+
+- $C$ is the set of shoppers who ordered in the period.
+- $n_c$ is the number of orders of shopper $c$.
+- $|\cdot|$ means "how many".
+- $r$ is the repeat rate, between 0 and 1.
+
+```{python}
+repeat_rate = (per_customer >= 2).mean()
+print(f"shoppers: {len(per_customer):,}  repeat rate: {repeat_rate:.1%}  "
+      f"average orders: {per_customer.mean():.2f}")
+```
+
+About 45% of shoppers ordered at least twice. Duplicate customers push
+this number down: our shopper with three records counts as three one-time
+buyers instead of one loyal buyer.
+
+### Top customers by revenue
+
+Revenue here is the `merchandise` column: what the products sold for,
+after discounts, without shipping and tax. We list the top 10 shoppers by
+id only. A sales report does not need their names.
+
+```{python}
+top10 = (web_orders.groupby("customer_id")
+         .agg(orders=("order_id", "count"), revenue=("merchandise", "sum"))
+         .nlargest(10, "revenue"))
+top10.style.format({"revenue": "${:,.2f}"})
+```
+
+The best web shopper spent about \$3,000 in 2024. Each wholesale shop
+bought about \$200,000, so we keep the channels apart here. In one list,
+the six shops would fill the top six places.
+
+This is only a first look. Chapter 20 goes deep into customer value:
+**cohorts** (groups of shoppers by the month of their first order), **RFM**
+(recency, frequency and money spent) and **lifetime value** (what a
+customer is worth over the whole relationship).
+
+## Summary
+
+- Pinecrest has two kinds of customer. **Web shoppers** pay by card at
+  checkout. **Wholesale shops** buy on terms, with a credit limit, a
+  resale certificate instead of sales tax, and sometimes an early payment
+  discount.
+- The **customer master** is master data: one row per customer, and every
+  order, invoice and payment points to it by `customer_id`.
+- Guest checkout still needs a customer. The checkout finds an existing
+  customer by normalized email or creates a new one.
+- Customer data lives in the shop platform, the ERP, the email tool and
+  the card processor. The ERP's `customer_id` is the one id that ties
+  them together.
+- Keep little and show little. `mask_email` hides emails on screens.
+  `email_key` replaces emails in analytics tables with a salted hash. A
+  plain hash falls to a dictionary attack.
+- `normalize_email` and `duplicate_customers` find duplicates. Merge
+  email matches into a surviving customer. Treat name and state matches
+  as questions for a person.
+- `update_customer` logs every change in `customer_log`. A customer
+  `on_hold` cannot place orders.
+
+## Try it yourself
+
+1. Add a row for CUS-100206 with the email `Nora.Quinn@Example.com` and
+   the name "Nora Quinn" in WA. Which check in `duplicate_customers` finds
+   it? Would you merge it?
+2. Write a function `mask_name("Debra Jones")` that returns `"Debra J."`.
+   Use it to build a customer service view with masked names and emails.
+3. Compute `email_key` for every shopper with the salt `"pinecrest"` and
+   again with another salt. Do the keys match? What does that mean if two
+   teams use different salts?
+4. Put Timberline Mountain Shop (CUS-W001) on hold, try an order, then
+   set it back to active. Print the log rows for CUS-W001 only.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Customer master | The table with one row per customer |
+| Web shopper | A person who buys on the website and pays by card |
+| Wholesale shop | A business that buys in bulk to sell again |
+| Terms | When an invoice must be paid, such as net 30 |
+| Credit limit | The most a customer may owe us at one time |
+| Resale certificate | A form that says the buyer will resell, so no sales tax is charged |
+| Early payment discount | A small discount for paying early, such as 2/10 net 30 |
+| Guest checkout | Buying without making an account |
+| System of record | The one system that decides the truth for some data |
+| Personal data | Information about a person who can be identified |
+| Token | A stand-in value for a card number that only the processor understands |
+| Hash | A one-way function that turns text into a fixed string |
+| Salt | A secret text added before hashing, so guesses do not match |
+| Dictionary attack | Hashing a list of guesses to undo a plain hash |
+| Pseudonymous | Data with names replaced by keys that can still be linked back |
+| Merge | Keep one surviving customer and point the duplicates to it |
+| Audit trail | A record of who changed what, from what, to what, and when |
+| Repeat rate | The share of customers who ordered more than once |

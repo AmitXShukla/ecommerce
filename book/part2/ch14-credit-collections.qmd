@@ -1,0 +1,720 @@
+# Credit, terms and collections {#sec-ch14}
+
+**In this chapter**
+
+- What payment terms such as net 30 and 2/10 net 30 mean, and what an early payment discount really costs.
+- How a credit limit protects the store, and how an order goes on credit hold and comes off it.
+- How one bank payment is spread over several invoices, and what happens to the money left over.
+- How the collections team chases late invoices with reminders at three levels.
+- How the store plans for money it will never collect: the allowance, the write-off and the reconciliation.
+
+## A big order and two late invoices
+
+It is Monday, 21 October 2024. Lake Champlain Outdoor, a small shop in
+Burlington, Vermont, sends Pinecrest Outfitters its pre-winter order.
+The shop wants 48 down jackets, 20 pairs of snowshoes, 60 pairs of
+gloves and 40 beanies. At wholesale prices, the order is worth
+\$8,168.60. The shop wants the goods on its shelves before the first snow.
+
+The order lands in the sales order screen with a red flag. Lake
+Champlain already owes Pinecrest \$8,615.20 for two invoices from
+September. Both are past their due date. The shop's credit limit is
+\$15,000. With the new order, the shop would owe \$16,783.80.
+
+So the system does not reserve any stock. It puts the order on
+**credit hold**: the order waits until a person in the credit team
+decides what to do. The warehouse cannot ship it. Nobody at the shop
+knows yet.
+
+This is the daily work of a **credit and collections** team. In
+@sec-ch03 we met the wholesale channel: six shops that buy on credit
+and pay later. In @sec-ch11 we built invoices, and in @sec-ch12 we
+collected money from cards. Card money is almost certain. Money from a
+shop on credit is a promise. This chapter is about how a store makes
+that promise safe, how it collects the money, and how it records the
+money it will never see.
+
+## Payment terms
+
+**Payment terms** tell a business customer when it must pay. They are
+printed on every invoice. Pinecrest uses three kinds.
+
+| Terms | Meaning | Who at Pinecrest |
+|---|---|---|
+| Net 30 | Pay the full amount within 30 days of the invoice date | Timberline, Front Range, Hood River, Lake Champlain |
+| 2/10 net 30 | Take 2% off if you pay within 10 days, else pay in full within 30 days | Wasatch Trail Supply |
+| 2/10 net 45 | Take 2% off within 10 days, else pay in full within 45 days | Puget Sound Trailhead |
+
+The word **net** means the full amount, with nothing taken off. The
+**due date** is the invoice date plus the net days. An invoice dated 3
+September with net 30 is due on 3 October. One day later, it is
+**past due** (also called **overdue** or late).
+
+The 2% is an **early payment discount** (also called a cash
+discount). The store gives up a little money to get the cash sooner.
+Customers like it. But is it a good deal for them, or for us?
+
+### What the discount costs
+
+A shop that skips the discount keeps its money for 20 more days (from
+day 10 to day 30). It pays 2% more for those 20 days. We can turn
+this into a yearly interest rate, so we can compare it with a bank
+loan:
+
+$$
+r = \frac{d}{1 - d} \times \frac{365}{N - n}
+$$
+
+- $r$ is the annual cost of not taking the discount.
+- $d$ is the discount as a fraction (0.02 for 2%).
+- $N$ is the net days (30 or 45).
+- $n$ is the discount days (10).
+- $\frac{d}{1-d}$ is the cost per period. The shop pays \$100 instead of
+  \$98, so it pays 2 dollars to keep 98 dollars a little longer.
+- $\frac{365}{N-n}$ is how many such periods fit in one year.
+
+The same formula in Python:
+
+```{python}
+from datetime import date, timedelta
+from decimal import Decimal
+
+import pandas as pd
+import matplotlib.pyplot as plt
+from erp_gl import JournalEntry
+from erp_o2c import CreditHoldError, ALLOWANCE_RATES
+from erp_o2c.sample_data import new_pinecrest, customers_frame
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis
+
+use_book_style()
+pd.set_option("display.width", 120)
+pd.set_option("display.max_columns", 10)
+
+def discount_cost(d, net_days, discount_days):
+    """Annual cost of NOT taking an early payment discount."""
+    return d / (1 - d) * 365 / (net_days - discount_days)
+
+for terms, d, N, n in [("2/10 net 30", 0.02, 30, 10), ("2/10 net 45", 0.02, 45, 10),
+                       ("1/10 net 30", 0.01, 30, 10)]:
+    print(f"{terms}: {discount_cost(d, N, n):.1%} a year")
+```
+
+Skipping a 2/10 net 30 discount costs about 37% a year. Very few bank
+loans cost that much. So a shop with cash, or a cheap credit line,
+should almost always take the discount. For Pinecrest, the same number
+is the price of faster cash. Offering 2/10 net 30 to every shop would
+be expensive. That is why only the two largest shops get it.
+
+The six shops and their terms come with the sample data:
+
+```{python}
+customers_frame()[["customer_id", "name", "state", "terms_days", "credit_limit",
+                   "discount_pct", "discount_days"]]
+```
+
+## Credit limit and exposure
+
+A **credit limit** is the most a customer may owe us at one time. The
+credit team sets it when the shop opens its account, and reviews it
+once or twice a year. Lake Champlain is the smallest shop, so its limit
+is the lowest: \$15,000.
+
+What counts against the limit? Not only unpaid invoices. An order we
+have accepted but not yet shipped will become an invoice soon. So the
+module adds both. We call the sum the **credit exposure**:
+
+$$
+E = A_{\text{open}} + O_{\text{open}}
+$$
+
+- $E$ is the credit exposure of one customer on one day.
+- $A_{\text{open}}$ is the open accounts receivable: invoices not yet paid.
+- $O_{\text{open}}$ is the value of open orders: ordered, not shipped, not cancelled.
+
+When a new order arrives, `place_order` checks $E + \text{new order} \le \text{limit}$.
+In Python, `credit_exposure(customer_id, as_of)` returns $E$. If the new
+order would go over the limit, the order gets the status `credit_hold`
+and nothing is reserved.
+
+```{mermaid}
+%%| label: fig-credit-check
+%%| fig-cap: "The credit check when a wholesale order arrives. A held order reserves no stock and cannot ship until a credit manager releases it."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A["Wholesale order arrives"] --> B{"Customer status active?"}
+    B -- "No: on hold or closed" --> X["Order refused"]
+    B -- "Yes" --> C["Exposure = open AR + open orders + this order"]
+    C --> D{"Exposure over the credit limit?"}
+    D -- "No" --> E["Reserve stock, status open"]
+    D -- "Yes" --> F["Status credit_hold, nothing reserved"]
+    F --> G["Credit team calls the shop"]
+    G --> H{"Payment or good reason?"}
+    H -- "Yes" --> I["Credit manager releases the hold"]
+    I --> E
+    H -- "No" --> J["Order waits or is cancelled"]
+    E --> K["Pick, pack, ship, invoice"]
+```
+
+### Setting up the autumn
+
+We start a fresh Pinecrest on 1 September 2024. The helper `sell()`
+places a wholesale order, ships it from the right fulfillment center
+and bills it. Each document number is built from one short code, so an
+order `SO-2409031` ships as `SHP-32409031` and is billed as
+`INV-52409031`. If the order goes on credit hold, `sell()` stops and
+returns the order.
+
+```{python}
+gl, o2c = new_pinecrest(opening_date=date(2024, 9, 1))
+LCO, PST, HRP = "CUS-W006", "CUS-W005", "CUS-W004"   # the three shops in this chapter
+
+def sell(code, day, customer_id, items, ship_day=None):
+    order = o2c.new_order(f"SO-{code}", day, customer_id, items)
+    o2c.place_order(order, o2c.choose_location(order.lines, order.ship_to_state))
+    if order.status == "credit_hold":
+        return order
+    shp = o2c.ship(f"SHP-3{code}", order.order_id, ship_day or day)
+    return o2c.invoice(f"INV-5{code}", shp.shipment_id)
+
+def show_entries(*refs):
+    lines = gl.lines_frame()
+    return lines[lines.reference.isin(refs)][["date", "reference", "account", "account_name",
+                                              "debit", "credit"]]
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its wholesale shops are not real. We write
+the orders and payments of three shops by hand, so each one shows a
+pattern a real credit team sees every week. Puget Sound Trailhead is a
+large, careful customer that pays inside the discount window and once
+forgets an invoice. Lake Champlain Outdoor is a small shop that pays
+late in the autumn, when its cash is low before the winter season, and
+then catches up. Hood River Paddle and Pack stops paying and closes.
+Prices are the wholesale price list (55% of list), and the shops pay
+no sales tax because they resell the goods. Real ERP data has the same
+documents and postings, so everything you learn here works on real
+data too.
+:::
+
+### Two invoices from September
+
+Lake Champlain bought rain gear and boots on 3 September, and fleece,
+packs and beanies on 17 September. Both were within the limit, so both
+shipped and were billed.
+
+```{python}
+inv_a = sell("2409031", date(2024, 9, 3), LCO, {"RJK-4001-M": 20, "RJK-4001-L": 20,
+             "BOT-6001-9": 12, "BOT-6001-10": 12, "SOK-6002": 40})
+inv_b = sell("2409171", date(2024, 9, 17), LCO, {"FLC-5002-M": 30, "FLC-5002-L": 30,
+             "PCK-3001": 12, "HAT-5003": 60})
+for inv in (inv_a, inv_b):
+    print(inv.invoice_id, f"{inv.total:>9,.2f}", "due", inv.due_date)
+print("Exposure on 21 Oct:", f"{o2c.credit_exposure(LCO, date(2024, 10, 21)):,.2f}")
+```
+
+On 21 October, the first invoice is 18 days late and the second is 4
+days late. The exposure is \$8,615.20, all of it open receivables.
+
+### The big order goes on hold
+
+Now the pre-winter order arrives. We place it the normal way.
+
+```{python}
+big = o2c.new_order("SO-2410211", date(2024, 10, 21), LCO,
+                    {"DJK-5001-M": 24, "DJK-5001-L": 24, "SNW-7001": 20,
+                     "GLV-5004-M": 30, "GLV-5004-L": 30, "HAT-5003": 40})
+o2c.place_order(big, "DEN")
+print(big.order_id, big.status, "| value", f"{big.merchandise:,.2f}",
+      "| reserved", sum(l.qty_reserved for l in big.lines))
+```
+
+The order exists, but its status is `credit_hold` and no unit is
+reserved. The jackets stay available for other customers. That is on
+purpose: we do not want to block stock for an order that may never
+ship.
+
+The next morning, someone in the warehouse tries to ship the order
+anyway. The module stops this with an error of its own type,
+`CreditHoldError`. We catch it with `try` and `except`, the way a
+warehouse screen would show a message instead of crashing.
+
+```{python}
+try:
+    o2c.ship("SHP-32410211", "SO-2410211", date(2024, 10, 22))
+except CreditHoldError as err:
+    print("Cannot ship:", err)
+```
+
+### A payment and a release
+
+The credit analyst calls the shop on 22 October. The owner explains
+that autumn is the slow season: the shop sells little between summer
+and ski season, so cash is short. The owner promises to pay the older
+invoice at once. On 24 October, \$4,628.80 arrives by ACH, a bank
+transfer. We record it against the September 3 invoice. Lake Champlain
+has no early payment discount, so the full amount is due.
+
+```{python}
+pmt = o2c.receive_payment("PMT-6241024", date(2024, 10, 24), inv_a.invoice_id, method="ach")
+print(pmt.payment_id, f"{pmt.amount:,.2f}", "| invoice", inv_a.status)
+exposure = o2c.credit_exposure(LCO, date(2024, 10, 24))
+print(f"Exposure with the held order: {exposure:,.2f} of {o2c.customers[LCO].credit_limit:,.2f}")
+```
+
+This is a **partial payment** of what the shop owes: one invoice of two.
+The exposure, which now includes the held order, is \$12,155.00. That
+fits under the limit. The credit manager releases the hold, and the
+order ships the next day.
+
+```{python}
+o2c.release_credit_hold("SO-2410211", released_by="credit manager", on=date(2024, 10, 24))
+shp = o2c.ship("SHP-32410211", "SO-2410211", date(2024, 10, 25))
+inv_c = o2c.invoice("INV-52410211", shp.shipment_id)
+print(inv_c.invoice_id, f"{inv_c.total:,.2f}", "due", inv_c.due_date)
+log = pd.DataFrame(o2c.order_log)
+log[log.order_id == "SO-2410211"]
+```
+
+The **order log** tells the whole story in three rows: the hold and the
+reason, the release and who did it, and the shipment. An auditor who
+asks "why did we ship to a customer over its limit?" finds the answer
+here. Notice that `release_credit_hold` does not check the limit again.
+It trusts the person. That is why every release must carry a name.
+
+```{mermaid}
+%%| label: fig-order-states
+%%| fig-cap: "The life of the Lake Champlain order. Only a person can move an order out of credit hold."
+stateDiagram-v2
+    [*] --> credit_hold: place_order, exposure over limit
+    credit_hold --> open: release_credit_hold
+    credit_hold --> cancelled: cancel_order
+    open --> shipped: ship
+    shipped --> [*]
+```
+
+## Three shops, four months
+
+One shop is not enough to see collections at work. We add two more,
+with invoices from September to December.
+
+- **Puget Sound Trailhead** (Tacoma, Washington) has 2/10 net 45 terms.
+  Its orders ship from Reno.
+- **Hood River Paddle and Pack** (Hood River, Oregon) has net 30 terms.
+  It also ships from Reno.
+
+```{python}
+ps = [sell("2409051", date(2024, 9, 5), PST, {"SLP-2001": 10, "PCK-3001": 10,
+                                               "RJK-4001-M": 24, "RJK-4001-L": 24}),
+      sell("2410141", date(2024, 10, 14), PST, {"DJK-5001-M": 20, "DJK-5001-L": 20,
+                                                 "FLC-5002-M": 24, "FLC-5002-L": 24}),
+      sell("2411061", date(2024, 11, 6), PST, {"SNW-7001": 16, "SNW-7002": 24,
+                                                "GLV-5004-M": 24, "HAT-5003": 48}),
+      sell("2412041", date(2024, 12, 4), PST, {"DJK-5001-S": 12, "DJK-5001-XL": 12,
+                                                "SOK-6002": 60, "CK-8004": 36})]
+hr = [sell("2409091", date(2024, 9, 9), HRP, {"RJK-4001-S": 12, "RJK-4001-M": 12,
+                                               "RPT-4003-M": 12, "RPT-4003-L": 12, "PCK-3002": 20}),
+      sell("2409231", date(2024, 9, 23), HRP, {"FLC-5002-M": 18, "FLC-5002-L": 18,
+                                                "LGT-9001": 24, "SFT-9003": 20, "SOK-6002": 30})]
+pd.DataFrame([{"invoice_id": i.invoice_id, "customer": i.customer.name, "date": i.invoice_date,
+               "due": i.due_date, "total": float(i.total)} for i in ps + hr])
+```
+
+Puget Sound pays its September and November invoices by ACH within
+10 days of the invoice date. When we call `receive_payment` without an amount,
+the module checks the date. Inside the window, it takes 2% of the
+merchandise off and posts the discount to 4910 Sales Discounts.
+
+```{python}
+for pid, day, inv in [("PMT-6240913", date(2024, 9, 13), ps[0]),
+                      ("PMT-6241114", date(2024, 11, 14), ps[2])]:
+    p = o2c.receive_payment(pid, day, inv.invoice_id, method="ach")
+    print(inv.invoice_id, "paid after", (day - inv.invoice_date).days, "days:",
+          f"cash {p.amount:,.2f} + discount {p.discount:,.2f}")
+show_entries("PMT-6240913")
+```
+
+The bank gets \$4,976.05 and the discount is \$101.55. Accounts
+receivable goes down by the full \$5,077.60, because the invoice is
+settled. The December invoice is not due until January, so it is still
+open at year end. The October invoice is the real problem. Puget
+Sound's accounts payable team lost it, and nobody noticed. We come back
+to it in the dunning section.
+
+Hood River pays nothing. Its two invoices are due on 9 and 23 October.
+
+The chart shows Lake Champlain's credit exposure, day by day. We take
+the open receivables from `ar_open_items` and add the held order for
+the days it was waiting.
+
+```{python}
+#| label: fig-exposure
+#| fig-cap: "Lake Champlain Outdoor's credit exposure, September to December 2024. The held order would have taken the shop over its credit limit. After the payment on 24 October, it fits under the limit."
+days = pd.date_range("2024-09-01", "2024-12-31")
+ar_by_day = []
+for d in days:
+    items = o2c.ar_open_items(d.date())
+    ar_by_day.append(items[items.customer_id == LCO].open_amount.sum())
+held = [float(big.merchandise) if date(2024, 10, 21) <= d.date() < date(2024, 10, 25) else 0
+        for d in days]
+fig, ax = plt.subplots()
+ax.stackplot(days, ar_by_day, held, labels=["Open invoices", "Order on hold or open"],
+             colors=[SKY, CORAL])
+ax.axhline(15000, color=PLUM, linestyle="--", label="Credit limit")
+ax.set_title("Lake Champlain Outdoor: credit exposure")
+ax.set_xlabel("Date")
+ax.set_ylabel("Exposure")
+money_axis(ax)
+ax.legend(loc="upper left")
+plt.show()
+```
+
+## Cash application
+
+On 15 November, the bank statement shows one ACH credit from Lake
+Champlain Outdoor: \$12,500.00. The shop's remittance note says only
+"account payment". A **remittance** is the note that tells us which
+invoices a payment is for. Often it is missing, short or wrong.
+
+**Cash application** is the job of matching money received to the
+invoices it pays. In a busy store, one person may apply hundreds of
+payments a day. When the remittance names no invoice, the usual rule
+is **oldest first**: the money pays the oldest open invoice, then the
+next one, until it runs out.
+
+`apply_cash` does exactly this. It finds the customer's open invoices,
+sorts them by date, and records one payment per invoice with the ids
+`RCPT-...-1`, `RCPT-...-2` and so on.
+
+```{python}
+pays = o2c.apply_cash("RCPT-7241115", date(2024, 11, 15), LCO, 12500, method="ach")
+for p in pays:
+    print(p.payment_id, p.invoice.invoice_id, f"{p.amount:>9,.2f}", p.invoice.status)
+left = o2c.deposits["RCPT-7241115-UNAPPLIED"]
+print("Unapplied:", f"{left.amount:,.2f}")
+```
+
+The money paid the September 17 invoice (\$3,986.40) and the October
+invoice (\$8,168.60). That is \$12,155.00. The shop sent \$345.00 more
+than it owed. We cannot apply it to an invoice that does not exist, and
+we must not lose it.
+
+Money from a customer that is not matched to an invoice is **unapplied
+cash**. The module keeps it as a **deposit**: Dr 1000 Cash, Cr 2300
+Customer Deposits. Account 2300 is a liability. Until the shop buys
+more, the \$345.00 belongs to the shop, not to us.
+
+```{python}
+show_entries("RCPT-7241115-1", "RCPT-7241115-2", "RCPT-7241115-UNAPPLIED")
+```
+
+On 2 December, Lake Champlain reorders beanies and gloves. The order
+ships and is billed on 3 December. The cash applier uses the deposit
+on the new invoice with `apply_deposit`: Dr 2300, Cr 1100.
+
+```{python}
+inv_d = sell("2412021", date(2024, 12, 2), LCO, {"HAT-5003": 30, "GLV-5004-M": 20},
+             ship_day=date(2024, 12, 3))
+used = o2c.apply_deposit("RCPT-7241115-UNAPPLIED", inv_d.invoice_id, date(2024, 12, 3))
+print(inv_d.invoice_id, f"total {inv_d.total:,.2f}", f"| deposit used {used:,.2f}",
+      f"| still due {inv_d.balance_due:,.2f} by {inv_d.due_date}")
+```
+
+The deposit is now empty, and the shop owes \$425.00 in January.
+
+### The short-pay
+
+A third case is common too. A **short-pay** happens when a customer
+pays less than the invoice and keeps back part of it on purpose.
+Imagine Puget Sound pays its October invoice, but takes off the price
+of four jackets that arrived with broken zippers. The remittance says
+"4 jackets damaged, not paying for these".
+
+The cash applier does not write off the difference, and does not
+leave it as if the shop simply forgot. The steps are:
+
+1. Apply what was paid to the invoice. The invoice is now partially paid.
+2. Open a **dispute** for the rest, with the reason and the invoice line.
+3. Send the dispute to the person who can solve it: customer service
+   or the sales rep for the shop.
+4. Close it one of two ways. If the shop is right, issue a credit memo
+   (a return with a return authorization, as in @sec-ch13). If the shop
+   is wrong, send the proof of delivery and ask for the money.
+
+While the dispute is open, the reminder letters should skip that
+amount. Nothing annoys a good customer more than a "final notice" for
+a bill it has already questioned.
+
+## Dunning
+
+**Dunning** is the process of reminding customers to pay, step by step.
+The word is old, but every ERP uses it. Each step is a **dunning
+level**, and each level has a stronger message.
+
+| Level | Days past due | What happens |
+|---|---|---|
+| 1 friendly reminder | 1-30 | A short, polite email. Many late payments are simply forgotten |
+| 2 second notice | 31-60 | A firmer email and a phone call from the credit analyst |
+| 3 final notice, hold | 61 and more | A last letter. New orders stop until the account is paid |
+
+`dunning_list(as_of)` returns every overdue invoice with the level it
+should get today. We run it on Monday, 16 December.
+
+```{python}
+dun = o2c.dunning_list(date(2024, 12, 16))
+dun[["invoice_id", "customer", "due_date", "open_amount", "days_overdue", "dunning_level"]]
+```
+
+Three invoices, three levels. Hood River's first invoice is 68 days
+late, and its second is 54 days late. Puget Sound's lost October
+invoice is 18 days late.
+
+### Drafting the reminders
+
+The collections team does not write every letter by hand. A template
+fills in the customer, the invoice, the amount and the date. In Python,
+an **f-string** does this: a string that starts with `f` and fills each
+`{...}` with a value. The text stays short and polite, even at level 3.
+A shop that is late today may be a good customer again next year.
+
+```{python}
+OPENING = {"1": "This is a friendly reminder that an invoice is now past due.",
+           "2": "We have not yet received payment for the invoice below.",
+           "3": "This is our final notice. New orders are on hold until this invoice is paid."}
+
+def draft_reminder(row):
+    level = row.dunning_level[0]
+    return (f"To: {row.customer}, accounts payable\n"
+            f"Subject: Invoice {row.invoice_id} is {row.days_overdue} days past due\n\n"
+            f"{OPENING[level]}\n"
+            f"Invoice {row.invoice_id}, due {row.due_date:%d %B %Y}: ${row.open_amount:,.2f}.\n"
+            f"If you have already paid, thank you, and please ignore this note.\n"
+            f"Pinecrest Outfitters, Accounts Receivable\n")
+
+for row in dun.itertuples():
+    print(draft_reminder(row))
+```
+
+These are drafts. A person reads each one before it goes out, because
+a payment may be on its way or the invoice may be in dispute.
+
+### Putting the customer on hold
+
+Hood River has not answered two letters or three phone calls. After
+the final notice, the credit manager changes the customer's status to
+`on_hold` with `update_customer`. The change goes into the customer
+log, with who made it and when (we built this log in @sec-ch07).
+
+```{python}
+o2c.update_customer(HRP, changed_by="credit manager", on=date(2024, 12, 16), status="on_hold")
+try:
+    o2c.place_order(o2c.new_order("SO-2412171", date(2024, 12, 17), HRP, {"HAT-5003": 24}), "RNO")
+except PermissionError as err:
+    print("Order refused:", err)
+pd.DataFrame(o2c.customer_log)
+```
+
+A credit hold stops one order. A customer hold stops every new order,
+whatever its size. Puget Sound gets its friendly reminder, finds the
+lost invoice and pays it in full on 20 December. It is far past the
+discount window, so there is no discount.
+
+```{python}
+late = o2c.receive_payment("PMT-6241220", date(2024, 12, 20), ps[1].invoice_id, method="ach")
+print(late.invoice.invoice_id, f"{late.amount:,.2f}", "| discount", late.discount)
+```
+
+## Bad debts
+
+Some money is never collected. A shop closes, or goes bankrupt, or
+disappears. A receivable that will never be paid is a **bad debt**.
+There are two ways to record it.
+
+| | Direct write-off method | Allowance method |
+|---|---|---|
+| When is the expense booked? | When we give up on the invoice | Every month, as an estimate, before we know which invoice will fail |
+| Entry | Dr 6640 Bad Debt Expense, Cr 1100 AR | Monthly: Dr 6640, Cr 1190 Allowance. Write-off: Dr 1190, Cr 1100 |
+| AR on the balance sheet | Too high until the write-off | Close to what we really expect to collect |
+| Matches the cost to the sale? | No. The loss can land a year later | Yes. The cost lands near the month of the sale |
+| Allowed under GAAP? | Only when the amounts are very small | Yes, this is the normal method |
+
+**GAAP** means the generally accepted accounting principles, the
+accounting rules for US companies. Pinecrest uses the allowance method.
+The **allowance for doubtful accounts** (account 1190) is a **contra
+asset**: an asset account with a credit balance that sits under
+accounts receivable and lowers it. AR minus the allowance is the amount
+we expect to collect.
+
+### How big should the allowance be?
+
+The older an invoice, the less likely it is to be paid. So we use the
+**aging report** from the receivables (@sec-ch15 covers it in detail):
+it puts every open invoice into a bucket by days past due. Each bucket
+gets a loss rate:
+
+$$
+\text{allowance} = \sum_{b} B_b \times r_b
+$$
+
+- $b$ is one aging bucket: Current, 1-30, 31-60, 61-90 or 90+.
+- $B_b$ is the open balance in bucket $b$.
+- $r_b$ is the share of that bucket we expect never to collect.
+
+The default rates in the module are 1%, 3%, 10%, 25% and 50%. A real
+company sets them from its own history of losses and reviews them
+every year. Here is the formula in Python, by hand, on 30 November:
+
+```{python}
+aging = o2c.aging_report(date(2024, 11, 30))
+print(aging[["customer", "Current", "1-30", "31-60", "61-90", "90+", "total"]].to_string(index=False))
+by_hand = sum(aging[b].sum() * rate for b, rate in ALLOWANCE_RATES.items())
+print("By hand:", f"{by_hand:,.2f}", "| allowance_needed:", o2c.allowance_needed(date(2024, 11, 30)))
+```
+
+Hood River's two invoices sit in 31-60 at 10%, and Puget Sound's
+October invoice sits in 1-30 at 3%. The allowance should be \$678.13.
+At the month-end close, `book_allowance` posts the difference between
+the target and what is already in account 1190. The account is empty,
+so it books the full amount.
+
+```{python}
+o2c.book_allowance(date(2024, 11, 30))
+show_entries("ALLOW")
+```
+
+### A shop closes
+
+On 20 December, an email arrives from Hood River's owner. The shop has
+closed for good. It has no money left to pay its suppliers. The credit
+manager decides to write off both invoices. `write_off` posts
+Dr 1190 Allowance, Cr 1100 AR, and marks the invoice `written_off`.
+
+```{python}
+for inv in hr:
+    wo = o2c.write_off(f"WO-{inv.invoice_id[4:]}", inv.invoice_id, date(2024, 12, 20),
+                       reason="shop closed")
+    print(wo.writeoff_id, inv.invoice_id, f"{wo.amount:,.2f}", inv.status)
+print("1190 balance:", gl.balance("1190", date(2024, 12, 20)))
+```
+
+The write-off entry does not touch an expense account. The expense was booked in November, when we built the
+allowance. The write-off only moves the loss from the estimate to the
+invoice.
+
+But the estimate was too small. We wrote off \$5,066.60 and the
+allowance held only \$678.13. Account 1190 now has a debit balance of
+\$4,388.47, the wrong side for a contra asset. That is normal for a
+short while. Estimates are never exact. At year end, the next
+`book_allowance` fixes it.
+
+```{python}
+year_end = date(2024, 12, 31)
+print("Target at year end:", o2c.allowance_needed(year_end))
+o2c.book_allowance(year_end)
+print("1190:", gl.balance("1190", year_end), "| 6640 for the year:", gl.balance("6640", year_end))
+```
+
+The year-end entry books \$4,430.67 of expense: \$4,388.47 to cover
+the loss, and \$42.20 for the new target on what is still open. Over
+the autumn, bad debt expense is \$5,108.80. That is exactly the
+\$5,066.60 we lost plus the \$42.20 we still expect to lose. The
+allowance method gets the same total as the direct method. It only
+books the cost earlier, and keeps AR honest in between.
+
+### The last check
+
+The open invoices (the sub-ledger) must still agree with account 1100
+in the general ledger. Write-offs, deposits and discounts all touch
+receivables, so this is the moment to check.
+
+```{python}
+o2c.reconcile(year_end)
+```
+
+The difference is zero. The open items are Puget Sound's December
+invoice and the \$425.00 that Lake Champlain owes in January. The
+\$345.00 of unapplied cash never entered AR: it went to 2300 and came
+back out, so it does not upset the reconciliation.
+
+::: {.callout-tip title="In the real world"}
+In a large ERP, credit and collections is a module of its own. A new
+business customer fills in a **credit application** with bank and
+trade references, and the credit team often buys a report from a
+credit bureau before setting the limit. The collections team works
+from a daily **worklist**: overdue customers sorted by amount and
+risk, with notes from every call. Many companies add a **specific
+reserve** for a customer they already know is in trouble, on top of
+the bucket rates, so the month-end allowance is closer to the real
+loss. Some buy **credit insurance**, which pays part of a bad debt.
+And when a written-off customer pays later, the write-off is reversed
+and the cash is applied as usual.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- Checking the credit limit against open invoices only. Open orders
+  count too, or a shop can place five large orders in one afternoon.
+- Applying a payment to the newest invoice because its amount matches.
+  Unless the remittance says so, apply oldest first.
+- Booking unapplied cash as revenue, or leaving it in a suspense
+  account for months. It is the customer's money: a liability.
+- Writing off a disputed short-pay as a bad debt. A dispute is a
+  question about the goods, not about whether the shop can pay.
+- Releasing a credit hold with no name in the log.
+:::
+
+## Summary
+
+- **Payment terms** say when a business customer must pay. **Net 30**
+  means the full amount within 30 days. **2/10 net 30** adds a 2%
+  **early payment discount** within 10 days.
+- Skipping a 2/10 net 30 discount costs about 37% a year:
+  $\frac{d}{1-d} \times \frac{365}{N-n}$.
+- **Credit exposure** is open AR plus open orders. An order that takes
+  exposure over the **credit limit** goes on **credit hold**: nothing
+  is reserved, and `ship` raises `CreditHoldError`.
+- Only a person releases a hold. `release_credit_hold` writes their
+  name into the **order log**.
+- **Cash application** matches money to invoices, oldest first.
+  Money left over is **unapplied cash**, kept as a deposit in 2300 and
+  used later with `apply_deposit`.
+- A **short-pay** with a reason becomes a **dispute**, not a write-off.
+- **Dunning** sends reminders at three levels. After the final notice,
+  `update_customer` puts the customer **on hold**.
+- The **allowance method** books an estimate of bad debts every month
+  (Dr 6640, Cr 1190). A **write-off** (Dr 1190, Cr 1100) uses up the
+  estimate. `reconcile()` must still show zero difference.
+
+## Try it yourself
+
+1. Change the Lake Champlain payment on 24 October to \$2,000.00 (pass
+   `amount=2000`). Is the exposure now under the limit? Should the
+   credit manager release the hold?
+2. Puget Sound pays its November invoice on 18 November instead of 14
+   November. What amount does `receive_payment` expect, and why?
+3. Write a function `days_to_pay(o2c, customer_id)` that returns the
+   average number of days between invoice date and payment date for one
+   shop. Compare Puget Sound and Lake Champlain.
+4. Run `allowance_needed` on 16 December with rates of 2%, 5%, 20%,
+   50% and 100%. Would this allowance have covered the Hood River loss?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Payment terms | When a business customer must pay, such as net 30 |
+| Net 30 | Pay the full amount within 30 days of the invoice date |
+| 2/10 net 30 | 2% off if paid within 10 days, else the full amount within 30 days |
+| Early payment discount | Money taken off an invoice for paying early (account 4910) |
+| Past due | Not paid by the due date. Also called overdue |
+| Credit limit | The most a customer may owe us at one time |
+| Credit exposure | Open receivables plus open orders of one customer |
+| Credit hold | An order that waits because it would go over the credit limit |
+| Remittance | The note that says which invoices a payment is for |
+| Cash application | Matching money received to the invoices it pays |
+| Unapplied cash | Money from a customer not yet matched to an invoice (account 2300) |
+| Short-pay | A payment that is less than the invoice, on purpose |
+| Dispute | A question about an invoice that must be solved before collecting |
+| Dunning | Reminding customers to pay, in levels |
+| Bad debt | A receivable that will never be paid |
+| Allowance for doubtful accounts | A contra asset (1190) that holds the estimate of bad debts |
+| Contra asset | An asset account with a credit balance that lowers another asset |
+| Write-off | Removing an invoice we will never collect (Dr 1190, Cr 1100) |

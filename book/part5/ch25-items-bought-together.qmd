@@ -1,0 +1,931 @@
+# Items bought together {#sec-ch25}
+
+**In this chapter**
+
+- The three numbers of **market basket analysis**: support, confidence and lift, first by hand on eight toy baskets, then in plain pandas on three years of orders.
+- How to count pairs at three levels: category, style and SKU.
+- The most important lesson of the chapter: a lift above 1 can come from a **shared context** (winter baskets hold winter items) and not from a real link between two products. We measure how much.
+- How to check a pair against chance with **expected counts** and a chi-square test, and how the same code finds real pairs when they exist.
+- Four uses: a "frequently bought together" box, bundles and their margin, warehouse slotting, and a bundle sale posted to the general ledger.
+
+## "Customers also bought"
+
+It is March 2026 at Pinecrest Outfitters. The web team is redesigning
+the product page. The product manager wants a new box under the "Add to
+cart" button:
+
+> "Frequently bought together: add these to your order."
+
+The marketing lead wants to sell **bundles**: a few products sold as one
+offer at a lower price, such as a camp stove with a fuel canister and a
+cook pot. The fulfillment manager in Commerce City has a third wish.
+Pickers walk from aisle 1 to aisle 10 for many orders. Could items that
+are often picked together sit closer to each other?
+
+All three wishes need the same answer: which items appear together in
+the same order more often than you would expect? The study of this
+question is called **market basket analysis**. A **basket** is one
+order: the set of products one shopper bought at once. The first edition
+of this book listed "items bought together" among its machine learning
+questions and answered it with association rules. This chapter does the
+same in plain pandas, with no special library.
+
+It also does something the first edition did not do. It asks whether a
+pair is really a pair, or whether the two items only share a season.
+That question matters for every store, and our sample data gives a
+clear answer, because we can read the code that made it.
+
+```{mermaid}
+%%| label: fig-ch25-flow
+%%| fig-cap: "From order lines to baskets, pair counts and lift. The context check decides which pairs are real. Each use then reads the result in its own way."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A["order_line (web orders)"] --> B["Baskets: one row per order, one column per item"]
+    B --> C["Pair counts, support, confidence, lift"]
+    C --> D["Context check: expected counts by month, region and weather"]
+    D --> E["Real pairs: frequently bought together box"]
+    D --> F["Bundles: price and margin"]
+    C --> G["Slotting: put co-picked aisles close together"]
+    F --> H["Bundle sale posted to the general ledger"]
+```
+
+## Support, confidence and lift by hand
+
+We start with a tiny example, so the formulas hold no surprises later.
+Here are eight made-up baskets with five products: a tent, tent stakes,
+a headlamp, a rain jacket and socks.
+
+```{python}
+import itertools
+from datetime import date
+from decimal import Decimal
+
+import numpy as np
+import pandas as pd
+import networkx as nx
+import matplotlib.pyplot as plt
+from scipy.stats import chi2
+
+from erp_o2c.simulate import cached_simulation
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis
+
+use_book_style()
+pd.set_option("display.width", 120)
+
+toy = pd.DataFrame({
+    "basket": [1, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5, 6, 7, 7, 8, 8],
+    "item": ["tent", "stakes", "headlamp", "tent", "stakes", "tent", "socks",
+             "tent", "stakes", "socks", "headlamp", "jacket", "jacket",
+             "jacket", "socks", "socks", "headlamp"]})
+toy_x = pd.crosstab(toy.basket, toy.item)
+toy_x
+```
+
+This table is a **one-hot basket matrix**: one row per basket, one
+column per item, 1 if the item is in the basket and 0 if not.
+`pd.crosstab` counts the rows for each basket and item, so it builds
+the matrix in one line. This is a clearly made-up example, not
+Pinecrest data.
+
+The **support** of a set of items is the share of baskets that hold all
+of them:
+
+$$
+\text{supp}(A) = \frac{n(A)}{N}
+$$
+
+- $A$ is a set of items, for example {tent} or {tent, stakes}.
+- $n(A)$ is the number of baskets that hold every item of $A$.
+- $N$ is the number of baskets.
+
+Count by hand. The tent is in baskets 1, 2, 3 and 4, so
+$\text{supp}(\text{tent}) = 4/8 = 0.5$. Stakes are in baskets 1, 2 and
+4: $3/8 = 0.375$. The tent and stakes are together in the same three
+baskets: $\text{supp}(\text{tent}, \text{stakes}) = 3/8$.
+
+A **rule** $A \Rightarrow B$ reads "if a basket has $A$, it also has
+$B$". Its **confidence** is the share of $A$ baskets that also hold $B$:
+
+$$
+\text{conf}(A \Rightarrow B) = \frac{\text{supp}(A \cup B)}{\text{supp}(A)}
+$$
+
+- $A$ is the "if" side and $B$ the "then" side.
+- $A \cup B$ means all items of both sides together.
+
+Tent $\Rightarrow$ stakes has confidence $0.375 / 0.5 = 0.75$. Stakes
+$\Rightarrow$ tent has confidence $0.375 / 0.375 = 1$: every basket with
+stakes has a tent. Confidence has a direction.
+
+Confidence alone can fool you. Socks are in four of the eight baskets.
+If socks were in every basket, every rule "$A \Rightarrow$ socks" would
+have confidence 1, and it would tell us nothing. **Lift** compares the
+confidence with how common $B$ is anyway:
+
+$$
+\text{lift}(A, B) = \frac{\text{conf}(A \Rightarrow B)}{\text{supp}(B)}
+ = \frac{\text{supp}(A \cup B)}{\text{supp}(A)\,\text{supp}(B)}
+$$
+
+- The top is how often $A$ and $B$ really appear together.
+- The bottom is how often they would appear together if they had
+  nothing to do with each other (if they were **independent**).
+- Lift 1 means no link, above 1 means together more often than
+  chance, below 1 means less often. Lift is the same in both directions.
+
+The same formulas in Python, on any one-hot DataFrame:
+
+```{python}
+def support(x, *items):
+    """Share of baskets (rows of x) that hold every item in items."""
+    return x[list(items)].all(axis=1).mean()
+
+def confidence(x, a, b):
+    return support(x, a, b) / support(x, a)
+
+def lift(x, a, b):
+    return support(x, a, b) / (support(x, a) * support(x, b))
+
+for a, b in [("tent", "stakes"), ("stakes", "tent"), ("tent", "socks"), ("jacket", "headlamp")]:
+    print(f"{a:>8} -> {b:<8} support {support(toy_x, a, b):.3f}  "
+          f"confidence {confidence(toy_x, a, b):.2f}  lift {lift(toy_x, a, b):.2f}")
+```
+
+The code agrees with the hand count. The tent and stakes have lift 2.0:
+they appear together twice as often as chance would give. The tent and
+socks have lift 1.0: no link. The jacket and the headlamp have lift
+0.89: a little less often together than chance. In a real outdoor store this is what we
+hope to find, a product and the thing it needs.
+
+## The real baskets
+
+Now the Pinecrest orders. We load the simulation of @sec-ch18 once.
+
+```{python}
+sim = cached_simulation()
+products = sim["products"].set_index("sku")
+oh, ol = sim["order_header"], sim["order_line"]
+web = oh[(oh.channel == "web") & ~oh.is_fraud.astype(bool)].copy()
+lines = ol[ol.order_id.isin(web.order_id)]
+
+skus = list(products.index)
+X = pd.crosstab(lines.order_id, lines.sku).reindex(columns=skus, fill_value=0).clip(upper=1)
+size = X.sum(axis=1)
+print(f"{len(X):,} web orders, {len(lines):,} lines, {X.shape[1]} SKUs")
+print(f"{(size >= 2).sum():,} orders ({(size >= 2).mean():.0%}) have 2 or more lines")
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its shoppers and every order here are not real.
+The orders come from the simulator of @sec-ch18, which plays out three
+years of an online outdoor store day by day. The number of lines in an
+order, the season, the region, the weather of the day and local
+outdoor events all shape what goes into a basket, as they do in a real
+store. Real order data has the same tables and the same shape, so every
+line of code here works on real data too. The simulator differs from a
+real store in one way that matters a lot for this chapter. We explain it
+below.
+:::
+
+We keep web orders only. Wholesale orders (@sec-ch14) are restocking
+orders of 5 to 12 lines, not one shopper's choice. We also drop the
+fraud orders (@sec-ch28 is about finding them): a fraudster fills a
+basket with expensive items to resell, and that is not a pattern we
+want to recommend. Cancelled orders stay in, because the basket shows
+what the shopper wanted.
+
+`clip(upper=1)` turns quantities into 0 or 1. Two pairs of socks on one
+line still count as one basket with socks. Only orders with two or more
+lines can hold a pair, so pair counts come from those orders. Support
+still divides by all orders, because a one-line basket is a basket
+without the pair.
+
+```{python}
+#| label: fig-ch25-sizes
+#| fig-cap: "How many lines a web order has. Most orders have one or two lines, which limits how many pairs we can see."
+counts = size.value_counts().sort_index()
+fig, ax = plt.subplots(figsize=(6.5, 3.2))
+ax.bar(counts.index.astype(str), counts.values, color=[GREY] + [CORAL] * (len(counts) - 1))
+ax.set_xlabel("Lines in the order")
+ax.set_ylabel("Web orders")
+ax.set_title("Basket sizes, 2023 to 2025")
+ax.yaxis.set_major_formatter(lambda v, p: f"{v:,.0f}")
+for x_, v in zip(range(len(counts)), counts.values):
+    ax.text(x_, v, f"{v:,}", ha="center", va="bottom", fontsize=9)
+plt.show()
+```
+
+## Pairs at three levels
+
+A product hierarchy gives us three levels to count at:
+
+| Level | Example | Columns | Good for |
+|---|---|---|---|
+| Category | Insulation, Snow | 10 | The big picture, slotting by aisle |
+| Style | DJK-5001 Summit 650 down jacket (all sizes) | 30 | Recommendations and bundles |
+| SKU | DJK-5001-M, the jacket in size M | 42 | Stock and picking, with a minimum support |
+
+To move up a level, we group the SKU columns and take the maximum: a
+basket holds a style if it holds any size of it. One function then
+counts every pair at any level. The matrix product `B.T @ B` counts, for
+each two columns, the baskets where both are 1.
+
+```{python}
+def basket_matrix(level):
+    """One-hot baskets at the level 'sku', 'style_id' or 'category'."""
+    if level == "sku":
+        return X
+    return X.T.groupby(products[level]).max().T
+
+def pair_table(B, min_count=1):
+    """Every pair of columns with count, support, confidence both ways and lift."""
+    A = B.values.astype(np.float32)
+    N, both, p = len(A), A.T @ A, A.mean(axis=0)
+    i, j = np.triu_indices(A.shape[1], 1)
+    t = pd.DataFrame({"a": B.columns[i], "b": B.columns[j], "count": both[i, j].astype(int)})
+    t["support"] = t["count"] / N
+    t["conf_ab"] = t.support / p[i]
+    t["conf_ba"] = t.support / p[j]
+    t["lift"] = t.support / (p[i] * p[j])
+    return t[t["count"] >= min_count].sort_values("lift", ascending=False).reset_index(drop=True)
+
+cat_pairs = pair_table(basket_matrix("category"))
+cat_pairs.head(6).round(3)
+```
+
+At the category level, the top pairs by lift are summer with summer
+(Tents, Sleeping, Camp Kitchen, Sun and Bug) and winter with winter
+(Insulation and Snow). But look at the numbers. Even the top pair has a
+lift of only about 1.02, and most pairs are below 1. We come back to
+this below. The bottom of the list holds winter with summer:
+
+```{python}
+cat_pairs.tail(4).round(3)
+```
+
+Insulation with Tents is the weakest pair. Few people buy a down jacket
+and a tent in the same order. Now the style level, where two sizes of
+one jacket become one column:
+
+```{python}
+style_name = products.groupby("style_id").name.first().str.split(",").str[0]
+style_pairs = pair_table(basket_matrix("style_id"), min_count=100)
+show = style_pairs.head(8).copy()
+show["a"], show["b"] = show.a.map(style_name), show.b.map(style_name)
+show[["a", "b", "count", "conf_ab", "lift"]].round(3)
+```
+
+The **minimum count** (100 baskets here) keeps out pairs seen only a
+few times. A pair seen in 4 baskets can have a huge lift by luck. At the
+SKU level we use a **minimum support** of 0.1% of orders, about 113
+baskets:
+
+```{python}
+min_count = int(np.ceil(0.001 * len(X)))
+sku_pairs = pair_table(X, min_count=min_count)
+print(f"{len(sku_pairs)} SKU pairs reach {min_count} baskets; "
+      f"{(sku_pairs.lift > 1).mean():.0%} of them have lift above 1")
+sku_pairs.head(6)[["a", "b", "count", "conf_ab", "lift"]].round(3)
+```
+
+The same story again: jackets with gloves, fleece with beanies,
+jackets in two sizes. The style table above also shows summer pairs,
+such as the cook pot or the soft cooler with the trail tarp. A store manager reading this table would say:
+"Of course. People buy winter clothes together." That sounds like a
+real pair. It is not, and the next sections show why.
+
+::: {.callout-warning title="Why are most lifts below 1?"}
+Look at the share of SKU pairs with lift above 1: well under half. In
+theory, unrelated items have lift 1. Here most have less. The reason is
+the **basket size**. An order with exactly two lines has one free slot
+after the first item. A tent in that order "uses up" a slot, so any other
+given item is less likely to be there than in an average basket. Real
+data has the same effect. It means the plain lift formula is not a fair
+measure of chance when baskets have different sizes. The expected
+counts below fix this.
+:::
+
+## What the simulator put in
+
+We read `simulate.py` to see how a web basket is filled. For each region
+and day, the simulator gives each of the 42 SKUs a weight:
+
+- its base popularity;
+- times the **season** factor for the month (summer gear peaks in July,
+  winter gear in December);
+- times the **weather** of that region and day (rain gear after rain,
+  insulation in a cold snap, snowshoes after snow, sunscreen on hot days,
+  camping gear before a dry, mild weekend);
+- times 1.6 for the categories of a local event in the region, on the
+  event day and the day before (a ski and snowshoe festival, a camping
+  and music festival).
+
+Then it draws the number of lines (1 to 5) and picks that many
+different SKUs with those weights. Each pick ignores what else is in
+the basket. **The simulator never puts two items together on purpose.**
+A tent never brings its footprint, a stove never brings fuel. Every
+"pair" in this data comes from two items sharing the same day, region,
+season or weather.
+
+This is the opposite of a toy example made to show off an algorithm.
+It is a test. If our method reports strong pairs on this data, the
+method is fooled by context.
+
+## Expected counts: what chance looks like
+
+To decide whether a pair is more than chance, we need the **expected
+count**: how many baskets would hold both items if the items were
+picked independently, given everything else we know about each basket.
+
+$$
+E(A, B) = \sum_{b} P\big(A \in b \text{ and } B \in b \mid k_b, \text{context}_b\big)
+$$
+
+- The sum runs over every basket $b$ with two or more lines.
+- $k_b$ is the number of lines in basket $b$, so basket size is taken into account.
+- $\text{context}_b$ is what we know about the day of the basket, for
+  example its month and region.
+- $P(\dots)$ is the chance that a basket drawn at random under that
+  context holds both items.
+
+The **lift against chance** is then the observed count divided by the
+expected count, $O / E$. It reads like lift: 1 means "as often as
+chance".
+
+There is no short formula for $P$ when items are drawn without
+repeats. So we let the computer play the same game many times. For every
+real basket, keep its number of lines and its context, and draw that
+many different SKUs at random with the SKU shares of that context. Count
+the pairs. Repeat 30 times and average. This is a **Monte Carlo**
+estimate: an answer found by repeating a random experiment.
+
+```{python}
+def draw_baskets(weights, sizes, rng):
+    """Draw sizes[i] different items for basket i, with chances weights[i].
+    Same result as rng.choice(n, sizes[i], replace=False, p=weights[i]) per basket,
+    but for every basket at once (the 'Gumbel top-k' trick)."""
+    keys = np.log(weights) - np.log(-np.log(rng.random(weights.shape)))
+    rank = (-keys).argsort(axis=1).argsort(axis=1)
+    return (rank < sizes[:, None]).astype(np.float32)
+
+cats = sorted(products.category.unique())
+to_cat = pd.crosstab(products.index, products.category).reindex(index=skus, columns=cats).values
+multi = (size >= 2).values
+k_multi = size.values[multi]
+hdr = web.set_index("order_id").loc[X.index]
+print(f"{multi.sum():,} baskets with 2+ lines, sizes {k_multi.min()} to {k_multi.max()}")
+```
+
+The "Gumbel top-k" trick adds random noise to the log of each weight and
+keeps the $k$ largest. It gives exactly the same kind of draw as picking
+one item at a time without repeats, but numpy does it for 51,000 baskets
+in one step. `to_cat` maps each SKU to its category, so one draw gives
+us category pairs too.
+
+Now the function that computes the expected counts for one choice of
+context. The context is a label per order, such as "7|West" for July
+orders in the West region. Each SKU's weight in a context is its share
+of the baskets in that context.
+
+```{python}
+def expected_pairs(context, B=X, R=30, seed=25):
+    """Expected pair counts (SKU and category) if items were drawn
+    independently within each context label."""
+    shares = B.groupby(context.values).sum()
+    shares = shares.div(shares.sum(axis=1), axis=0)
+    w = shares.loc[context.values[multi]].values + 1e-12
+    rng = np.random.default_rng(seed)
+    e_sku, e_cat = 0, 0
+    for _ in range(R):
+        A = draw_baskets(w, k_multi, rng)
+        C = (A @ to_cat > 0).astype(np.float32)
+        e_sku, e_cat = e_sku + A.T @ A, e_cat + C.T @ C
+    return e_sku / R, e_cat / R
+```
+
+We try three contexts, from none to rich:
+
+1. **No context**: one product mix for all three years.
+2. **Month and region**: the season and the climate of the region.
+3. **Month, region and weather**: also whether it rained or snowed in
+   that region on the order day (from the weather table of @sec-ch16).
+
+```{python}
+hdr["month"] = pd.to_datetime(hdr.order_date).dt.month
+weather = sim["weather"].rename(columns={"date": "order_date"})
+wx = hdr[["order_date", "region"]].reset_index().merge(weather, on=["order_date", "region"], how="left")
+wet = np.where(wx.snow, "snow", np.where(wx.rain, "rain", "dry"))
+contexts = {
+    "no context": pd.Series("all", index=X.index),
+    "month and region": hdr.month.astype(str) + "|" + hdr.region,
+    "month, region, weather": hdr.month.astype(str) + "|" + hdr.region + "|" + wet,
+}
+expected = {name: expected_pairs(c) for name, c in contexts.items()}
+print(f"{wx.rain.mean():.0%} of orders on a rainy day, {wx.snow.mean():.0%} on a snowy day")
+```
+
+## Most lift was context
+
+We compare the observed category pairs with the expected counts of each
+context. The check for "more than chance" is the **chi-square**
+statistic of a count:
+
+$$
+\chi^2 = \frac{(O - E)^2}{E}
+$$
+
+- $O$ is the observed number of baskets with the pair.
+- $E$ is the expected number from the Monte Carlo draws.
+- A large $\chi^2$ means the count is far from chance. With one
+  degree of freedom, $\chi^2 > 3.84$ happens by luck 5% of the time.
+
+We test many pairs at once, and 5% of them would pass by luck alone. So
+we use the **Bonferroni correction**: divide 5% by the number of pairs
+tested. For 45 category pairs the bar becomes $0.05 / 45$, about 0.1%.
+
+```{python}
+A_cat = (X.values[multi] @ to_cat > 0).astype(np.float32)
+obs_cat = A_cat.T @ A_cat
+i, j = np.triu_indices(len(cats), 1)
+ctx = pd.DataFrame({"a": np.array(cats)[i], "b": np.array(cats)[j], "count": obs_cat[i, j].astype(int)})
+bar = 0.05 / len(ctx)
+for name, (_, e_cat) in expected.items():
+    E = e_cat[i, j]
+    ctx[name] = ctx["count"] / E
+    ctx["p " + name] = chi2.sf((ctx["count"] - E) ** 2 / E, df=1)
+order = ctx.sort_values("no context", ascending=False)
+order[["a", "b", "count", *contexts]].head(8).round(2)
+```
+
+Read the table row by row. Against a single product mix (**no
+context**), Tents with Sun and Bug appear together about 20% more often
+than chance, and Insulation with Snow about 13% more. Once we compare
+within the same month and region, both fall to about 1. The pairs were
+real counts, but the reason was the season: summer baskets hold summer
+items, winter baskets hold winter items.
+
+```{python}
+summary = pd.DataFrame({
+    name: {"pairs above 1.05": int((ctx[name] > 1.05).sum()),
+           "pairs below 0.95": int((ctx[name] < 0.95).sum()),
+           "more than chance (Bonferroni)": int(((ctx["p " + name] < bar) & (ctx[name] > 1)).sum())}
+    for name in contexts})
+summary
+```
+
+With no context, many category pairs are far from 1 in both
+directions, and several pass the Bonferroni bar. Adding month and region
+removes most of it, and no pair passes the Bonferroni bar any more.
+What is left below 0.95 is mostly Rain Gear with other categories. Rain
+gear is bought on rainy days, so a rain gear basket holds fewer other
+items than an average basket of the same month. Adding the day's
+weather takes most of that away too. One pair stays above 1.05
+(Lights and Safety with Sun and Bug, about 1.08), but it does not pass
+the test.
+
+A picture makes the change clear. Each line joins two categories whose
+lift against chance is above 1.05. The thicker the line, the stronger
+the pair.
+
+```{python}
+#| label: fig-ch25-network
+#| fig-cap: "Category pairs with lift above 1.05. Left: against one product mix, summer and winter groups appear. Right: against the mix of the same month and region, almost nothing is left."
+season_of = products.groupby("category").season.agg(lambda s: s.mode()[0])
+colour = {"summer": GOLD, "winter": SKY, "rain": SAGE, "all": GREY}
+fig, axes = plt.subplots(1, 2, figsize=(10, 4.6))
+for ax, name in zip(axes, ["no context", "month and region"]):
+    G = nx.Graph()
+    G.add_nodes_from(cats)
+    for _, r in ctx[ctx[name] > 1.05].iterrows():
+        G.add_edge(r["a"], r["b"], weight=r[name])
+    pos = nx.circular_layout(sorted(cats))
+    widths = [1 + 40 * (G[u][v]["weight"] - 1) for u, v in G.edges]
+    nx.draw_networkx_edges(G, pos, ax=ax, width=widths, edge_color=PLUM, alpha=0.7)
+    nx.draw_networkx_nodes(G, pos, ax=ax, node_size=900, node_color=[colour[season_of[c]] for c in G.nodes])
+    nx.draw_networkx_labels(G, pos, ax=ax, labels={c: c.replace(" and ", "\nand ") for c in G.nodes}, font_size=8)
+    ax.set_title(f"Lift against chance, {name}")
+    ax.axis("off")
+plt.show()
+```
+
+The left graph looks like a discovery: a summer camping group (gold) and
+a winter group (blue). The right graph shows that the discovery was the
+calendar. Nodes are coloured by the season of the category in the
+product master.
+
+## The same check for every SKU pair
+
+Categories are coarse. We repeat the check for the 861 SKU pairs.
+
+```{python}
+X_multi = X.values[multi].astype(np.float32)
+obs_sku = X_multi.T @ X_multi
+i, j = np.triu_indices(len(skus), 1)
+sku_ctx = pd.DataFrame({"a": np.array(skus)[i], "b": np.array(skus)[j], "count": obs_sku[i, j]})
+bar_sku = 0.05 / len(sku_ctx)
+rows = {}
+for name, (e_sku, _) in expected.items():
+    E = e_sku[i, j]
+    sku_ctx[name] = sku_ctx["count"] / E
+    sku_ctx["p " + name] = p = chi2.sf((sku_ctx["count"] - E) ** 2 / E, df=1)
+    rows[name] = {"median lift": sku_ctx[name].median().round(3),
+                  "middle 80% from": sku_ctx[name].quantile(0.1).round(2),
+                  "middle 80% to": sku_ctx[name].quantile(0.9).round(2),
+                  "more than chance": int(((p < bar_sku) & (sku_ctx[name] > 1)).sum())}
+pd.DataFrame(rows)
+```
+
+Against one product mix, 72 SKU pairs look "more than chance". Within
+the month and region, only two do. Here they are:
+
+```{python}
+left = sku_ctx[(sku_ctx["p month and region"] < bar_sku) & (sku_ctx["month and region"] > 1)]
+left.assign(a=left.a.map(products.name), b=left.b.map(products.name))[["a", "b", "count", *contexts]].round(2)
+```
+
+Both are rain gear pairs: two rain items bought on the same rainy day.
+With the day's weather in the context, no SKU pair passes. The spread of
+lift also shrinks a lot. The middle 80% of pairs goes from a range of
+about 0.67 to 1.31 down to about 0.88 to 1.10:
+
+```{python}
+#| label: fig-ch25-lift-spread
+#| fig-cap: "Lift against chance for SKU pairs seen in at least 50 baskets. With more context the lifts gather around 1."
+seen = sku_ctx[sku_ctx["count"] >= 50]
+fig, ax = plt.subplots(figsize=(7, 3.6))
+bins = np.linspace(0.4, 2.0, 49)
+for name, c in zip(contexts, [CORAL, PLUM, SAGE]):
+    ax.hist(seen[name], bins=bins, histtype="step", linewidth=2, color=c, label=name)
+ax.axvline(1, color=GREY, linestyle="--", linewidth=1)
+ax.set_xlabel("Observed count / expected count")
+ax.set_ylabel("SKU pairs")
+ax.set_title(f"{len(seen)} SKU pairs against three kinds of chance")
+ax.legend(frameon=False)
+plt.show()
+```
+
+Some pairs still sit at 1.2 or 0.8 under the richest context. They are
+pairs with small counts, and the chi-square test says they are within
+luck. The simulator also uses the day before's weather, the
+temperature and local events, which our three contexts leave out.
+
+::: {.callout-tip title="The lesson for any store"}
+A lift above 1 says "these two items appear together more often than in
+a random basket". It does not say why. Two items can share a reason to
+be bought (season, region, weather, a holiday, a promotion, a big
+shopping day) without having anything to do with each other. Before you
+call a pair a pair, compare it with baskets of the same kind of day and
+place. Then test it against chance.
+:::
+
+## What real shop data would show
+
+In a real outdoor store, many pairs are real. A tent sells with tent
+stakes and a footprint. A camp stove sells with fuel. Hiking boots sell
+with socks. These pairs survive the context check, because in July a
+basket with a stove holds fuel far more often than other July baskets
+do.
+
+Our code does not care whether the data is real or simulated. To show
+that it finds real pairs, we add one to a copy of the data. In half the
+baskets that hold the compact camp stove (CK-8001) and no fuel, we add a
+fuel canister (CK-8002). This is a **planted pair**: a pattern we put in
+on purpose to test a method.
+
+```{python}
+rng = np.random.default_rng(7)
+X_plant = X.copy()
+stove_only = (X_plant["CK-8001"] == 1) & (X_plant["CK-8002"] == 0)
+add = stove_only & (rng.random(len(X_plant)) < 0.5)
+X_plant.loc[add, "CK-8002"] = 1
+print(f"Added fuel to {add.sum():,} of {stove_only.sum():,} stove baskets")
+```
+
+Adding a line can turn a one-line basket into a two-line one, so we
+recompute the sizes. Then we run the same check, within month and
+region. The helper uses the module-level `multi` and `k_multi`, so we
+swap them for this run and put them back afterwards.
+
+```{python}
+size_p = X_plant.sum(axis=1)
+multi_real, k_real = multi, k_multi
+multi, k_multi = (size_p >= 2).values, size_p.values[size_p.values >= 2]
+e_plant, _ = expected_pairs(contexts["month and region"], B=X_plant)
+A_plant = X_plant.values[multi].astype(np.float32)
+obs_plant = A_plant.T @ A_plant
+multi, k_multi = multi_real, k_real
+s, f = skus.index("CK-8001"), skus.index("CK-8002")
+O, E = obs_plant[s, f], e_plant[s, f]
+print(f"Stove and fuel: observed {O:,.0f}, expected {E:,.0f}, lift against chance {O / E:.2f}, "
+      f"chi-square {(O - E) ** 2 / E:,.0f}")
+```
+
+The planted pair stands out far above chance, even after the month and
+region are taken into account. A real store would see the same for its
+real pairs. The two-step check (plain lift, then lift against chance in
+context) separates "bought together because they belong together" from
+"bought together because it is winter".
+
+## A "frequently bought together" box
+
+The product page needs a short list of items to show with one product.
+A simple, common rule:
+
+1. Take the pairs with the product that reach a minimum count.
+2. Keep those whose lift against chance (month and region) is clearly
+   above 1 (here at least 1.1) and that pass the chi-square test with
+   the Bonferroni bar.
+3. Sort by confidence: the share of the product's baskets that hold the
+   other item.
+
+When no pair passes, the box shows the most popular items in the
+shopper's region this month instead. That is honest: it is then a
+"popular now" box, not a "goes with" box.
+
+```{python}
+def bought_with(sku, B, e_sku, min_count=30, min_lift=1.1, top=4):
+    A = B.values[(B.sum(axis=1) >= 2).values].astype(np.float32)
+    s = skus.index(sku)
+    both, alone = A.T @ A[:, s], A[:, s].sum()
+    E = e_sku[:, s]
+    t = pd.DataFrame({"sku": skus, "count": both, "confidence": both / alone,
+                      "lift vs chance": both / E, "p": chi2.sf((both - E) ** 2 / E, df=1)})
+    t = t[(t.sku != sku) & (t["count"] >= min_count) & (t["lift vs chance"] >= min_lift)
+          & (t.p < 0.05 / len(sku_ctx))]
+    t["name"] = t.sku.map(products.name)
+    return t.drop(columns="p").sort_values("confidence", ascending=False).head(top).round(3)
+
+e_month_region = expected["month and region"][0]
+print("Real data, Ridgeline tent:", len(bought_with("TNT-1001", X, e_month_region)), "items pass")
+bought_with("CK-8001", X_plant, e_plant)
+```
+
+On the real sample data, no item passes for the tent, so the page would
+show "popular in your region this month". On the planted copy, the box
+for the stove shows the fuel canister first. Chapter 26 builds on this
+idea with recommendations that use weather, events and promotions on
+purpose.
+
+## Bundles and their margin
+
+A bundle is a fixed set of items at one lower price. A bundle only makes
+sense when the items really go together, which in a real store the check
+above would tell us. Here we price three bundles at 10% off the sum of
+their list prices and look at the **gross margin**: the price minus the
+cost of the goods, as a share of the price (@sec-ch22).
+
+$$
+\text{margin \%} = \frac{(1 - d)\sum_i p_i - \sum_i c_i}{(1 - d)\sum_i p_i}
+$$
+
+- $p_i$ is the list price and $c_i$ the unit cost of item $i$ in the bundle.
+- $d$ is the bundle discount, here $0.10$.
+
+```{python}
+bundles = {"Camp kitchen kit": ["CK-8001", "CK-8002", "CK-8003"],
+           "Backpacking sleep kit": ["TNT-1001", "SLP-2003", "SLP-2002"],
+           "Winter warmth kit": ["DJK-5001-M", "HAT-5003", "GLV-5004-M"]}
+d = 0.10
+rows = []
+for name, items in bundles.items():
+    price, cost = products.loc[items, "list_price"].sum(), products.loc[items, "unit_cost"].sum()
+    sale = round(price * (1 - d), 2)
+    rows.append({"bundle": name, "list": price, "bundle price": sale, "cost": cost,
+                 "margin at list": (price - cost) / price, "margin at 10% off": (sale - cost) / sale,
+                 "extra units to break even": (price - cost) / (sale - cost) - 1})
+pd.DataFrame(rows).round(3)
+```
+
+The camp kitchen kit sells for \$95.36 instead of \$105.95. Its margin
+drops by a few points, from about 62% to about 58%. The last column
+comes from the break-even idea of @sec-ch22: each bundle earns less
+gross profit than the same items at list price, so the store must sell
+that many more units (as a share) to earn the same total. A bundle pays
+when it brings extra sales, for example a stove buyer who would not have
+bought the pot.
+
+## Slotting: put co-picked items close together
+
+**Slotting** means choosing the bin where each item lives in a
+fulfillment center. In @sec-ch10, `bin_of` names a bin like
+`A03-S50-M`: aisle 3, shelf 50, size M. The aisle comes from the
+category in alphabetical order, so Camp Kitchen is aisle 1 and Tents is
+aisle 10. That order is easy to remember, but it puts Insulation (aisle
+3) far from Snow (aisle 8).
+
+For slotting, the reason behind a pair does not matter. If pickers in
+December pick down jackets and snowshoes for the same order, they walk
+between the two aisles, season or not. So here we use plain counts, not
+lift against chance. We measure each order's **aisle span**: the
+distance from the first aisle it needs to the last one.
+
+```{python}
+from erp_o2c.sample_data import new_pinecrest
+gl, o2c = new_pinecrest()
+aisle_now = {c: o2c.bin_of(products.index[products.category == c][0])[:3] for c in cats}
+print(aisle_now)
+
+def mean_span(layout):
+    """Average aisle span of multi-line orders for an aisle order (a list of categories)."""
+    pos = np.array([layout.index(c) for c in cats])
+    hi = np.where(A_cat > 0, pos, -1).max(axis=1)
+    lo = np.where(A_cat > 0, pos, 99).min(axis=1)
+    return (hi - lo).mean()
+
+print(f"Today, alphabetical: {mean_span(cats):.2f} aisles per order")
+```
+
+To find a better order, we use a simple search. Try swapping every two
+aisles. Keep a swap when it cuts the average span. Repeat until no swap
+helps.
+
+```{python}
+layout, best = list(cats), mean_span(cats)
+improved = True
+while improved:
+    improved = False
+    for a, b in itertools.combinations(range(len(cats)), 2):
+        trial = layout.copy()
+        trial[a], trial[b] = trial[b], trial[a]
+        if (s := mean_span(trial)) < best - 1e-9:
+            layout, best, improved = trial, s, True
+print(f"New layout: {best:.2f} aisles per order "
+      f"({1 - best / mean_span(cats):.0%} less walking along the aisles)")
+pd.Series(layout, index=[f"A{n:02d}" for n in range(1, 11)], name="category").to_frame().T
+```
+
+```{python}
+#| label: fig-ch25-slotting
+#| fig-cap: "Orders that need both categories (multi-line web orders). Left: aisles in alphabetical order. Right: the new layout. Busy pairs move next to each other, close to the diagonal."
+both = A_cat.T @ A_cat
+np.fill_diagonal(both, 0)
+co = pd.DataFrame(both, index=cats, columns=cats)
+fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.4))
+for ax, lay, title in zip(axes, [cats, layout], ["Alphabetical aisles", "New layout"]):
+    m = co.loc[lay, lay]
+    ax.imshow(m.values, cmap="Purples")
+    ax.set_xticks(range(10), [f"A{n:02d}" for n in range(1, 11)], fontsize=8)
+    ax.set_yticks(range(10), [f"A{n:02d} {c}" for n, c in enumerate(lay, 1)], fontsize=8)
+    ax.set_title(title)
+    ax.grid(False)
+plt.show()
+```
+
+The search puts the busiest categories (Rain Gear, Insulation, Camp
+Kitchen) near the middle, where every walk passes anyway, and moves
+pairs that are often picked together next to each other: the summer
+camping categories (Sleeping, Sun and Bug, Tents) end up side by side.
+The average span falls from about 4.0 to about 3.4 aisles. In a real
+fulfillment center, a move costs labour, so teams re-slot a few times a
+year, for example before winter. The `bin_of` function would then read
+the aisle from a slotting table instead of the alphabet. The pick list
+of @sec-ch10 already sorts by bin, so it follows the new layout with no
+other change.
+
+## A bundle sale in the general ledger
+
+Every module in this series posts to the general ledger of book 1. How
+does a bundle discount land there? We sell the camp kitchen kit to a
+made-up shopper in Boulder, through the `erp_o2c` API. The package has
+no bundle object. We use a promotion code for Camp Kitchen items, and
+we give the code only when the whole kit is in the cart.
+
+```{python}
+from erp_gl import JournalEntry
+from erp_o2c import Customer, Promotion
+
+o2c.add_customer(Customer("CUS-100512", "Jordan Reyes", "web", "CO", city="Boulder",
+                          email="jordan.reyes@example.com"))
+o2c.add_promotion(Promotion("CAMPKIT10", Decimal("0.10"), date(2024, 6, 1), date(2024, 8, 31),
+                            categories=("Camp Kitchen",)))
+kit = {"CK-8001": 1, "CK-8002": 1, "CK-8003": 1}
+
+def bundle_code(items, bundle, code):
+    """Give the bundle's promo code only if every bundle item is in the cart."""
+    return code if all(items.get(sku, 0) >= q for sku, q in bundle.items()) else ""
+
+order = o2c.new_order("SO-24250512", date(2024, 6, 14), "CUS-100512", kit,
+                      promo_code=bundle_code(kit, kit, "CAMPKIT10"))
+o2c.place_order(order, "DEN")
+print(f"Merchandise {order.merchandise}, discount {order.discount}, promo {order.promo_code}")
+```
+
+The order lines carry the discount: each line's unit price is the list
+price less 10%. A sales order posts nothing (@sec-ch09). The money moves
+when we ship, invoice and capture the card. `fulfill` does all three on
+one day (@sec-ch11).
+
+```{python}
+seen = len(gl.lines_frame())
+inv = o2c.fulfill("SO-24250512", date(2024, 6, 14), n=250512)
+COLS = ["source", "reference", "account", "account_name", "debit", "credit"]
+gl.lines_frame().iloc[seen:][COLS].reset_index(drop=True)
+```
+
+Read the invoice entry (source AR). Product Sales - Web (4000) is
+credited with \$95.36, the price after the bundle discount. There is no
+line for the \$10.59 discount. This is how `erp_o2c` posts promotions:
+the **net method**, where revenue is booked at the price the shopper
+pays. Account 4910 Sales Discounts exists in the chart, but the package
+uses it only for the early payment discount of wholesale shops
+(@sec-ch14). The discount is still in the data: it sits on the order
+lines, where the reports of @sec-ch22 read it.
+
+Two more facts show in the entry. Shipping is \$7.95: the discount took
+the merchandise below the \$99 free-shipping line. A bundle discount can
+cost more than its 10%. And the shipment entry (source OM) moves the
+three items out of inventory at their average cost, so the gross margin
+of the kit is visible in the ledger: sales of \$95.36 against cost of
+goods sold.
+
+Some finance teams want to see discounts in the ledger as well, so the
+income statement shows sales at list price and the discount on its own
+line. They post a **reclassification entry**, which moves an amount
+from one account to another without changing the total. Here is what
+that entry would look like for this order. The package does not post
+it. It is a choice of the finance team.
+
+```{python}
+je = (JournalEntry(date(2024, 6, 30), "Show bundle discount gross (CAMPKIT10)",
+                   source="GL", reference="SO-24250512")
+      .debit("4910", order.discount, department="D100")
+      .credit("4000", order.discount, department="D100"))
+gl.post(je)
+sales, discounts = gl.balance("4000"), gl.balance("4910")   # 4910 holds a debit: shown as negative
+print(f"4000 sales {sales}, 4910 discounts {-discounts} (debit), net sales {sales + discounts}")
+```
+
+After the reclass, 4000 shows the list price (\$105.95) and 4910 shows
+the discount (\$10.59). Net sales stay \$95.36. `balance` shows each
+account on its normal side, and a revenue account's normal side is the
+credit. A debit on 4910 therefore shows as a negative number, and we
+add the two balances to get net sales. In a large ERP this is a
+setting on the pricing engine. In Oracle and SAP, a price adjustment or
+condition type can post to its own discount account.
+
+## Summary
+
+- Market basket analysis counts how often items appear in the same
+  order. **Support** is the share of baskets with a set of items,
+  **confidence** is the share of $A$ baskets that also hold $B$, and
+  **lift** compares the pair with what independence would give.
+- About 45% of Pinecrest web orders have two or more lines. Only they
+  can hold a pair. We counted pairs at the category, style and SKU
+  levels, with a minimum count to avoid lucky pairs.
+- The simulator picks the items of a basket independently, weighted by
+  season, region, weather and events. It never puts two items together
+  on purpose. Yet plain lift shows clear "winter" and "summer" pairs.
+- **Expected counts** from Monte Carlo draws, with the same basket
+  sizes and the same month and region, show that almost all of that
+  lift is shared context. A chi-square test with a Bonferroni correction
+  finds no SKU pair above chance once the day's weather is included.
+- A planted pair (stove and fuel) stands far above chance with the same
+  code. Real pairs in real data would do the same.
+- A "frequently bought together" box should rank by confidence among
+  pairs whose lift against chance is clearly above 1. Bundles need a
+  margin check: 10% off the camp kitchen kit cuts its margin from about
+  62% to about 58%.
+- For **slotting**, the reason does not matter: plain co-pick counts
+  give a layout with less walking.
+- `erp_o2c` posts a promotion discount by the net method: account 4000
+  gets the price after discount. A reclass entry to 4910 Sales Discounts
+  shows the discount on its own line when finance wants it.
+
+## Try it yourself
+
+1. Change the minimum support for SKU pairs from 0.1% to 0.5%. How many
+   pairs are left, and are the top pairs by lift still winter pairs?
+2. Plant a second pair: add socks (SOK-6002) to 40% of the baskets that
+   hold boots in size 10 (BOT-6001-10). Run `expected_pairs` with the
+   "month and region" context and check the pair's lift against chance
+   and its chi-square.
+3. Build a winter layout and a summer layout: run the aisle swap search
+   on December to February orders only, then on June to August orders.
+   Which aisles move?
+4. Price the winter warmth kit at 15% off. How many extra units (as a
+   share) must it sell to keep the same gross profit? Sell one through
+   `erp_o2c` to a shopper in Minnesota (clothing is tax-free there) and
+   read the invoice entry.
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Market basket analysis | Finding items that appear together in the same orders |
+| Basket | One order: the set of items one shopper bought at once |
+| One-hot basket matrix | A table with one row per basket, one column per item, 1 if present |
+| Support | The share of baskets that hold a set of items |
+| Confidence | The share of baskets with $A$ that also hold $B$ |
+| Lift | How much more often two items appear together than independence would give |
+| Minimum support | The smallest share of baskets a pair must reach to be reported |
+| Shared context | A common reason, such as season or weather, that makes two items sell on the same days |
+| Expected count | How many baskets would hold a pair by chance, given what we know about each basket |
+| Monte Carlo | Finding an answer by repeating a random experiment many times |
+| Chi-square test | A check of how far an observed count is from its expected count |
+| Bonferroni correction | Dividing the 5% bar by the number of tests, to avoid lucky results |
+| Planted pair | A pattern added on purpose to test whether a method finds it |
+| Bundle | A fixed set of items sold together at one lower price |
+| Slotting | Choosing the bin where each item lives in a warehouse |
+| Aisle span | The distance from the first aisle an order needs to the last |
+| Net method | Booking revenue at the price after discount |
+| Reclassification entry | A journal entry that moves an amount between accounts, total unchanged |

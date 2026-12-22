@@ -1,0 +1,554 @@
+# Setting up Python and the two packages {#sec-ch04}
+
+**In this chapter**
+
+- What you need on your computer to run every example in this book.
+- How to get the book's repository from GitHub and what lives in each folder.
+- How to create a virtual environment, install the two packages and run the tests.
+- Why this repository carries its own copy of `erp_gl`, the general ledger from book 1.
+- How to write a first program: open the Pinecrest Outfitters books, sell one rain jacket and prove that the books still balance.
+
+## The week before Black Friday
+
+Picture a new developer on the online team at an outdoor gear store.
+Black Friday is ten days away. The team wants a report on how fast down
+jackets leave each warehouse.
+
+Before the first useful line of code, there is setup. Which version of
+Python? Where is the code? Why does the import fail? None of these
+problems is hard, but one missed step can cost an afternoon. This
+chapter gives you the steps in order. At the end
+you will have a working setup and a first program. That program opens
+the books of Pinecrest Outfitters, sells one rain jacket to a web
+shopper and proves that the books still balance.
+
+If you followed book 1 (General Ledger from Scratch) or book 2 (Procure
+to Pay from Scratch), much of this will look familiar. Book 1, chapter 3,
+covers the same tools in more detail. Here we spend more time on the two
+packages.
+
+## What you need
+
+| Tool | Why you need it | Version |
+|------|-----------------|---------|
+| Python | Runs all the code in this book | 3.10 or newer |
+| Git | Downloads the repository and switches between chapter versions | Any recent version |
+| VS Code | A code editor, best when you change the package code | Optional, any recent version |
+| Quarto | Builds the book website from the chapter files | Optional, 1.6 or newer |
+
+**Python** is the language. The program that runs Python code is called
+the **interpreter**. First, check which version you have. Open a
+**terminal**, a window where you type commands. On Windows, open
+"Terminal" or "PowerShell". On macOS, open "Terminal".
+
+```bash
+py --version             # Windows
+python3 --version        # macOS and Linux
+```
+
+If you see `Python 3.10` or a higher number, you are ready. If not,
+install Python from python.org. On Windows you can also run
+`winget install Python.Python.3.12`. On macOS you can run
+`brew install python@3.12`. On Ubuntu or Debian, run
+`sudo apt install python3 python3-venv python3-pip`.
+
+**Git** is a version control tool. It saves the full history of every
+change to a folder. On Windows, install it with `winget install Git.Git`.
+On macOS, run `xcode-select --install` or `brew install git`. On Ubuntu
+or Debian, run `sudo apt install git`.
+
+**VS Code** is a free code editor. Add the Python and Jupyter extensions
+from Microsoft. You can also skip it and use Jupyter in your browser.
+
+**Quarto** turns the chapter files into the book website. Download it
+from quarto.org. You can run all the code without it.
+
+## Get the code
+
+All the chapters, all the code and all the tests of this book live in
+one **repository** on GitHub. A repository (or "repo") is a folder whose
+full history Git saves. The first step is to **clone** it. Cloning
+downloads the folder with its full history.
+
+```bash
+git clone https://github.com/AmitXShukla/ecommerce.git
+cd ecommerce
+```
+
+### Tags: one for each chapter
+
+Each chapter has a YouTube episode. The code grows as the book goes on,
+so the repository has a **tag** for each chapter: `ch01`, `ch02`, `ch03`
+and so on. A tag is a fixed name for one moment in the repository's
+history. The latest version lives on the **main branch**. A branch is a
+separate line of work inside one repository.
+
+```bash
+git tag                  # list all tags
+git checkout ch04        # see the code as it was at this chapter
+git checkout main        # go back to the latest version
+```
+
+Git then says you are in "detached HEAD" state. That is normal. Switch
+back to `main` before you change any files.
+
+## Install in five commands
+
+Next, create a **virtual environment**. This is a private folder of
+Python packages for one project. Without it, every project on your
+computer shares one set of packages, and one project's upgrade can break
+another. Python has a tool for this built in, called **venv**.
+
+::: {.panel-tabset}
+
+## Windows
+
+```bash
+py -m venv .venv
+.venv\Scripts\activate
+python -m pip install --upgrade pip
+pip install -e .
+pip install -r requirements.txt
+pytest -q
+```
+
+## macOS and Linux
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -e .
+pip install -r requirements.txt
+pytest -q
+```
+
+:::
+
+Here is what each line does.
+
+1. `venv .venv` creates the environment in a folder called `.venv`.
+2. `activate` turns the environment on. Your prompt now starts with
+   `(.venv)`, and `python` and `pip` point to the copies inside `.venv`.
+   You must activate it again in every new terminal.
+3. **pip** is Python's package installer. We upgrade it first, because
+   old versions cannot do editable installs from `pyproject.toml`.
+4. `pip install -e .` installs our code. The dot means "the package in
+   this folder". The `-e` flag means **editable**: pip does not copy the
+   code, it links to the `src/` folder. When you change a file in
+   `src/erp_o2c/`, Python uses your change the next time it imports the
+   package. This one command installs **both** `erp_gl` and `erp_o2c`,
+   plus pandas, numpy and the other libraries they need.
+5. `pip install -r requirements.txt` adds the tools for the whole book,
+   such as Jupyter and pytest.
+6. `pytest -q` runs the tests in `tests/`. **pytest** is the most common
+   test tool for Python. `-q` means "quiet": it prints one dot per test
+   and a short summary. The last line should say how many tests
+   `passed`, with no failures.
+
+If you installed Quarto, you can now build the book and read it in your
+browser. Run this from the `ecommerce` folder:
+
+```bash
+quarto preview book
+```
+
+Quarto runs every code cell, builds the website and opens it. Press
+`Ctrl+C` in the terminal to stop it.
+
+## A tour of the repository
+
+Here is what is inside the folder you just cloned.
+
+| Path | What it holds |
+|------|---------------|
+| `book/` | The chapters you are reading. One Quarto file (`.qmd`) per chapter: text and Python code in one file. |
+| `book/_quarto.yml` | The book's table of contents and settings: title, parts, chapter order, theme. |
+| `book/custom.scss` | The colours and fonts of the book website: white pages with coral and plum accents. |
+| `src/erp_gl/` | The general ledger package from book 1. A copy, unchanged. |
+| `src/erp_o2c/` | The order to cash package we build in this book. |
+| `tests/` | Automatic checks. They prove the code still works after a change. |
+| `pyproject.toml` | The package name, the Python version it needs and the libraries it depends on. pip reads this file. |
+| `requirements.txt` | Extra tools for the whole book: Jupyter, pytest, the Postgres driver, the machine learning libraries and FastAPI. |
+| `.github/workflows/publish-book.yml` | A GitHub Actions workflow. On every push to `main` it installs the packages, runs the tests, builds the book and publishes it. |
+
+A **workflow** is a list of steps that GitHub runs for you on its own
+computers. Ours does the steps you just did: install, test, build. If
+the tests fail, the book is not published.
+
+### Why this repository carries its own copy of `erp_gl`
+
+You may wonder why `src/erp_gl/` is here at all. It is book 1's package.
+Why not install it from book 1's repository?
+
+The answer is the idea behind the whole series. **Every module posts into
+one general ledger.** A **general ledger** (GL) is the book of accounts
+of a company. Every money event becomes a **journal entry**: a dated
+record with two or more lines. Each line **debits** (adds to the left
+side of) or **credits** (adds to the right side of) one account. Total
+debits must equal total credits. Book 1 builds all of this from scratch.
+
+Order to cash keeps no money records of its own. When a jacket ships or
+a shopper is billed, it writes a journal entry into the GL. Book 2's
+procure to pay posts into the same ledger when stock arrives. So we keep a
+copy of `erp_gl` next to `erp_o2c`, for three reasons:
+
+- **One clone, one install.** You do not need book 1's repository.
+- **The same code as book 1.** Every class you meet here, like `Ledger`
+  and `JournalEntry`, works exactly as book 1 describes it.
+- **No version surprises.** If book 1 changes later, this book keeps
+  working, because it carries the version it was tested with.
+
+```{mermaid}
+%%| label: fig-o2c-posts-into-gl
+%%| fig-cap: "The order to cash package keeps the documents and the stock. Shipments, invoices, payments and payouts move money, and each one posts a journal entry into the general ledger from book 1."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    subgraph O2C["erp_o2c (this book)"]
+        SO["Sales order"] --> SHP["Shipment"]
+        SHP --> INV["Invoice"]
+        INV --> PMT["Payment"]
+        PMT --> PYO["Payout"]
+    end
+    subgraph GL["erp_gl (book 1, unchanged)"]
+        JE["Journal entries"] --> LED["Ledger"]
+        LED --> TB["Trial balance"]
+    end
+    SHP -- "Dr COGS, Cr inventory" --> JE
+    INV -- "Dr receivables, Cr sales and tax" --> JE
+    PMT -- "Dr card clearing, Cr receivables" --> JE
+    PYO -- "Dr cash and fees, Cr card clearing" --> JE
+```
+
+A sales order does not post anything. It is a promise, not money. We
+look at each posting in detail in Part 2.
+
+### The `erp_gl` package in a few lines
+
+You only need three ideas from book 1 to read this book.
+
+- `Ledger` holds the chart of accounts and every posted entry. Its
+  `post()` method refuses an entry whose debits and credits differ.
+- `JournalEntry` is one dated entry. You add lines with `.debit()` and
+  `.credit()`, each with an account number and an amount.
+- `trial_balance()` lists every account with its debit or credit
+  balance. If every entry was balanced, the two columns add up to the
+  same total.
+
+### The `erp_o2c` package
+
+The `erp_o2c` package is small on purpose. Each file has one job.
+
+| Module | What it holds | First used in |
+|--------|---------------|---------------|
+| `accounts.py` | `O2C_ACCOUNTS`, `extend_chart()` and `PostingRules`: which GL account each event uses | This chapter |
+| `catalog.py` | `Product`, the `WEB` and `WHOLESALE` price lists, `Promotion` and GTIN barcode check digits | @sec-ch06 |
+| `documents.py` | `Customer`, `SalesOrder`, `Shipment`, `SalesInvoice`, `CustomerPayment`, `Payout`, and how each one turns into a journal entry | Part 2 |
+| `o2c.py` | `OrderToCash`, the one object that keeps the documents and the stock and posts to the GL | This chapter |
+| `tax.py` | Simplified sales tax rates by state | Chapter 15 |
+| `tables.py` | `to_frames()`: turns the documents into header and line tables as pandas DataFrames | @sec-ch05 |
+| `statements.py` | Income statement and balance sheet for any chart that follows the usual numbering | Chapter 11 |
+| `charts.py` | The book's chart colours and matplotlib style | Every chapter with a chart |
+| `sample_data.py` | Pinecrest Outfitters: chart of accounts, locations, catalog, wholesale shops, promo codes and sample orders | Every chapter |
+
+## The first program
+
+Now we write code. Each cell below runs in order.
+
+### Check your environment
+
+This cell prints your Python version and checks that the packages load.
+It also checks that `erp_gl` and `erp_o2c` come from the same `src`
+folder. If they do not, Python found an old copy of `erp_gl` somewhere
+else.
+
+```{python}
+import sys
+import platform
+from pathlib import Path
+from importlib.metadata import version
+
+import erp_gl
+import erp_o2c
+
+print(f"Python {platform.python_version()} on {platform.system()}")
+print("Python 3.10 or newer:", sys.version_info >= (3, 10))
+for dist in ["pandas", "numpy", "matplotlib", "erp-o2c"]:
+    print(f"  {dist:<11} version {version(dist)}")
+
+gl_src = Path(erp_gl.__file__).parent.parent
+o2c_src = Path(erp_o2c.__file__).parent.parent
+print("erp_gl and erp_o2c in the same folder:", gl_src == o2c_src)
+```
+
+If every line prints and the last line says `True`, your setup works.
+
+### The Pinecrest chart of accounts
+
+Our sample company is Pinecrest Outfitters, an online outdoor gear store
+with a head office in Denver and two fulfillment centers. A **chart of
+accounts** is the list of every account a company can post to, each with
+a number, a name and a type. Here is Pinecrest's chart, grouped by type.
+
+```{python}
+import pandas as pd
+from erp_o2c.sample_data import pinecrest_chart
+
+chart_df = pd.DataFrame([{"account": a.number, "name": a.name, "type": a.type.value}
+                         for a in pinecrest_chart().values()])
+(chart_df.groupby("type", sort=False)
+         .agg(count=("account", "count"), first=("account", "min"),
+              last=("account", "max"), accounts=("name", ", ".join)))
+```
+
+The chart follows book 1's numbering. Accounts starting with 1 are
+**assets** (what the company owns). 2 means **liabilities** (what it
+owes). 3 is **equity** (what the owners put in). 4 is **revenue**. 5 is
+the **cost of goods sold** and 6 is other **expenses**. Both 5 and 6 have
+the type "expense".
+
+### How `OrderToCash` extends the chart
+
+Book 1's sample company was a coffee roaster. Its chart had no card
+clearing account, no sales tax payable and no gift card liability. Order
+to cash needs them. So `erp_o2c` carries the list of accounts it needs,
+`O2C_ACCOUNTS`, and a function `extend_chart()` that adds any of them
+that are missing.
+
+```{python}
+from erp_gl import default_chart_of_accounts
+from erp_o2c import O2C_ACCOUNTS, extend_chart
+
+coffee = default_chart_of_accounts()               # book 1's chart
+pinecrest = pinecrest_chart()
+print("O2C_ACCOUNTS holds", len(O2C_ACCOUNTS), "accounts")
+print("Book 1 chart:   ", len(coffee), "accounts, after extend_chart:",
+      len(extend_chart(coffee)))
+print("Pinecrest chart:", len(pinecrest), "accounts, after extend_chart:",
+      len(extend_chart(pinecrest)))
+print("Added to book 1:", sorted(set(extend_chart(coffee)) - set(coffee)))
+```
+
+The coffee roaster's chart grows by 14 accounts. Pinecrest's chart does
+not grow at all, because it already has them. `extend_chart()` never
+replaces an account that exists, so it is safe to run twice. When we
+create an `OrderToCash` object, it calls `extend_chart()` on the ledger
+for us.
+
+### Open the Pinecrest books
+
+Most chapters start with one function, `new_pinecrest()`. It creates the
+ledger and the `OrderToCash` object, loads the 42 products, the six
+wholesale shops and the 2024 promo codes, and puts the opening stock on
+the shelves. It also posts an **opening balance**: one journal entry that
+brings the starting balances into the new ledger.
+
+```{python}
+from erp_o2c.sample_data import new_pinecrest
+
+gl, o2c = new_pinecrest()
+print(gl.company, gl.business_unit, gl.currency)
+print(len(o2c.products), "products,", len(o2c.customers), "customers,",
+      len(o2c.promotions), "promo codes")
+gl.trial_balance()
+```
+
+Pinecrest starts 2024 with \$750,000 in the bank, \$380,020 of goods on
+the shelves and \$400,000 of warehouse equipment. The owners put in the
+total, \$1,530,020, as capital. Debits equal credits.
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its customers and its wholesale shops are not
+real. The catalog follows what a real outdoor store sells, with costs
+and prices close to typical list prices. The opening
+stock is about eight weeks of normal sales, split 60% in Denver and 40%
+in Reno, the way a store with two warehouses would plan it. Real ERP data
+has the same shape, so everything you learn here works on real data too.
+:::
+
+### What is on the shelf
+
+`inventory_frame()` shows the stock for each SKU in each fulfillment
+center. A **SKU** (stock keeping unit) is one thing you can put in a box
+and ship, such as "Cascade rain jacket, size M". `on_hand` is what sits
+on the shelf. `reserved` is what is promised to open orders, and
+`available` is on hand minus reserved.
+
+```{python}
+stock = o2c.inventory_frame()
+print(len(stock), "rows,", stock.on_hand.sum(), "units,",
+      f"total value {stock.value.sum():,.2f}")
+stock.head()
+```
+
+The total value, 380,020.00, is the same number as account 1300 in the
+trial balance. The stock list and the ledger agree.
+
+### A first tiny sale
+
+Now the real test. On a calm Monday in January, a shopper in California
+buys one Cascade rain jacket, size M, on the website. We add the shopper
+as a web customer and build the order.
+
+```{python}
+from datetime import date
+from erp_o2c import Customer
+
+o2c.add_customer(Customer("CUS-100245", "Maya Chen", "web", "CA",
+                          email="maya@example.com"))
+order = o2c.new_order("SO-24000123", date(2024, 1, 8), "CUS-100245",
+                      {"RJK-4001-M": 1})
+o2c.place_order(order, "RNO")          # California ships from Reno
+line = order.line(1)
+print(order.order_id, line.sku, "qty", line.qty, "price", line.unit_price,
+      "reserved", line.qty_reserved)
+print("Available in Reno now:", o2c.available("RJK-4001-M", "RNO"))
+```
+
+Placing the order reserves one jacket in Reno. No journal entry yet,
+because no money has moved. The next day the warehouse ships it.
+`fulfill()` does three steps at once: ship, invoice and capture the card
+payment.
+
+```{python}
+inv = o2c.fulfill("SO-24000123", date(2024, 1, 9), "RNO", 510001)
+print(inv.invoice_id, "merchandise", inv.merchandise, "shipping", inv.shipping,
+      "tax", inv.tax, "total", inv.total, "-", inv.status)
+
+lines = gl.lines_frame()
+lines[lines.source != "GL"][["entry_id", "source", "reference", "account",
+                             "account_name", "debit", "credit"]]
+```
+
+Three journal entries. The shipment moves the jacket's cost, \$42.00,
+from inventory to cost of goods sold. The invoice records \$99.00 of web
+sales and \$7.18 of California sales tax. Shipping is free, because the
+order reaches the \$99 free shipping line. The payment moves the
+\$106.18 from receivables to card clearing, where it waits for the card
+processor's payout.
+
+All amounts in both packages are Python `Decimal` values, not floats.
+A float cannot store 0.10 exactly, so sums of many prices drift by
+fractions of a cent, while `Decimal` keeps every cent exact. Book 1
+explains this in full.
+
+### The trial balance still balances
+
+The last check is the one book 1 ends every chapter with.
+
+```{python}
+tb = gl.trial_balance()
+print(tb.to_string(index=False, float_format=lambda x: f"{x:,.2f}"))
+total_dr, total_cr = tb.debit.sum(), tb.credit.sum()
+print(f"\nDebits {total_dr:,.2f}  Credits {total_cr:,.2f}  "
+      f"Balanced: {round(total_dr, 2) == round(total_cr, 2)}")
+```
+
+The books balance. Inventory went down by \$42.00. Sales tax payable
+shows \$7.18 that Pinecrest owes the state of California. Accounts
+receivable does not appear, because the shopper's card payment cleared
+it to zero.
+
+## Run it in Jupyter
+
+**Jupyter** runs Python in your web browser, one small box of code at a
+time. Each box is a **cell**. To start it, activate the environment and run this in the `ecommerce`
+folder:
+
+```bash
+jupyter lab
+```
+
+Your browser opens. Create a new notebook with the "Python 3" kernel.
+The **kernel** is the Python program that runs the notebook. Because you
+started Jupyter from the active environment, the kernel is the Python
+inside `.venv`. In the first cell, type:
+
+```python
+from erp_o2c.sample_data import new_pinecrest
+gl, o2c = new_pinecrest()
+gl.trial_balance()
+```
+
+If you start Jupyter from somewhere else, register the environment as a
+named kernel once, and then pick "ecommerce" from the kernel list:
+
+```bash
+python -m ipykernel install --user --name ecommerce
+```
+
+In VS Code, open the `ecommerce` folder, press `Ctrl+Shift+P`
+(`Cmd+Shift+P` on a Mac), choose "Python: Select Interpreter" and pick
+the one inside `.venv`. When you open a notebook, pick the same Python as
+its kernel.
+
+::: {.callout-warning title="Common setup mistakes"}
+- **Wrong Python.** `python --version` shows 3.9 or older, or you have
+  two Pythons and the wrong one runs. On Windows, use `py -3.12 -m venv
+  .venv` to pick a version. On macOS and Linux, use `python3.12`.
+- **Virtual environment not active.** The prompt does not start with
+  `(.venv)`. Then `pip` installs into the system Python and `import
+  erp_o2c` fails in your notebook. Activate it in every new terminal.
+- **pip not found.** Use `python -m pip` instead of `pip`. On Ubuntu or
+  Debian, install `python3-pip` and `python3-venv` first.
+- **Windows blocks the activation script.** PowerShell says that running
+  scripts is disabled. Run `Set-ExecutionPolicy -Scope CurrentUser
+  RemoteSigned` once, then `.venv\Scripts\Activate.ps1`.
+- **Quarto not on PATH.** The terminal says `quarto` is not found.
+  Reopen the terminal after you install Quarto. If it still fails, add
+  Quarto's `bin` folder to your PATH.
+- **Wrong folder.** `pip install -e .`, `pytest -q` and `quarto preview
+  book` must run in the `ecommerce` folder, the one that holds
+  `pyproject.toml`.
+- **An old `erp_gl`.** You installed book 1's or book 2's package into
+  the same environment. Python may load that copy instead. Use a fresh
+  virtual environment for each book. The environment check above prints
+  `False` when this happens.
+:::
+
+## Summary
+
+- You need Python 3.10 or newer and Git. VS Code is optional, and Quarto
+  is only needed to build the book.
+- The repository at <https://github.com/AmitXShukla/ecommerce> holds the
+  chapters, both packages, the tests and the workflow that publishes the
+  book. Tags `ch01`, `ch02` and so on match the videos.
+- Create a virtual environment, activate it, then run `pip install -e .`,
+  `pip install -r requirements.txt` and `pytest -q`.
+- The repository carries an unchanged copy of book 1's `erp_gl`, because
+  every module in the series posts into one general ledger.
+- `OrderToCash` adds the accounts it needs with `extend_chart()`.
+  `new_pinecrest()` opens the books with stock, products and customers.
+- In our first program, one rain jacket went through order, shipment,
+  invoice and payment. Three journal entries, and the trial balance
+  still balanced.
+
+## Try it yourself
+
+1. Sell one Daytripper 22L daypack, `PCK-3002`, to a new web customer in
+   Texas. Texas ships from Denver (`DEN`). The order is under \$99, so
+   which new account appears in the trial balance?
+2. Run `o2c.inventory_frame()` after the sale in this chapter. Find the
+   row for `RJK-4001-M` in Reno. Which numbers changed?
+3. Create a `Customer` with the channel `"store"`. Which error do you
+   get, and why does an ERP check this?
+4. Open `src/erp_o2c/o2c.py` and change `FLAT_SHIPPING` to `"8.95"`.
+   Restart your kernel and run exercise 1 again. Did you need to install
+   again? Undo the change afterwards.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Repository (repo) | A folder whose full history Git saves |
+| Tag | A fixed name for one moment in a repository's history |
+| Virtual environment | A private folder of Python packages for one project |
+| Editable install | An install that links to your source folder instead of copying it |
+| pytest | A tool that runs automatic tests |
+| Workflow | A list of steps that GitHub runs for you, such as test, build and publish |
+| General ledger (GL) | The book of accounts that every module posts into |
+| Chart of accounts | The list of every account a company can post to |
+| Opening balance | A journal entry that brings starting balances into a new ledger |
+| SKU | Stock keeping unit: one thing you can put in a box and ship |
+| Kernel | The Python program that runs a notebook |
+| Trial balance | A list of all account balances; debits must equal credits |

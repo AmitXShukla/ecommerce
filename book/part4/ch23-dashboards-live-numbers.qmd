@@ -1,0 +1,1102 @@
+# Sales dashboards and live numbers {#sec-ch23}
+
+**In this chapter**
+
+- Which KPIs a sales dashboard needs, and which ones warn you early.
+- How to build a dashboard "as of" one day with portable SQL and pandas.
+- How to add interactive views in Observable JS, each with a static twin.
+- How to keep running statistics on a stream of orders (Welford's algorithm).
+- How to raise an alert when orders per hour drop far below normal.
+
+## The Monday stand-up
+
+It is Monday, 15 December 2025, nine in the morning. The sales team of
+Pinecrest Outfitters meets for its daily **stand-up**: a short meeting,
+held standing so it stays short. Ten minutes, the same four questions
+every day.
+
+1. What did we sell yesterday, and is that more or less than last year?
+2. Are we on track for the month?
+3. Which orders are late?
+4. What is out of stock?
+
+In three days the calendar says "too late for holiday delivery"
+(@sec-ch16). A parcel that arrives after Christmas is a gift that did
+not arrive. A SKU at zero this week is a sale that goes to another store.
+
+In @sec-ch02 we answered such questions with one-off reports, as the
+first edition did. That works once, not every morning at nine. A
+**dashboard** is one screen of numbers and charts that answers the same
+questions every time someone opens it. We build the stand-up dashboard
+from the database of @sec-ch19, then end with numbers that update while
+orders come in.
+
+## What a sales dashboard measures
+
+A **KPI** (key performance indicator) is one number that shows how the
+business is going. Each one needs a written definition, because
+"revenue" means different things to marketing and to finance.
+
+| KPI | Definition in this chapter | Leading or lagging |
+|---|---|---|
+| Revenue | Merchandise of orders placed, after discounts, without shipping, tax and cancelled orders | Lagging |
+| Revenue vs target | Month-to-date revenue against the month's target | Lagging |
+| Orders | Orders placed and not cancelled, web and wholesale | Lagging |
+| Average order value (AOV) | Revenue divided by orders | Lagging |
+| Conversion rate | Web orders not cancelled, divided by web sessions (visits); @sec-ch21 counts all orders | Leading |
+| Late shipments | Share of parcels delivered after the promised date; open orders past it | Lagging; open ones leading |
+| Stockouts | SKU and fulfillment center pairs with nothing on hand | Leading |
+| Returns | Units returned this month, by reason | Lagging |
+
+A **lagging indicator** tells what already happened: by the time you see
+revenue, the day is over. A **leading indicator** moves first. A falling
+conversion rate today means less revenue tomorrow. A stockout today
+means lost sales all week. A late order today means an angry customer
+next week. Lagging numbers keep the score. Leading numbers tell the team
+what to do.
+
+Our revenue is **bookings**: orders placed, counted on the order date.
+Finance counts revenue when the goods ship (@sec-ch11). Write such
+choices on the dashboard, or someone will find another number in the
+ledger.
+
+## From the database to the page
+
+As in book 1, chapter 19, and book 2, this book is a **static
+website**: HTML pages with no Python behind them. So we split the work
+in two.
+
+```{mermaid}
+%%| label: fig-dashboard-flow
+%%| fig-cap: "How the sales dashboard gets its data. SQL and pandas run once when the page is built. The browser filters and redraws the interactive views. The same tables feed static matplotlib twins for print and video."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    DB[("Database: SQLite or Postgres")] --> SQL[Portable SQL with an as-of date]
+    SQL --> PD["pandas: KPIs, averages, targets"]
+    PD --> DEF["ojs_define(): small tables into the page"]
+    DEF --> PAGE["Web page: Inputs and Plot"]
+    PD --> MPL["matplotlib: static twins"]
+    TEAM([Sales team]) --> PAGE
+```
+
+1. **When the book is built**, Python runs SQL and pandas and makes a
+   few small tables. `ojs_define()` writes them into the page.
+2. **In the browser**, **Observable JavaScript** (**OJS**) reads them.
+   Its standard library brings **Inputs** (sliders, select boxes) and
+   **Plot** (charts), so we import nothing. When you move a slider,
+   every cell that uses it runs again, like a spreadsheet formula.
+
+Every interactive view gets a **static twin** in matplotlib, for the
+PDF, the video and readers without JavaScript.
+
+A real dashboard uses today's date. Our data ends in 2025, so we fix an
+**as-of date**, the day the dashboard pretends is today, in one
+variable. It is Monday morning, so we count only what happened *before*
+that date.
+
+```{python}
+import json
+import math
+import numpy as np
+import pandas as pd
+import matplotlib.dates as mdates
+import matplotlib.pyplot as plt
+from erp_o2c.charts import use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis
+from erp_o2c.db import get_engine, ensure_loaded, query
+
+use_book_style()
+pd.set_option("display.width", 120)
+engine = get_engine()                     # SQLite file, or Postgres if O2C_DATABASE_URL is set
+ensure_loaded(engine)                     # the simulation of @sec-ch18, loaded once (@sec-ch19)
+AS_OF = pd.Timestamp("2025-12-15")        # the day the dashboard pretends is today
+YESTERDAY = AS_OF - pd.Timedelta(days=1)
+LAST_YEAR = YESTERDAY - pd.Timedelta(days=364)   # same weekday, one year earlier
+as_of = AS_OF.strftime("%Y-%m-%d")
+print(engine.dialect.name, f"{YESTERDAY:%a %d %b %Y} vs {LAST_YEAR:%a %d %b %Y}")
+```
+
+Last year's day is 364 days back, exactly 52 weeks, so a Sunday meets
+a Sunday. Stores sell very differently on Mondays and Saturdays
+(@sec-ch18).
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters and its customers are not real. The tables come
+from the simulator of @sec-ch18, loaded into a database in @sec-ch19.
+They behave like a real online store in the holiday season: a huge
+Black Friday, more orders in the evening than at night, more late
+parcels in December, popular sizes that sell out, and boots that come
+back in the wrong size. Real ERP and shop data has the same shape, so
+the same dashboard works on real data.
+:::
+
+Outside Quarto, `ojs_define()` does not exist. As in book 2, a stand-in
+checks that the data is valid **JSON**, the text format the browser
+reads. `to_cols()` turns a DataFrame into one list per column.
+
+```{python}
+if "ojs_define" not in globals():          # plain Python, outside Quarto
+    def ojs_define(**data):
+        """Stand-in for Quarto's ojs_define: check that the data is valid JSON."""
+        json.dumps(data, allow_nan=False)
+        print("ojs_define:", ", ".join(f"{k} ({len(json.dumps(v)):,} bytes)"
+                                        for k, v in data.items()))
+
+def to_cols(df):
+    """Columns as plain lists for ojs_define: dates as text, missing values as None."""
+    out = df.copy()
+    for col in out.columns:
+        if pd.api.types.is_datetime64_any_dtype(out[col]):
+            out[col] = out[col].dt.strftime("%Y-%m-%d")
+    return out.astype(object).where(out.notna(), None).to_dict(orient="list")
+```
+
+## The numbers for 15 December
+
+### Sales by day, channel and region
+
+One query gives revenue and orders for every day, channel and region.
+Dates are compared as text, with `substr(CAST(... AS TEXT), 1, 10)`, so
+the SQL runs on both databases (@sec-ch19). We read to the end of
+December, because the as-of slider needs those days.
+
+```{python}
+SALES_SQL = """
+SELECT substr(CAST(order_date AS TEXT), 1, 10) AS day, channel, region,
+       COUNT(*) AS orders, SUM(merchandise) AS revenue
+FROM order_header
+WHERE status <> 'cancelled'
+  AND substr(CAST(order_date AS TEXT), 1, 10) BETWEEN :start AND :end
+GROUP BY substr(CAST(order_date AS TEXT), 1, 10), channel, region
+ORDER BY day, channel, region
+"""
+SESSIONS_SQL = """
+SELECT substr(CAST(date AS TEXT), 1, 10) AS day, SUM(sessions) AS sessions
+FROM web_funnel
+WHERE substr(CAST(date AS TEXT), 1, 10) BETWEEN :start AND :end
+GROUP BY substr(CAST(date AS TEXT), 1, 10)
+"""
+sales = query(engine, SALES_SQL, start="2024-10-01", end="2025-12-31")
+sales["day"] = pd.to_datetime(sales.day)
+sales["revenue"] = sales.revenue.round(2)
+sessions = query(engine, SESSIONS_SQL, start="2024-10-01", end="2025-12-31")
+sessions["day"] = pd.to_datetime(sessions.day)
+print(len(sales), "rows,", sales.region.nunique(), "regions,", sales.channel.nunique(), "channels")
+```
+
+From this small cube we build one row per day, with zero for a day
+without orders.
+
+```{python}
+web = sales[sales.channel == "web"].groupby("day")[["orders", "revenue"]].sum()
+days = (sales.groupby("day")[["orders", "revenue"]].sum()
+        .join(web.add_prefix("web_"))
+        .join(sessions.set_index("day"))
+        .reindex(pd.date_range("2024-10-01", "2025-12-31"), fill_value=0)
+        .fillna(0)
+        .astype({"orders": int, "web_orders": int, "sessions": int}))
+days.index.name = "day"
+
+def kpis_for(day):
+    """Revenue, orders, AOV and conversion for one day."""
+    r = days.loc[day]
+    return {"revenue": r.revenue, "orders": r.orders, "aov": r.revenue / r.orders,
+            "conversion": r.web_orders / r.sessions}
+
+pd.DataFrame({f"{YESTERDAY:%a %d %b %Y}": kpis_for(YESTERDAY),
+              f"{LAST_YEAR:%a %d %b %Y}": kpis_for(LAST_YEAR)}).round(4)
+```
+
+Yesterday brought about \$25,300 from 196 orders, against \$24,400
+from 181 orders on the same Sunday last year. Revenue is up about 4%,
+while the business grows about 14% a year (@sec-ch18). Conversion is
+unchanged, so the extra orders came from more visitors. But each order
+was smaller: the average order value fell about 4%.
+
+### Daily revenue, smoothed
+
+One day is noisy. A **moving average** smooths it: the mean of a day
+and the six days before it.
+
+$$
+\bar{R}_t = \frac{1}{7} \sum_{k=0}^{6} R_{t-k}
+$$
+
+- $R_t$ is the revenue on day $t$.
+- $\bar{R}_t$ is the 7-day moving average on day $t$.
+
+Each 7-day window holds every weekday once, so the weekly rhythm
+cancels out. In pandas it is `.rolling(7).mean()`.
+
+```{python}
+#| label: fig-daily-revenue
+#| fig-cap: "Daily revenue from 15 October to 14 December 2025, with the 7-day moving average and last year's 7-day average on the same weekdays (sample data). Black Friday and Cyber Monday tower over every other day."
+avg7 = days.revenue.rolling(7).mean()
+window = pd.date_range("2025-10-15", YESTERDAY)
+fig, ax = plt.subplots(figsize=(9, 4))
+ax.plot(window, days.revenue[window], color=ROSE, lw=1, label="Daily revenue")
+ax.plot(window, avg7[window], color=CORAL, lw=2.5, label="7-day average")
+ax.plot(window, avg7[window - pd.Timedelta(days=364)].values, color=GREY, lw=1.5,
+        ls="--", label="Last year, 7-day average")
+money_axis(ax)
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
+ax.set_ylabel("Revenue (USD)")
+ax.set_title(f"Daily revenue, as of {AS_OF:%d %B %Y}")
+ax.legend()
+plt.show()
+```
+
+Through November the coral line sits above the grey one, often by 10%
+or more. In the last days the gap shrinks to about 2%. December is not
+growing like the rest of the year.
+
+### Month to date against target
+
+The month's **target** is the revenue the team aims for. Real targets
+come from a budget. Our data has none, so we **assume** a rule: last
+year's revenue for the same month, plus 12%.
+
+$$
+T_m = (1 + g)\,R^{\text{LY}}_m, \qquad
+\hat{R}_m = \frac{R^{\text{MTD}}_m}{R^{\text{LY,MTD}}_m} \, R^{\text{LY}}_m
+$$
+
+- $R^{\text{LY}}_m$ is last year's revenue for the whole month $m$.
+- $g = 0.12$ is the growth we aim for, our assumption.
+- $T_m$ is the target for the month.
+- $R^{\text{MTD}}_m$ is **month-to-date** revenue: from the 1st up to
+  yesterday.
+- $R^{\text{LY,MTD}}_m$ is last year's revenue for the same dates.
+- $\hat{R}_m$ is a simple **projection** for the full month: the rest
+  grows like the part we have seen.
+
+```{python}
+TARGET_GROWTH = 0.12                       # an assumption: last year's month + 12%
+
+def month_view(as_of):
+    """Month to date, target and projection for the month of the day before as_of."""
+    y = as_of - pd.Timedelta(days=1)
+    start = y.replace(day=1)
+    ly_start, ly_y = start - pd.DateOffset(years=1), y - pd.DateOffset(years=1)
+    month_ly = days.loc[ly_start:ly_start + pd.offsets.MonthEnd(0), "revenue"].sum()
+    mtd = days.loc[start:y, "revenue"].sum()
+    mtd_ly = days.loc[ly_start:ly_y, "revenue"].sum()
+    target = (1 + TARGET_GROWTH) * month_ly
+    projection = mtd / mtd_ly * month_ly
+    return pd.Series({"mtd": mtd, "mtd_last_year": mtd_ly, "target": target,
+                      "projection": projection, "gap": projection - target})
+
+month_view(AS_OF).round(0)
+```
+
+The answer to question 2 is no. December's target is about \$952,000.
+After 14 days we have \$468,000, only 0.4% more than the same days
+last year. The projection lands near \$853,000, about \$98,000 short.
+
+Part of the gap is the calendar. In 2024, Sunday 1 December was part of
+the Cyber Weekend and brought about \$46,000. In 2025 that Sunday fell
+on 30 November. Comparing calendar dates hides such shifts, so explain
+a gap before the team panics.
+
+```{python}
+#| label: fig-mtd-target
+#| fig-cap: "Cumulative revenue in December 2025 up to 14 December (coral) against the target path, last year's December plus 12% (plum, dashed), sample data. The target is an assumption of this chapter."
+dec = pd.date_range("2025-12-01", "2025-12-31")
+target_path = days.loc["2024-12-01":"2024-12-31", "revenue"].cumsum().values * (1 + TARGET_GROWTH)
+actual = days.loc["2025-12-01":YESTERDAY, "revenue"].cumsum()
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(dec.day, target_path, color=PLUM, ls="--", lw=2, label="Target path (assumed)")
+ax.plot(actual.index.day, actual.values, color=CORAL, lw=2.5, label="Actual, month to date")
+ax.axvline(YESTERDAY.day, color=GREY, lw=1)
+money_axis(ax)
+ax.set_xlabel("Day of December")
+ax.set_ylabel("Cumulative revenue (USD)")
+ax.set_title("December 2025: month to date against target")
+ax.legend()
+plt.show()
+```
+
+### Late orders by region
+
+Question 3 needs two numbers. A lagging one: what share of last week's
+deliveries came after the promised date? A leading one: how many open
+orders are already past their promised date? Those customers will call
+today.
+
+```{python}
+LATE_SQL = """
+SELECT order_id, channel, region, promised_date, ship_date, delivery_date
+FROM order_header
+WHERE status <> 'cancelled'
+  AND substr(CAST(promised_date AS TEXT), 1, 10) BETWEEN :since AND :before
+"""
+promised = query(engine, LATE_SQL, since="2024-10-01", before="2025-12-31")
+for col in ["promised_date", "ship_date", "delivery_date"]:
+    promised[col] = pd.to_datetime(promised[col])
+
+def last_week(as_of):
+    """Orders delivered in the seven days before as_of."""
+    p = promised
+    return p[(p.delivery_date >= as_of - pd.Timedelta(days=7)) & (p.delivery_date < as_of)]
+
+def late_view(as_of):
+    """Late share of last week's deliveries, and open orders past their promised date."""
+    p, week = promised, last_week(as_of)
+    still_open = p[(p.promised_date < as_of) & (p.promised_date >= as_of - pd.Timedelta(days=30))
+                   & (p.delivery_date.isna() | (p.delivery_date >= as_of))]
+    return pd.DataFrame({
+        "late_share_7d": week.groupby("region").apply(
+            lambda g: (g.delivery_date > g.promised_date).mean(), include_groups=False),
+        "open_late": still_open.groupby("region").size()}).fillna(0)
+
+late_now, late_ly = late_view(AS_OF), late_view(AS_OF - pd.Timedelta(days=364))
+late_now.assign(late_share_last_year=late_ly.late_share_7d).round(3)
+```
+
+An order is open and late when its promised date has passed and it was
+not delivered before the as-of date. We rebuild this from dated
+columns. The `late` column in `order_header` is known only after
+delivery, so it would leak the future into our Monday morning.
+
+```{python}
+#| label: fig-late-region
+#| fig-cap: "Late orders by region as of 15 December 2025 (sample data). Left: open orders already past their promised date. Right: share of last week's deliveries that came late, this year (coral) and on the same days last year (grey)."
+order = late_now.sort_values("open_late").index
+y = np.arange(len(order))
+fig, axes = plt.subplots(1, 2, figsize=(10, 3.6), sharey=True)
+axes[0].barh(y, late_now.open_late[order], color=CORAL)
+axes[0].set_yticks(y, order)
+axes[0].set_title("Open orders past promised date")
+axes[0].set_xlabel("Orders")
+axes[1].barh(y + 0.2, late_now.late_share_7d[order], color=CORAL, height=0.4)
+axes[1].barh(y - 0.2, late_ly.late_share_7d[order], color=GREY, height=0.4)
+axes[1].xaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+axes[1].set_title("Late share of last week's deliveries")
+axes[1].set_xlabel("Coral: this year, grey: last year")
+plt.tight_layout()
+plt.show()
+```
+
+About 27% of last week's parcels came late, against about 16% on the
+same days last year. The South and the Northeast, the regions farthest
+from both fulfillment centers (@sec-ch10), have the most open late
+orders, and their late share doubled or tripled. The Midwest has the
+worst late share, about 35%. Customer service (D400) needs this list
+before the phones ring.
+
+### Stockout risk
+
+Question 4 uses `stock_weekly`, the Sunday stock count of every SKU in
+each center (@sec-ch17). We compare the count of 14 December with last
+week's orders. The **weeks of cover** is how long the stock lasts at
+that pace:
+
+$$
+\text{weeks of cover} = \frac{Q}{u}
+$$
+
+- $Q$ is the stock on hand on the last count.
+- $u$ is the number of units ordered from that center in the last seven days.
+
+```{python}
+STOCK_SQL = """
+SELECT s.sku, p.name, s.location, s.on_hand, s.on_order, COALESCE(u.units, 0) AS units_7d
+FROM stock_weekly s
+JOIN products p ON p.sku = s.sku
+LEFT JOIN (SELECT l.sku, h.ship_from, SUM(l.qty) AS units
+           FROM order_line l JOIN order_header h ON h.order_id = l.order_id
+           WHERE substr(CAST(h.order_date AS TEXT), 1, 10) >= :since
+             AND substr(CAST(h.order_date AS TEXT), 1, 10) < :as_of
+           GROUP BY l.sku, h.ship_from) u
+       ON u.sku = s.sku AND u.ship_from = s.location
+WHERE substr(CAST(s.week AS TEXT), 1, 10) = :week
+"""
+week_ago = (AS_OF - pd.Timedelta(days=7)).strftime("%Y-%m-%d")
+stock = query(engine, STOCK_SQL, since=week_ago, as_of=as_of, week="2025-12-14")
+stock["weeks_cover"] = (stock.on_hand / stock.units_7d.where(stock.units_7d > 0)).round(1)
+risk = stock[stock.on_hand < stock.units_7d].sort_values("units_7d", ascending=False)
+print(f"{(stock.on_hand == 0).sum()} of {len(stock)} SKU-center pairs at zero, "
+      f"{len(risk)} with less than one week of cover")
+risk.head(8)
+```
+
+The list is sorted by last week's demand. Merino beanies lead, with
+115 left in Denver and 262 ordered last week. Then come socks, the
+daypack, the rain poncho in Reno, and down jackets, fleece and trekking
+poles in Denver with nothing left. All the top rows have stock on
+order, so the buyers have done their part. For the stand-up the action
+is to stop advertising these items and point shoppers to what is in
+stock.
+
+### Returns this month
+
+Returns are lagging. The reasons matter more than the total, because
+each has a different owner: "wrong size" goes to the product pages,
+"damaged" to the warehouse, "arrived late" to the carrier.
+
+```{python}
+RETURNS_SQL = """
+SELECT reason, SUM(qty_returned) AS units, SUM(refund_amount) AS refunds
+FROM returns
+WHERE substr(CAST(return_date AS TEXT), 1, 10) >= :start
+  AND substr(CAST(return_date AS TEXT), 1, 10) < :as_of
+GROUP BY reason
+"""
+ret = query(engine, RETURNS_SQL, start="2025-12-01", as_of=as_of).set_index("reason")
+ret_ly = query(engine, RETURNS_SQL, start="2024-12-01", as_of="2024-12-15").set_index("reason")
+ret = ret.join(ret_ly.add_suffix("_ly")).sort_values("units").round(2)
+ret[["units", "units_ly"]] = ret[["units", "units_ly"]].astype(int)
+ret
+```
+
+```{python}
+#| label: fig-returns-reason
+#| fig-cap: "Units returned from 1 to 14 December, by reason, in 2025 (coral) and 2024 (grey), sample data."
+y = np.arange(len(ret))
+fig, ax = plt.subplots(figsize=(8, 3.4))
+ax.barh(y + 0.2, ret.units, height=0.4, color=CORAL, label="2025")
+ax.barh(y - 0.2, ret.units_ly, height=0.4, color=GREY, label="2024")
+ax.set_yticks(y, ret.index)
+ax.set_xlabel("Units returned, 1 to 14 December")
+ax.set_title("Returns this month by reason")
+ax.legend()
+plt.tight_layout()
+plt.show()
+```
+
+"Wrong size" leads and grew faster than sales: 147 units against 117
+last year. That points to the size advice on the product pages.
+
+### The KPI tiles
+
+A **KPI tile** is one number with a comparison, here with last year,
+and an arrow. "Up" is good for revenue and bad for late parcels, so
+each tile also says *better* or *worse*.
+
+```{python}
+def tile(name, now, before, fmt, good="up", points=False):
+    """One KPI tile: value, last year, change with an arrow, and better or worse."""
+    change = (round((now - before) * 100, 1) if points else round(now / before - 1, 3)) + 0.0
+    arrow = "▲" if change > 0 else "▼" if change < 0 else "="
+    verdict = "same" if change == 0 else "better" if (change > 0) == (good == "up") else "worse"
+    text = f"{change:+.1f} pts" if points else f"{change:+.1%}"
+    return {"KPI": name, "This year": fmt.format(now), "Last year": fmt.format(before),
+            "Change": f"{arrow} {text}", "Verdict": verdict}
+```
+
+```{python}
+k, k_ly, mv = kpis_for(YESTERDAY), kpis_for(LAST_YEAR), month_view(AS_OF)
+late_share = lambda d: (lambda w: (w.delivery_date > w.promised_date).mean())(last_week(d))
+stock_ly = query(engine, STOCK_SQL, since="2024-12-09", as_of="2024-12-16", week="2024-12-15")
+tiles = pd.DataFrame([
+    tile("Revenue yesterday", k["revenue"], k_ly["revenue"], "${:,.0f}"),
+    tile("Orders yesterday", k["orders"], k_ly["orders"], "{:,.0f}"),
+    tile("Average order value", k["aov"], k_ly["aov"], "${:,.2f}"),
+    tile("Conversion rate", k["conversion"], k_ly["conversion"], "{:.2%}", points=True),
+    tile("Revenue month to date", mv.mtd, mv.mtd_last_year, "${:,.0f}"),
+    tile("Late share, last 7 days", late_share(AS_OF), late_share(AS_OF - pd.Timedelta(days=364)),
+         "{:.1%}", good="down", points=True),
+    tile("SKU-centers out of stock", (stock.on_hand == 0).sum(),
+         (stock_ly.on_hand == 0).sum(), "{:,.0f}", good="down"),
+    tile("Units returned this month", ret.units.sum(), ret.units_ly.sum(), "{:,.0f}", good="down"),
+])
+tiles
+```
+
+Rates change in **points**: conversion from 2.1% to 2.2% is up 0.1
+points, or "up 5%", which sounds bigger. The tile row tells the story
+in five seconds: revenue a little up, the month behind target, late
+parcels and stockouts clearly worse.
+
+## Interactive views
+
+The static dashboard goes on the wall at the stand-up. The interactive
+views are for whoever asks "why?" afterwards.
+
+### View 1: daily revenue by region and channel
+
+We send the sales cube for October to December of both years.
+
+```{python}
+keep = sales.day.between("2024-10-01", "2025-01-01") | sales.day.between("2025-10-01", YESTERDAY)
+ojs_define(sales_cols=to_cols(sales[keep]),
+           trend_days=[d.strftime("%Y-%m-%d") for d in window],
+           region_list=sorted(sales.region.dropna().unique()),
+           book_colors={"coral": CORAL, "plum": PLUM, "sage": SAGE, "gold": GOLD,
+                        "sky": SKY, "rose": ROSE, "grey": GREY},
+           as_of_text=f"{AS_OF:%A %d %B %Y}")
+```
+
+The first OJS cell turns columns into rows. `shiftDay` moves a date
+written as text by a number of days.
+
+```{ojs}
+salesRows = transpose(sales_cols)
+fmtUSD = d3.format("$,.0f")
+fmtK = d => d3.format("$,.0f")(d / 1000) + "k"
+shiftDay = (s, n) => new Date(Date.parse(s) + n * 864e5).toISOString().slice(0, 10)
+```
+
+```{ojs}
+html`<p style="color: #5e5466;">Data as of <b>${as_of_text}</b>, before the first order of the day.</p>`
+```
+
+```{ojs}
+viewof trendRegion = Inputs.select(["All regions"].concat(region_list),
+  {label: "Region", value: "All regions"})
+```
+
+```{ojs}
+viewof trendChannel = Inputs.radio(["All channels", "web", "wholesale"],
+  {label: "Channel", value: "All channels"})
+```
+
+```{ojs}
+trendSeries = {
+  const picked = salesRows.filter(d =>
+    (trendRegion === "All regions" || d.region === trendRegion) &&
+    (trendChannel === "All channels" || d.channel === trendChannel))
+  const byDay = d3.rollup(picked, v => d3.sum(v, d => d.revenue), d => d.day)
+  const value = s => byDay.get(s) || 0
+  const avg7 = s => d3.mean(d3.range(7), k => value(shiftDay(s, -k)))
+  return trend_days.map(s => ({day: new Date(s), daily: value(s), avg7: avg7(s),
+                               ly7: avg7(shiftDay(s, -364))}))
+}
+```
+
+`value` returns zero for a day with no rows, so wholesale, with orders
+on only a few days, still gets correct averages.
+
+```{ojs}
+//| label: fig-ojs-trend
+//| fig-cap: "Interactive: daily revenue with its 7-day average and last year's 7-day average, 15 October to 14 December 2025 (sample data). Pick a region and a channel; the chart redraws in your browser."
+Plot.plot({
+  height: 320, marginLeft: 60,
+  x: {label: "Order date"},
+  y: {label: "Revenue (USD)", grid: true, tickFormat: fmtK},
+  color: {domain: ["Daily", "7-day average", "Last year, 7-day average"],
+          range: [book_colors.rose, book_colors.coral, book_colors.grey], legend: true},
+  marks: [
+    Plot.ruleY([0]),
+    Plot.lineY(trendSeries, {x: "day", y: "daily", stroke: d => "Daily", strokeWidth: 1}),
+    Plot.lineY(trendSeries, {x: "day", y: "ly7", stroke: d => "Last year, 7-day average",
+                             strokeDasharray: "4,3", strokeWidth: 1.5}),
+    Plot.lineY(trendSeries, {x: "day", y: "avg7", stroke: d => "7-day average",
+                             strokeWidth: 2.5, tip: true})
+  ]
+})
+```
+
+Try "South" with "web": this year's average runs about 9% above last
+year's from mid-October to Thanksgiving. Try "wholesale": the line is
+low and spiky, and it stays below last year's, because one shop has
+been on hold since September (@sec-ch18). The static twin shows two
+regions.
+
+```{python}
+#| label: fig-static-trend
+#| fig-cap: "Static twin of View 1: 7-day average of web revenue in the West and the Northeast, this year (coral) and last year (grey, dashed), sample data."
+fig, axes = plt.subplots(1, 2, figsize=(10, 3.6), sharey=True)
+for ax, region in zip(axes, ["West", "Northeast"]):
+    rows = sales[(sales.region == region) & (sales.channel == "web")]
+    s = rows.groupby("day").revenue.sum().reindex(days.index, fill_value=0).rolling(7).mean()
+    ax.plot(window, s[window], color=CORAL, lw=2.5, label="This year")
+    ax.plot(window, s[window - pd.Timedelta(days=364)].values, color=GREY, ls="--", label="Last year")
+    ax.set_title(f"{region}, web")
+money_axis(axes[0])
+axes[0].set_ylabel("Revenue, 7-day average (USD)")
+axes[0].legend()
+fig.autofmt_xdate()
+plt.tight_layout()
+plt.show()
+```
+
+### View 2: move the as-of date
+
+What did the dashboard say a week ago? A **slider** moves the as-of
+date from 2 November to 31 December 2025, and the browser repeats the
+rules of `kpis_for` and `month_view`.
+
+```{python}
+slider_days = [d.strftime("%Y-%m-%d") for d in pd.date_range("2025-11-02", "2025-12-31")]
+ojs_define(day_cols=to_cols(days[["orders", "revenue", "web_orders", "sessions"]]
+                           .round(2).reset_index()),
+           slider_days=slider_days, target_growth=TARGET_GROWTH, as_of_iso=as_of)
+```
+
+```{ojs}
+dayRows = transpose(day_cols)
+dayMap = new Map(dayRows.map(d => [d.day, d]))
+```
+
+```{ojs}
+viewof asOfIndex = Inputs.range([0, slider_days.length - 1],
+  {step: 1, value: slider_days.indexOf(as_of_iso), label: "Days after 2 November"})
+```
+
+```{ojs}
+snap = {
+  const asOf = slider_days[asOfIndex]
+  const y = shiftDay(asOf, -1)
+  const month = y.slice(0, 7)
+  const lyMonth = (+month.slice(0, 4) - 1) + month.slice(4)
+  const lyY = lyMonth + y.slice(7)
+  const sumRev = rows => d3.sum(rows, d => d.revenue)
+  const mtd = sumRev(dayRows.filter(d => d.day.slice(0, 7) === month && d.day <= y))
+  const mtdLy = sumRev(dayRows.filter(d => d.day.slice(0, 7) === lyMonth && d.day <= lyY))
+  const monthLy = sumRev(dayRows.filter(d => d.day.slice(0, 7) === lyMonth))
+  return {asOf, y, ly: shiftDay(y, -364), month, lyMonth, mtd, mtdLy,
+          target: monthLy * (1 + target_growth), projection: mtd / mtdLy * monthLy}
+}
+```
+
+```{ojs}
+html`<p>As of <b>${snap.asOf}</b>: month ${snap.month}, target ${fmtUSD(snap.target)},
+projection ${fmtUSD(snap.projection)}, gap <b>${fmtUSD(snap.projection - snap.target)}</b>.</p>`
+```
+
+```{ojs}
+snapRows = {
+  const g = (s, f) => (dayMap.get(s) || {})[f] || 0
+  const aov = s => g(s, "revenue") / g(s, "orders")
+  const conv = s => g(s, "web_orders") / g(s, "sessions")
+  const rows = [
+    ["Revenue yesterday", g(snap.y, "revenue"), g(snap.ly, "revenue"), fmtUSD],
+    ["Orders yesterday", g(snap.y, "orders"), g(snap.ly, "orders"), d3.format(",")],
+    ["Average order value", aov(snap.y), aov(snap.ly), d3.format("$,.2f")],
+    ["Conversion rate", conv(snap.y), conv(snap.ly), d3.format(".2%")],
+    ["Revenue month to date", snap.mtd, snap.mtdLy, fmtUSD]]
+  return rows.map(([kpi, now, before, f]) => ({kpi, now: f(now), before: f(before),
+    change: (now >= before ? "▲ " : "▼ ") + d3.format("+.1%")(now / before - 1)}))
+}
+```
+
+```{ojs}
+Inputs.table(snapRows, {header: {kpi: "KPI", now: "This year", before: "Last year",
+  change: "Change"}})
+```
+
+```{ojs}
+cumRows = {
+  let a = 0, b = 0
+  const lyCum = new Map(dayRows.filter(d => d.day.slice(0, 7) === snap.lyMonth)
+    .map(d => [d.day.slice(8), b += d.revenue * (1 + target_growth)]))
+  return dayRows.filter(d => d.day.slice(0, 7) === snap.month).map(d => ({
+    dom: +d.day.slice(8), target: lyCum.get(d.day.slice(8)),
+    actual: d.day <= snap.y ? (a += d.revenue) : null}))
+}
+```
+
+```{ojs}
+//| label: fig-ojs-asof
+//| fig-cap: "Interactive: month to date against the assumed target for any as-of date from 2 November to 31 December 2025 (sample data). Move the slider; the tiles, the summary line and the chart follow."
+Plot.plot({
+  height: 280, marginLeft: 70,
+  x: {label: "Day of the month"},
+  y: {label: "Cumulative revenue (USD)", grid: true, tickFormat: fmtK},
+  color: {domain: ["Target path", "Actual"], range: [book_colors.plum, book_colors.coral],
+          legend: true},
+  marks: [
+    Plot.lineY(cumRows, {x: "dom", y: "target", stroke: d => "Target path",
+                         strokeDasharray: "5,4", strokeWidth: 2}),
+    Plot.lineY(cumRows, {x: "dom", y: "actual", stroke: d => "Actual", strokeWidth: 2.5,
+                         tip: true}),
+    Plot.ruleY([0])
+  ]
+})
+```
+
+Slide to 1 December. "Yesterday" is 30 November, so the view shows all
+of November: about 12% above last year, helped by the Cyber Weekend
+Sunday, and only about \$1,600 short of target. One day later, December
+has one day, Cyber Monday, against a Cyber Weekend Sunday last year,
+and the projection jumps to \$1.7 million. Early in a month a
+projection is mostly noise. From 8 December it settles 9% to 10% below
+target. The static twin shows the five Monday mornings of December.
+
+```{python}
+mondays = pd.date_range("2025-12-01", "2025-12-29", freq="W-MON")
+twin = pd.DataFrame({d.strftime("%a %d %b"): month_view(d) for d in mondays}).T
+twin["vs target"] = (twin.projection / twin.target - 1).map("{:+.1%}".format)
+twin.round(0)
+```
+
+### View 3: what if conversion goes up?
+
+What would it take to reach the target? Pinecrest cannot create
+visitors in two weeks, but it can try to convert more of them, for
+example with a free-shipping banner. The rest of the month is:
+
+$$
+\hat{R}_{\text{rest}} = S \times c \times \bar{v} + W
+$$
+
+- $S$ is the forecast of web sessions: the sessions on the same dates
+  last year, times the growth in sessions over the last seven days.
+- $c$ is the conversion rate, the slider.
+- $\bar{v}$ is the average web order value of the last seven days.
+- $W$ is wholesale revenue on the same dates last year (generous, as
+  one shop is on hold).
+
+We use the last seven days, not the month to date, because Cyber Monday
+would inflate both rates.
+
+```{python}
+rest_ly = days.loc["2024-12-15":"2024-12-31"]               # same dates last year
+week = days.loc[AS_OF - pd.Timedelta(days=7):YESTERDAY]
+week_ly = days.loc[week.index - pd.Timedelta(days=364)]     # same weekdays last year
+whatif = {"rest_sessions": int(round(rest_ly.sessions.sum() * week.sessions.sum()
+                                     / week_ly.sessions.sum())),
+          "web_aov": round(float(week.web_revenue.sum() / week.web_orders.sum()), 2),
+          "wholesale_rest": round(float(rest_ly.revenue.sum() - rest_ly.web_revenue.sum()), 2),
+          "mtd": round(float(mv.mtd), 2), "target": round(float(mv.target), 2),
+          "current_rate": round(float(week.web_orders.sum() / week.sessions.sum()), 4)}
+needed = whatif["target"] - whatif["mtd"] - whatif["wholesale_rest"]
+whatif["needed_rate"] = round(float(needed / (whatif["rest_sessions"] * whatif["web_aov"])), 4)
+ojs_define(whatif=whatif)
+whatif
+```
+
+```{ojs}
+viewof whatIfRate = Inputs.range([0.015, 0.035], {value: whatif.current_rate, step: 0.0005,
+  label: "Conversion, 15 to 31 Dec", format: d3.format(".2%")})
+```
+
+```{ojs}
+whatIfParts = [
+  {part: "Month to date", value: whatif.mtd},
+  {part: "Web, rest of month", value: whatif.rest_sessions * whatIfRate * whatif.web_aov},
+  {part: "Wholesale, rest of month", value: whatif.wholesale_rest}]
+```
+
+```{ojs}
+html`<p>Projected December: <b>${fmtUSD(d3.sum(whatIfParts, d => d.value))}</b>,
+target ${fmtUSD(whatif.target)}. Conversion needed to reach the target:
+<b>${d3.format(".2%")(whatif.needed_rate)}</b>.</p>`
+```
+
+```{ojs}
+//| label: fig-ojs-whatif
+//| fig-cap: "Interactive: projected December 2025 revenue for a chosen conversion rate from 15 to 31 December (sample data). The plum line is the assumed target."
+Plot.plot({
+  height: 150, marginLeft: 20,
+  x: {label: "December 2025 revenue (USD)", grid: true, tickFormat: fmtK,
+      domain: [0, 1.25 * whatif.target]},
+  color: {domain: whatIfParts.map(d => d.part),
+          range: [book_colors.coral, book_colors.rose, book_colors.sage], legend: true},
+  marks: [
+    Plot.barX(whatIfParts, {x: "value", fill: "part", tip: true}),
+    Plot.ruleX([whatif.target], {stroke: book_colors.plum, strokeWidth: 3})
+  ]
+})
+```
+
+```{python}
+#| label: fig-static-whatif
+#| fig-cap: "Static twin of View 3: projected December 2025 revenue for conversion rates from 1.5% to 3.5% in the rest of the month (sample data). The dashed line is the assumed target; the dots mark the conversion so far and the conversion needed."
+rates = np.linspace(0.015, 0.035, 41)
+project = lambda c: whatif["mtd"] + whatif["rest_sessions"] * c * whatif["web_aov"] + whatif["wholesale_rest"]
+fig, ax = plt.subplots(figsize=(8, 3.8))
+ax.plot(rates, [project(c) for c in rates], color=CORAL, lw=2.5)
+ax.axhline(whatif["target"], color=PLUM, ls="--", label="Target (assumed)")
+for c, label, col in [(whatif["current_rate"], "so far", GREY), (whatif["needed_rate"], "needed", PLUM)]:
+    ax.plot(c, project(c), "o", color=col, ms=8)
+    ax.annotate(f"{label}: {c:.2%}", (c, project(c)), xytext=(8, -14), textcoords="offset points")
+ax.xaxis.set_major_formatter(lambda v, _: f"{v:.1%}")
+money_axis(ax)
+ax.set_xlabel("Web conversion rate, 15 to 31 December")
+ax.set_ylabel("Projected December revenue")
+ax.set_title("What it takes to reach the December target")
+ax.legend()
+plt.show()
+```
+
+At last week's conversion the projection is about \$842,000, close to
+the simple projection. To reach the target, conversion must rise from
+about 2.1% to about 2.9%, more than a third. The honest message: the
+target is out of reach, so save what can be saved, the late parcels and
+the stockouts.
+
+## Live numbers: replaying Black Friday
+
+Everything so far is built once a day. If the payment page breaks at
+one in the afternoon on Black Friday, the team must know before two.
+The first edition had a notebook for this: it used the Julia package
+OnlineStats to update statistics as new data arrived. We write the core
+of it in Python.
+
+### Running statistics with Welford's algorithm
+
+A **stream** is data that arrives one record at a time, such as orders
+from a checkout. We do not want to call `.mean()` on all orders after
+each new one. **Welford's algorithm** updates the count, mean and
+variance in place, one value at a time:
+
+$$
+n_k = n_{k-1} + 1, \qquad
+\delta = x_k - \mu_{k-1}, \qquad
+\mu_k = \mu_{k-1} + \frac{\delta}{n_k}, \qquad
+M_k = M_{k-1} + \delta\,(x_k - \mu_k)
+$$
+
+$$
+s^2_k = \frac{M_k}{n_k - 1}
+$$
+
+- $x_k$ is the new value, for example the value of the $k$-th order.
+- $n_k$ is the count after $k$ values.
+- $\mu_k$ is the running mean.
+- $\delta$ is how far the new value is from the old mean.
+- $M_k$ is the running sum of squared distances from the mean.
+- $s^2_k$ is the sample variance, and $s_k$, its square root, is the
+  **standard deviation**: the usual distance of a value from the mean.
+
+The shortcut "mean of the squares minus the square of the mean"
+subtracts two nearly equal big numbers and loses digits. Welford's
+update does not, so it stays accurate over millions of values.
+
+```{python}
+class RunningStats:
+    """Count, mean and variance of a stream, updated one value at a time (Welford)."""
+    def __init__(self):
+        self.n, self.mean, self.m2 = 0, 0.0, 0.0
+
+    def update(self, x):
+        self.n += 1
+        delta = x - self.mean
+        self.mean += delta / self.n
+        self.m2 += delta * (x - self.mean)
+
+    @property
+    def var(self):
+        return self.m2 / (self.n - 1) if self.n > 1 else 0.0
+
+    @property
+    def std(self):
+        return math.sqrt(self.var)
+```
+
+Each update costs the same small amount of work, however many orders
+came before. We check it against pandas on Black Friday 2025.
+
+```{python}
+STREAM_SQL = """
+SELECT h.order_id, h.order_ts, h.merchandise, c.demand_multiplier
+FROM order_header h
+JOIN calendar c ON c.date = h.order_date
+WHERE h.channel = 'web' AND h.status <> 'cancelled'
+  AND substr(CAST(h.order_date AS TEXT), 1, 10) BETWEEN :start AND :end
+ORDER BY h.order_ts, h.order_id
+"""
+stream = query(engine, STREAM_SQL, start="2025-10-31", end="2025-11-28")
+stream["order_ts"] = pd.to_datetime(stream.order_ts)
+stream["day"], stream["hour"] = stream.order_ts.dt.normalize(), stream.order_ts.dt.hour
+BLACK_FRIDAY = pd.Timestamp("2025-11-28")
+bf = stream[stream.day == BLACK_FRIDAY]
+rs = RunningStats()
+for value in bf.merchandise:
+    rs.update(value)
+print(f"Welford: n={rs.n} mean={rs.mean:.4f} std={rs.std:.4f}")
+print(f"pandas:  n={len(bf)} mean={bf.merchandise.mean():.4f} std={bf.merchandise.std():.4f}")
+```
+
+The two agree to the last digit shown.
+
+### What is normal for each hour?
+
+Orders follow the clock (@sec-ch18), so "normal" means normal *for
+that hour of the day*. We learn it from the four weeks before Black
+Friday, with one `RunningStats` per hour. Black Friday brings about 5.5
+times the orders of a normal day. The `calendar` table holds this
+**demand multiplier** for every day, so we divide each hour's count by
+it and scale back up on Black Friday. Counts of random arrivals spread
+with the square root of their level, so the spread grows with
+$\sqrt{m}$. This gives a **control limit**, a line below which an hour
+is abnormal:
+
+$$
+E_h = m\,\mu_h, \qquad L_h = m\,\mu_h - k\,\sqrt{m}\,s_h
+$$
+
+- $\mu_h$ and $s_h$ are the running mean and standard deviation of the
+  scaled order count in hour $h$ over the past four weeks.
+- $m$ is the demand multiplier of the day we watch, 5.5 on Black Friday.
+- $E_h$ is the expected number of orders in hour $h$.
+- $k = 3$ standard deviations, the usual choice for control charts.
+- $L_h$ is the lower control limit. An hour with fewer orders raises an
+  alert.
+
+```{python}
+history = stream[stream.day < BLACK_FRIDAY]
+counts = (history.groupby(["day", "hour"]).size().unstack(fill_value=0)
+          .reindex(columns=range(24), fill_value=0))
+day_mult = history.groupby("day").demand_multiplier.first()
+normal = {h: RunningStats() for h in range(24)}
+for day, row in counts.iterrows():                     # one past day at a time
+    for h in range(24):
+        normal[h].update(row[h] / day_mult[day])
+m, K = 5.5, 3
+limits = pd.DataFrame({"expected": [m * normal[h].mean for h in range(24)],
+                       "limit": [m * normal[h].mean - K * math.sqrt(m) * normal[h].std
+                                 for h in range(24)]})
+limits.round(1).T
+```
+
+At night the limit is below zero, so night hours never alert. That is
+fine: zero orders at four in the morning tells us nothing. From 8:00
+to 22:00 the limit is between about 13 and 35 orders an hour.
+
+### The replay
+
+The replay feeds Black Friday's orders one by one, in time order. It
+keeps live totals with a `RunningStats` on order value. When the clock
+passes the end of an hour, it compares that hour's count with the
+limit.
+
+```{python}
+def replay(orders, limits):
+    """Feed orders in time order; at the end of each hour check the control limit."""
+    today, log, hour, count = RunningStats(), [], 0, 0
+    def close(h, n):
+        lim = limits.loc[h]
+        log.append({"hour": h, "orders": n, "expected": round(lim.expected, 1),
+                    "limit": round(lim.limit, 1), "alert": n < lim.limit,
+                    "orders_today": today.n, "revenue_today": round(today.n * today.mean, 2),
+                    "aov_today": round(today.mean, 2)})
+    for ts, value in zip(orders.order_ts, orders.merchandise):
+        while ts.hour > hour:                          # the clock passed the end of an hour
+            close(hour, count)
+            hour, count = hour + 1, 0
+        today.update(value)
+        count += 1
+    for h in range(hour, 24):                          # close the rest of the day
+        close(h, count if h == hour else 0)
+    return pd.DataFrame(log)
+```
+
+The real day should raise no alert. To test the alert we run a **fire
+drill**: a copy of the day in which a made-up payment outage loses four
+out of five checkouts from 13:00 to 15:00.
+
+```{python}
+rng = np.random.default_rng(23)
+outage = bf.order_ts.dt.hour.isin([13, 14]) & (rng.random(len(bf)) < 0.8)
+normal_day, drill = replay(bf, limits), replay(bf[~outage], limits)
+print("Alerts on the real day:", normal_day.alert.sum())
+drill.loc[drill.alert | drill.hour.between(12, 15),
+          ["hour", "orders", "expected", "limit", "alert", "orders_today", "revenue_today"]]
+```
+
+The real day passes without an alert. In the drill, the alert fires
+when the 13:00 hour closes and again at 14:00. At 15:00 the count is
+back above the limit. The live totals keep running all the time.
+
+```{python}
+#| label: fig-bf-replay
+#| fig-cap: "Replay of Black Friday 2025, hour by hour (sample data). Bars: orders per hour in the fire drill, with a made-up payment outage from 13:00 to 15:00. Grey line: the real day. Plum: expected orders; dashed: the lower control limit. Coral bars raised an alert."
+fig, ax = plt.subplots(figsize=(9, 4))
+ax.bar(drill.hour, drill.orders, color=np.where(drill.alert, CORAL, SKY), alpha=0.8, label="Fire drill")
+ax.plot(normal_day.hour, normal_day.orders, color=GREY, lw=1.5, marker="o", ms=3, label="Real day")
+ax.plot(limits.index, limits.expected, color=PLUM, lw=2, label="Expected")
+ax.plot(limits.index, limits.limit.clip(lower=0), color=PLUM, ls="--", label="Lower limit")
+for h in drill.hour[drill.alert]:
+    ax.annotate("alert", (h, drill.orders[h]), xytext=(0, 4), textcoords="offset points",
+                ha="center", color=CORAL, fontsize=9)
+ax.set_xticks(range(0, 24, 2))
+ax.set_xlabel("Hour of the day")
+ax.set_ylabel("Orders")
+ax.set_title("Black Friday 2025 replay: orders per hour")
+ax.legend(ncols=2, fontsize=9)
+plt.show()
+```
+
+This simple rule waits for the hour to end, so an outage at 13:05 is
+found at 14:00. Live systems use 5- or 15-minute windows. It also never
+fires at night. Many stores add a second rule: no order for 30 minutes
+while the site has visitors.
+
+::: {.callout-tip title="In the real world"}
+Shop platforms have live views, such as Shopify's Live View, and
+analytics tools have real-time reports. Orders usually reach the ERP in
+batches, and stand-up numbers come from a data warehouse loaded
+overnight. An alert like ours belongs in the shop's monitoring, next to
+the checkout. Book 1, chapter 20, uses the same "far from normal" idea
+on monthly expenses.
+:::
+
+## Dashboard design tips
+
+- **Few numbers.** If nobody acts on a number, remove it.
+- **Always a comparison.** Last year on the same weekday, a target or a
+  limit.
+- **The same scale.** This year and last year on one axis, in the same
+  units.
+- **Better or worse, in words.** Never let an arrow or a colour carry the
+  message alone.
+- **A timestamp on every page.** Stale data that looks fresh is worse
+  than no data.
+- **Definitions on the page.** Bookings or shipped revenue? How is the
+  target set?
+- **The 5-second test** of book 1, chapter 19: after five seconds, can
+  the team say the main message?
+
+::: {.callout-warning title="Common mistakes"}
+- **Comparing calendar dates across years.** 14 December 2025 is a
+  Sunday, 14 December 2024 a Saturday. Use 364 days for daily numbers.
+- **Using final values in an as-of view.** The `late` column knows the
+  future. Rebuild the state from dated columns.
+- **Mixing percent and points.** From 2.0% to 2.5% is up 0.5 points, or
+  up 25%. Say which.
+- **Alerts that fire all the time.** If every hour is red, people stop
+  looking. Start with wide limits.
+:::
+
+## Summary
+
+- A sales dashboard answers the stand-up questions: what did we sell,
+  are we on track, what is late, what is out of stock.
+- Every KPI needs a written definition. **Lagging** indicators keep the
+  score; **leading** ones such as conversion and stockouts warn early.
+- Fix an **as-of date** in one variable, compare with the same weekday
+  364 days earlier, and rebuild every state from dated columns.
+- A **7-day moving average** removes the weekly rhythm. Month to date
+  against an assumed target and a projection answer "are we on track?".
+- `ojs_define()`, Inputs and Plot give a filter, an as-of slider and a
+  what-if slider, each with a static twin.
+- **Welford's algorithm** keeps running statistics of a stream. Per-hour
+  statistics give a **control limit**, tested with a Black Friday fire
+  drill.
+
+## Try it yourself
+
+1. Change `AS_OF` to Monday, 1 December 2025, the morning of Cyber
+   Monday. Which tiles change direction? Why is the month view about
+   November?
+2. Change `TARGET_GROWTH` to 0.08. Is December on track now? What
+   conversion rate does View 3 say you need?
+3. Add a tile for **new customers yesterday**, using the `new_customer`
+   column of `order_header`. Is it leading or lagging?
+4. Replay Cyber Monday 2025 (1 December, multiplier 4.5) with the same
+   hourly statistics. Then make a fire drill where only half the orders
+   are lost for one hour. Does the alert fire? Try $k = 2$.
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Dashboard | One screen of numbers and charts that answers repeated questions |
+| KPI | Key performance indicator: one number that shows how the business is going |
+| KPI tile | One KPI with a comparison, an arrow and better or worse |
+| Bookings | The value of orders placed, counted on the order date |
+| Lagging indicator | A number that tells what already happened, such as revenue |
+| Leading indicator | A number that moves first and warns, such as conversion or stockouts |
+| As-of date | The date a report treats as today |
+| Moving average | The mean of the last few values; 7 days removes the weekly rhythm |
+| Target | The revenue the team aims for; here an assumption, last year + 12% |
+| Projection | An estimate of the full month from the part already seen |
+| Points | The difference between two rates: 2.0% to 2.5% is 0.5 points |
+| Weeks of cover | How long the stock lasts at last week's pace |
+| Static twin | A fixed chart of an interactive view, for print and video |
+| Welford's algorithm | A way to update a running mean and variance one value at a time |
+| Standard deviation | The usual distance of a value from the mean |
+| Control limit | A line beyond which a value counts as abnormal |
+| Fire drill | A planned, made-up failure to test that an alert works |
