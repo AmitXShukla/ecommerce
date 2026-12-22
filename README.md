@@ -2,19 +2,24 @@
 
 By Amit Shukla
 
+## **[eBook](https://amitxshukla.github.io/ecommerce/)** | **[Download the PDF](https://github.com/user-attachments/files/36730432/E-commerce-from-Scratch.pdf)**
+<br/>
+
 > **About this edition (version 2.0)**
 >
 > This book is a revised edition of my earlier e-commerce project, eCommerce.ai, which was written in Julia in 2022 for a Retail 4.0 hackathon. The original book and code are at https://github.com/AmitXShukla/ecommerce/tree/v1-julia.
 >
 > Version 2.0 is rewritten in Python and posts every sale into the general ledger from book 1. It keeps the first edition's ideas, such as weather and events data, sales by region and item, revenue forecasting, items bought together and guided buying, and adds the full order to cash process: checkout, shipping, invoices, card payments, returns and collections.
 
-Part of the **ERP from Scratch** series ([General ledger](https://amitxshukla.github.io/GeneralLedger/), [Procure to pay](https://amitxshukla.github.io/P2P/), [E-commerce](https://amitxshukla.github.io/ecommerce/), [AI agents](https://amitxshukla.github.io/erpagents/)): build a working order to cash module in Python for an online store,
-post every sale into the general ledger from book 1, then use the data to understand customers,
-forecast sales with weather and holidays, recommend products and spot fraud. It starts from one
-question: how does an online store end up selling, on its biggest day of the year, stock it does not have?
+## **ERP from Scratch** series
+build a working general ledger in Python, then use statistics and machine learning on ledger data. 42 chapters in five parts.
+- [General ledger](https://amitxshukla.github.io/GeneralLedger/)
+- [Procure to pay](https://amitxshukla.github.io/P2P/)
+- [E-commerce](https://amitxshukla.github.io/ecommerce/)
+- [AI agents](https://amitxshukla.github.io/erpagents/)
 
-The book is written in simple English for developers who know basic Python
-and have no accounting or e-commerce background. Every chapter is also a YouTube episode.
+These books are written in simple English for developers who know basic Python
+and have no accounting background. Every chapter is also a YouTube episode.
 
 ## What is in this repository
 
