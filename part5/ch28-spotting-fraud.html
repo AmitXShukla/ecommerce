@@ -1,0 +1,2437 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>28&nbsp; Spotting fraud orders – E-commerce from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part5/ch29-late-payments-cash-forecast.html" rel="next">
+<link href="../part5/ch27-who-will-buy-again.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-0e35be057da232af0e20742afdc89ea5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch24-forecasting-revenue.html">Part 5: ML for e-commerce</a></li><li class="breadcrumb-item"><a href="../part5/ch28-spotting-fraud.html"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Spotting fraud orders</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">E-commerce from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/ecommerce" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the process</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-black-friday.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The day the shop sold what it did not have</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-look-sales.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first look at sales data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-order-to-cash.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What is order to cash</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The order to cash data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-catalog-prices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The product catalog and prices</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Selling and collecting</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-customers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Customers and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-cart-checkout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The shopping cart and checkout</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-sales-orders-reservation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Sales orders and stock reservation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-pick-pack-ship.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Pick, pack and ship</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-invoices-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Invoices and revenue recognition</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-card-payments-payouts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Card payments, payouts and fees</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-returns-refunds.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Returns, refunds and credit memos</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-credit-collections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Credit, terms and collections</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-aging-tax-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Receivables aging, sales tax and statements</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Demand and stock</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-weather-holidays-events.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Weather, holidays and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-inventory-online.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Inventory for online selling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-sample-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Sample data: three years of online selling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Analytics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-postgres-sales-questions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Postgres and sales questions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-customer-cohorts-clv.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Customers: cohorts, RFM and lifetime value</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-funnel-abandoned-carts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-promotions-pricing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Promotions and pricing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-dashboards-live-numbers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Sales dashboards and live numbers</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for e-commerce</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch24-forecasting-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Forecasting revenue with weather and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-items-bought-together.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-guided-buying.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Guided buying: product recommendations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-who-will-buy-again.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Who will buy again</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-spotting-fraud.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Spotting fraud orders</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-late-payments-cash-forecast.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Late payments and the cash forecast</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-rest-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">A REST API for the online store</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same module in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#an-order-at-314-in-the-morning" id="toc-an-order-at-314-in-the-morning" class="nav-link active" data-scroll-target="#an-order-at-314-in-the-morning"><span class="header-section-number">28.1</span> An order at 3:14 in the morning</a></li>
+  <li><a href="#card-fraud-and-who-pays-for-it" id="toc-card-fraud-and-who-pays-for-it" class="nav-link" data-scroll-target="#card-fraud-and-who-pays-for-it"><span class="header-section-number">28.2</span> Card fraud and who pays for it</a>
+  <ul class="collapse">
+  <li><a href="#approve-review-or-decline" id="toc-approve-review-or-decline" class="nav-link" data-scroll-target="#approve-review-or-decline"><span class="header-section-number">28.2.1</span> Approve, review or decline</a></li>
+  </ul></li>
+  <li><a href="#the-data" id="toc-the-data" class="nav-link" data-scroll-target="#the-data"><span class="header-section-number">28.3</span> The data</a>
+  <ul class="collapse">
+  <li><a href="#what-the-simulator-put-in" id="toc-what-the-simulator-put-in" class="nav-link" data-scroll-target="#what-the-simulator-put-in"><span class="header-section-number">28.3.1</span> What the simulator put in</a></li>
+  </ul></li>
+  <li><a href="#features-known-at-checkout" id="toc-features-known-at-checkout" class="nav-link" data-scroll-target="#features-known-at-checkout"><span class="header-section-number">28.4</span> Features known at checkout</a>
+  <ul class="collapse">
+  <li><a href="#split-by-time" id="toc-split-by-time" class="nav-link" data-scroll-target="#split-by-time"><span class="header-section-number">28.4.1</span> Split by time</a></li>
+  </ul></li>
+  <li><a href="#why-accuracy-is-useless-here" id="toc-why-accuracy-is-useless-here" class="nav-link" data-scroll-target="#why-accuracy-is-useless-here"><span class="header-section-number">28.5</span> Why accuracy is useless here</a></li>
+  <li><a href="#model-1-a-points-scorecard" id="toc-model-1-a-points-scorecard" class="nav-link" data-scroll-target="#model-1-a-points-scorecard"><span class="header-section-number">28.6</span> Model 1: a points scorecard</a></li>
+  <li><a href="#model-2-logistic-regression" id="toc-model-2-logistic-regression" class="nav-link" data-scroll-target="#model-2-logistic-regression"><span class="header-section-number">28.7</span> Model 2: logistic regression</a></li>
+  <li><a href="#model-3-gradient-boosting" id="toc-model-3-gradient-boosting" class="nav-link" data-scroll-target="#model-3-gradient-boosting"><span class="header-section-number">28.8</span> Model 3: gradient boosting</a>
+  <ul class="collapse">
+  <li><a href="#orders-to-review-per-day" id="toc-orders-to-review-per-day" class="nav-link" data-scroll-target="#orders-to-review-per-day"><span class="header-section-number">28.8.1</span> Orders to review per day</a></li>
+  </ul></li>
+  <li><a href="#choosing-the-thresholds-by-cost" id="toc-choosing-the-thresholds-by-cost" class="nav-link" data-scroll-target="#choosing-the-thresholds-by-cost"><span class="header-section-number">28.9</span> Choosing the thresholds by cost</a>
+  <ul class="collapse">
+  <li><a href="#the-cost-of-a-policy" id="toc-the-cost-of-a-policy" class="nav-link" data-scroll-target="#the-cost-of-a-policy"><span class="header-section-number">28.9.1</span> The cost of a policy</a></li>
+  <li><a href="#pick-on-2024-check-on-2025" id="toc-pick-on-2024-check-on-2025" class="nav-link" data-scroll-target="#pick-on-2024-check-on-2025"><span class="header-section-number">28.9.2</span> Pick on 2024, check on 2025</a></li>
+  </ul></li>
+  <li><a href="#fraud-in-the-ledger" id="toc-fraud-in-the-ledger" class="nav-link" data-scroll-target="#fraud-in-the-ledger"><span class="header-section-number">28.10</span> Fraud in the ledger</a></li>
+  <li><a href="#what-the-policy-would-have-saved-in-2025" id="toc-what-the-policy-would-have-saved-in-2025" class="nav-link" data-scroll-target="#what-the-policy-would-have-saved-in-2025"><span class="header-section-number">28.11</span> What the policy would have saved in 2025</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">28.12</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">28.13</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">28.14</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch24-forecasting-revenue.html">Part 5: ML for e-commerce</a></li><li class="breadcrumb-item"><a href="../part5/ch28-spotting-fraud.html"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Spotting fraud orders</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch28" class="quarto-section-identifier"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Spotting fraud orders</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What card fraud looks like at an online store, who pays for it, and the three answers to a risky order: approve, review or decline.</li>
+<li>How to build features that are known at checkout, and why chargebacks and ship dates must never be features.</li>
+<li>Why accuracy is useless when only one order in 200 is fraud, and how precision, recall and the precision-recall curve replace it.</li>
+<li>A points scorecard a person can read, then logistic regression and gradient boosting, all split by time.</li>
+<li>How to pick the threshold by cost, and how a stopped fraud order changes the general ledger.</li>
+</ul>
+<section id="an-order-at-314-in-the-morning" class="level2" data-number="28.1">
+<h2 data-number="28.1" class="anchored" data-anchor-id="an-order-at-314-in-the-morning"><span class="header-section-number">28.1</span> An order at 3:14 in the morning</h2>
+<p>It is Tuesday, 12 March 2024. At 3:14 a.m. a new account places an order on the Pinecrest Outfitters website. Three family tents and two down sleeping bags, express shipping, more than $1,600 with tax. The card is approved by the issuing bank. The billing address is in Ohio. The parcel should go to Florida.</p>
+<p>Nothing about this order is impossible. A family could be planning a big camping trip. But the store has seen orders like it before. Some of them ended, six weeks later, with a <strong>chargeback</strong>: the real card owner told the bank “I did not buy this”, the money went back, and the tents were gone (<a href="../part2/ch12-card-payments-payouts.html" class="quarto-xref"><span>Chapter 12</span></a>).</p>
+<p>The question for this chapter is simple to say:</p>
+<blockquote class="blockquote">
+<p>At checkout, before we ship, which orders look like card fraud, and what should we do with them?</p>
+</blockquote>
+<p>We answer it with three years of Pinecrest data. We build a scorecard that a person can read, then two machine learning models. Then we choose what to do with each score by counting dollars, not by guessing.</p>
+</section>
+<section id="card-fraud-and-who-pays-for-it" class="level2" data-number="28.2">
+<h2 data-number="28.2" class="anchored" data-anchor-id="card-fraud-and-who-pays-for-it"><span class="header-section-number">28.2</span> Card fraud and who pays for it</h2>
+<p><strong>Card fraud</strong> at an online store usually means a thief who has stolen card details and uses them to buy goods. Online orders are <strong>card-not-present</strong> payments: the store never sees the plastic card or the person. Card network rules generally put the loss of card-not-present fraud on the merchant, not on the issuing bank. So the store pays.</p>
+<p><a href="../part2/ch12-card-payments-payouts.html" class="quarto-xref"><span>Chapter 12</span></a> showed the chargeback in the ledger. Here is the full damage of one fraud order that ships:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>What we lose</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>The goods</td>
+<td>They are gone. We paid our supplier for them (cost of goods sold).</td>
+</tr>
+<tr class="even">
+<td>The carrier charge</td>
+<td>We paid UPS to deliver them to the thief.</td>
+</tr>
+<tr class="odd">
+<td>The card fee</td>
+<td>The processor kept 2.9% + $0.30 at capture and does not return it.</td>
+</tr>
+<tr class="even">
+<td>The $15 chargeback fee</td>
+<td>The processor charges it on every chargeback.</td>
+</tr>
+<tr class="odd">
+<td>The sales tax</td>
+<td>We collected it in the order total and still owe it to the state.</td>
+</tr>
+<tr class="even">
+<td>The sale amount</td>
+<td>The chargeback takes the whole payment back.</td>
+</tr>
+</tbody>
+</table>
+<p>The last line needs care. The sale amount was booked as revenue when we shipped. The chargeback takes that money back, so in the end we earned nothing. The real loss to profit is the goods, the carrier, the fees and the tax. We see this clearly in the ledger later in the chapter.</p>
+<p>The store can act before the parcel leaves. At checkout the card is only <strong>authorized</strong>, not charged (<a href="../part2/ch08-cart-checkout.html" class="quarto-xref"><span>Chapter 8</span></a>). If we cancel the order, we <strong>void</strong> the authorization and nothing has cost us anything. So there is a window between checkout and shipping where a decision is cheap.</p>
+<section id="approve-review-or-decline" class="level3" data-number="28.2.1">
+<h3 data-number="28.2.1" class="anchored" data-anchor-id="approve-review-or-decline"><span class="header-section-number">28.2.1</span> Approve, review or decline</h3>
+<p>Every web order gets a <strong>fraud score</strong> at checkout: a number that says how much it looks like fraud. Then one of three things happens.</p>
+<ul>
+<li><strong>Approve.</strong> Most orders. They go straight to the warehouse.</li>
+<li><strong>Review.</strong> A person on the fraud team looks at the order. They may call the shopper, send an email, or check the address. If it looks fine, they release it. If not, they cancel it.</li>
+<li><strong>Decline.</strong> The score is so high that we cancel at once.</li>
+</ul>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-fraud-flow" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-fraud-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-fraud-flow">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A[Shopper checks out] --&gt; B[Card authorized, no money moves]
+    B --&gt; C[Fraud score from checkout facts]
+    C --&gt;|score below review threshold| D[Approve]
+    C --&gt;|between the two thresholds| E[Review queue]
+    C --&gt;|score above decline threshold| F[Decline]
+    E --&gt;|looks genuine| D
+    E --&gt;|looks like fraud| F
+    D --&gt; G[Ship, invoice, capture the card]
+    F --&gt; H[Cancel the order, void the authorization]
+    G --&gt;|weeks later, if it was fraud| I[Chargeback: amount plus fee]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-fraud-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;28.1: What happens to a web order between checkout and shipping. The fraud score sends it to one of three paths. Only approved and released orders reach the warehouse, where the card is captured.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Each path has a cost. A review costs a few minutes of a person’s time. A decline of an honest shopper costs a sale, and maybe the customer. An approved fraud order costs the goods and fees. Our job is to find the two <strong>thresholds</strong> (the score cut-offs) that make the total cost as small as possible.</p>
+</section>
+</section>
+<section id="the-data" class="level2" data-number="28.3">
+<h2 data-number="28.3" class="anchored" data-anchor-id="the-data"><span class="header-section-number">28.3</span> The data</h2>
+<div id="f63ae3c8" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.linear_model <span class="im">import</span> LogisticRegression</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.ensemble <span class="im">import</span> HistGradientBoostingClassifier</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.preprocessing <span class="im">import</span> StandardScaler</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.pipeline <span class="im">import</span> make_pipeline</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> precision_recall_curve, average_precision_score</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.simulate <span class="im">import</span> cached_simulation, build_ledger</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.charts <span class="im">import</span> use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, GREY, money_axis</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>sim <span class="op">=</span> cached_simulation()</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>oh, ol <span class="op">=</span> sim[<span class="st">"order_header"</span>], sim[<span class="st">"order_line"</span>]</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>web <span class="op">=</span> oh[oh.channel <span class="op">==</span> <span class="st">"web"</span>].copy()</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>web.groupby(web.order_date.dt.year).agg(orders<span class="op">=</span>(<span class="st">"order_id"</span>, <span class="st">"size"</span>),</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>                                         fraud<span class="op">=</span>(<span class="st">"is_fraud"</span>, <span class="st">"sum"</span>),</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>                                         fraud_rate<span class="op">=</span>(<span class="st">"is_fraud"</span>, <span class="st">"mean"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">orders</th>
+<th data-quarto-table-cell-role="th">fraud</th>
+<th data-quarto-table-cell-role="th">fraud_rate</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">order_date</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2023</td>
+<td>32501</td>
+<td>160</td>
+<td>0.004923</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2024</td>
+<td>37644</td>
+<td>185</td>
+<td>0.004914</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025</td>
+<td>43121</td>
+<td>200</td>
+<td>0.004638</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The simulator from <a href="../part3/ch18-sample-data.html" class="quarto-xref"><span>Chapter 18</span></a> marks each web order with <code>is_fraud</code>. About one order in 200 is fraud: a few hundred orders in more than 100,000. Wholesale orders are never fraud, because the six shops buy on credit terms and are known to us, so we keep only web orders.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters and its shoppers are not real. The orders come from the simulator in <a href="../part3/ch18-sample-data.html" class="quarto-xref"><span>Chapter 18</span></a>, which plays out three years of an online store day by day. A small share of orders, 0.5%, is placed with a stolen card, and 85% of those that ship come back as chargebacks 20 to 60 days later, with a $15 fee. This mimics a real store, where fraud is rare, arrives as a dispute weeks after the sale, and costs the merchant the goods. Real ERP and processor data have the same tables (orders, order lines, payments, chargebacks), so everything you learn here works on real data too. The numbers are not facts about any real store.</p>
+</div>
+</div>
+<section id="what-the-simulator-put-in" class="level3" data-number="28.3.1">
+<h3 data-number="28.3.1" class="anchored" data-anchor-id="what-the-simulator-put-in"><span class="header-section-number">28.3.1</span> What the simulator put in</h3>
+<p>Before we build a model, we should know what it can find. We read <code>simulate.py</code>. A fraud order is different from an honest one in these ways, and in no others:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Signal</th>
+<th>Honest order</th>
+<th>Fraud order</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Customer</td>
+<td>new or returning</td>
+<td>always a new account</td>
+</tr>
+<tr class="even">
+<td>Time of day</td>
+<td>follows the normal day</td>
+<td>half between midnight and 6 a.m.</td>
+</tr>
+<tr class="odd">
+<td>Shipping</td>
+<td>8% express</td>
+<td>55% express</td>
+</tr>
+<tr class="even">
+<td>Bill-to state</td>
+<td>4% differ from the ship-to state</td>
+<td>70% differ</td>
+</tr>
+<tr class="odd">
+<td>Products</td>
+<td>the usual mix for the season and weather</td>
+<td>items of $140 or more are six times more likely</td>
+</tr>
+<tr class="even">
+<td>Lines</td>
+<td>one to five, mostly one</td>
+<td>one more line, up to four</td>
+</tr>
+<tr class="odd">
+<td>Quantity</td>
+<td>mostly 1</td>
+<td>2 or 3 of every item</td>
+</tr>
+<tr class="even">
+<td>Out of stock</td>
+<td>half the shoppers cancel the line</td>
+<td>always waits for the backorder</td>
+</tr>
+</tbody>
+</table>
+<p>Device, region and promo code are not chosen by a fraud rule. Fraud orders use WELCOME10 more often only because every fraud order is a new customer, and new customers get that code.</p>
+<p>This fraud is very easy to spot. Every signal points the same way, and the size of the basket alone gives most of it away. <strong>Real fraud is messier.</strong> Thieves test small orders first. They use the real owner’s billing address when they have it. They order at normal hours. And, most important, real fraud changes when you block it: when a store starts to review all night-time orders, the fraud moves to the evening. So expect our scores to be far better than any real fraud model, and read this chapter for the method, not for the numbers.</p>
+</section>
+</section>
+<section id="features-known-at-checkout" class="level2" data-number="28.4">
+<h2 data-number="28.4" class="anchored" data-anchor-id="features-known-at-checkout"><span class="header-section-number">28.4</span> Features known at checkout</h2>
+<p>A <strong>feature</strong> is a fact the model uses to predict. The <strong>label</strong> is the answer it learns: fraud or not. The most important rule is the <strong>moment of prediction</strong>. We score the order at checkout, so every feature must be known at checkout. Anything that happens later is off limits.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Known at checkout (allowed)</th>
+<th>Known only later (never a feature)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>New or returning customer</td>
+<td>Chargeback, and its date or reason</td>
+</tr>
+<tr class="even">
+<td>Hour of the order</td>
+<td>Ship date, delivery date, late flag</td>
+</tr>
+<tr class="odd">
+<td>Shipping method</td>
+<td>Order status (shipped, backordered, cancelled)</td>
+</tr>
+<tr class="even">
+<td>Bill-to and ship-to state</td>
+<td>Returns and refunds</td>
+</tr>
+<tr class="odd">
+<td>Lines, units, prices, merchandise total</td>
+<td>Payment capture and payout</td>
+</tr>
+<tr class="even">
+<td>Device, promo code</td>
+<td>Carrier cost of the parcel</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-warning callout-titled" title="Leakage: the model that knows the future">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Leakage: the model that knows the future
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Using a fact from after the moment of prediction is called <strong>data leakage</strong>. It is the most common mistake in fraud models. A chargeback is almost the definition of the label, so a model with “has a chargeback” as a feature looks perfect in testing and is useless at checkout, where no chargeback exists yet. Ship and delivery dates leak too, in a quieter way: an order that is still not shipped may be one the fraud team already stopped. In the sample data, fraud orders never cancel a line that is out of stock, so even the order status carries a trace of the answer.</p>
+</div>
+</div>
+<p>We build one row per web order. Line facts come from <code>order_line</code>, grouped by order. We use the unit price the shopper saw, which is known at checkout.</p>
+<div id="f1707eef" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> checkout_features(orders, lines):</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""One row per web order, using only facts known at checkout."""</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    per_order <span class="op">=</span> lines.assign(pricey<span class="op">=</span>lines.unit_price <span class="op">&gt;=</span> <span class="dv">140</span>).groupby(<span class="st">"order_id"</span>).agg(</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>        n_lines<span class="op">=</span>(<span class="st">"line_no"</span>, <span class="st">"size"</span>), units<span class="op">=</span>(<span class="st">"qty"</span>, <span class="st">"sum"</span>),</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>        max_price<span class="op">=</span>(<span class="st">"unit_price"</span>, <span class="st">"max"</span>), pricey_lines<span class="op">=</span>(<span class="st">"pricey"</span>, <span class="st">"sum"</span>))</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    f <span class="op">=</span> orders.merge(per_order, on<span class="op">=</span><span class="st">"order_id"</span>)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    X <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"new_customer"</span>: f.new_customer.astype(<span class="bu">int</span>),</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"night"</span>: (f.order_ts.dt.hour <span class="op">&lt;</span> <span class="dv">6</span>).astype(<span class="bu">int</span>),</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>        <span class="st">"express"</span>: (f.shipping_method <span class="op">==</span> <span class="st">"express"</span>).astype(<span class="bu">int</span>),</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>        <span class="st">"bill_differs"</span>: (f.bill_to_state <span class="op">!=</span> f.ship_to_state).astype(<span class="bu">int</span>),</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>        <span class="st">"n_lines"</span>: f.n_lines, <span class="st">"units"</span>: f.units,</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>        <span class="st">"merchandise"</span>: f.merchandise, <span class="st">"max_price"</span>: f.max_price,</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>        <span class="st">"pricey_lines"</span>: f.pricey_lines,</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>        <span class="st">"mobile"</span>: (f.device <span class="op">==</span> <span class="st">"mobile"</span>).astype(<span class="bu">int</span>),</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>        <span class="st">"welcome10"</span>: (f.promo_code <span class="op">==</span> <span class="st">"WELCOME10"</span>).astype(<span class="bu">int</span>)})</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> f, X</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>f, X <span class="op">=</span> checkout_features(web, ol)</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> f.is_fraud.astype(<span class="bu">int</span>).to_numpy()</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>year <span class="op">=</span> f.order_date.dt.year.to_numpy()</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(X.shape, <span class="st">"orders x features;"</span>, y.<span class="bu">sum</span>(), <span class="st">"fraud orders"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>(113266, 11) orders x features; 545 fraud orders</code></pre>
+</div>
+</div>
+<section id="split-by-time" class="level3" data-number="28.4.1">
+<h3 data-number="28.4.1" class="anchored" data-anchor-id="split-by-time"><span class="header-section-number">28.4.1</span> Split by time</h3>
+<p>Fraud changes over time, so we must test the way we will use the model: learn from the past, score the future. We train on 2023 and 2024 and test on 2025. We never shuffle orders across years.</p>
+<p>There is a second reason in fraud work. A chargeback arrives 20 to 60 days after shipping. On 1 January 2025, some December orders that are fraud do not have their chargeback yet. Their label is not <strong>mature</strong>. In a real store you stop the training window about two months before today. Our simulator knows the truth for every order, so we can skip this, but remember it.</p>
+<div id="0121120c" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>train, test <span class="op">=</span> year <span class="op">&lt;=</span> <span class="dv">2024</span>, year <span class="op">==</span> <span class="dv">2025</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"train: </span><span class="sc">{</span>train<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,}</span><span class="ss"> orders, </span><span class="sc">{</span>y[train]<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">}</span><span class="ss"> fraud"</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"test:  </span><span class="sc">{</span>test<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,}</span><span class="ss"> orders, </span><span class="sc">{</span>y[test]<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">}</span><span class="ss"> fraud"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>train: 70,145 orders, 345 fraud
+test:  43,121 orders, 200 fraud</code></pre>
+</div>
+</div>
+<p><a href="#fig-fraud-signals" class="quarto-xref">Figure&nbsp;<span>28.2</span></a> compares the training orders. Each pair of bars shows how often a flag is true among honest orders and among fraud orders.</p>
+<div id="cell-fig-fraud-signals" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>flags <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"New customer"</span>: X.new_customer <span class="op">==</span> <span class="dv">1</span>, <span class="st">"Night (0-6 a.m.)"</span>: X.night <span class="op">==</span> <span class="dv">1</span>,</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Express shipping"</span>: X.express <span class="op">==</span> <span class="dv">1</span>, <span class="st">"Bill-to state differs"</span>: X.bill_differs <span class="op">==</span> <span class="dv">1</span>,</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"6 units or more"</span>: X.units <span class="op">&gt;=</span> <span class="dv">6</span>, <span class="st">"Merchandise $500+"</span>: X.merchandise <span class="op">&gt;=</span> <span class="dv">500</span>,</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"2+ items of $140+"</span>: X.pricey_lines <span class="op">&gt;=</span> <span class="dv">2</span>})</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>share <span class="op">=</span> flags[train].groupby(y[train]).mean().T.rename(columns<span class="op">=</span>{<span class="dv">0</span>: <span class="st">"Honest"</span>, <span class="dv">1</span>: <span class="st">"Fraud"</span>})</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">4</span>))</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>pos <span class="op">=</span> np.arange(<span class="bu">len</span>(share))</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>ax.barh(pos <span class="op">+</span> <span class="fl">0.2</span>, share[<span class="st">"Honest"</span>] <span class="op">*</span> <span class="dv">100</span>, height<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span>SAGE, label<span class="op">=</span><span class="st">"Honest orders"</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>ax.barh(pos <span class="op">-</span> <span class="fl">0.2</span>, share[<span class="st">"Fraud"</span>] <span class="op">*</span> <span class="dv">100</span>, height<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span>CORAL, label<span class="op">=</span><span class="st">"Fraud orders"</span>)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(pos, share.index.<span class="bu">str</span>.replace(<span class="st">"$"</span>, <span class="vs">r"\$"</span>, regex<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>ax.invert_yaxis()</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Share of orders with the flag (%)"</span>)</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Fraud flags in the training orders"</span>)</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower right"</span>)</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-fraud-signals" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-fraud-signals-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch28-spotting-fraud_files/figure-html/fig-fraud-signals-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-fraud-signals-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;28.2: Share of training orders (2023 and 2024) with each flag, honest versus fraud. Every flag is much more common among fraud orders. The simulator built them that way.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="why-accuracy-is-useless-here" class="level2" data-number="28.5">
+<h2 data-number="28.5" class="anchored" data-anchor-id="why-accuracy-is-useless-here"><span class="header-section-number">28.5</span> Why accuracy is useless here</h2>
+<p><strong>Accuracy</strong> is the share of orders a model gets right. Look at the laziest possible model: “approve everything, nothing is fraud”.</p>
+<div id="d700dc2c" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>approve_all <span class="op">=</span> np.zeros(test.<span class="bu">sum</span>(), dtype<span class="op">=</span><span class="bu">int</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Accuracy of 'approve everything' in 2025: </span><span class="sc">{</span>(approve_all <span class="op">==</span> y[test])<span class="sc">.</span>mean()<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Accuracy of 'approve everything' in 2025: 99.54%</code></pre>
+</div>
+</div>
+<p>It is right on more than 99.5% of orders, and it never catches a single thief. When one class is this rare, the data is called <strong>imbalanced</strong>, and accuracy mostly measures how rare the rare class is. We need measures that look only at the fraud and at the orders we flag.</p>
+<p>Say a model flags some orders for a closer look. Count three groups:</p>
+<ul>
+<li><span class="math inline">\(TP\)</span>, <strong>true positives</strong>: flagged orders that really are fraud.</li>
+<li><span class="math inline">\(FP\)</span>, <strong>false positives</strong>: flagged orders that are honest.</li>
+<li><span class="math inline">\(FN\)</span>, <strong>false negatives</strong>: fraud orders that were not flagged.</li>
+</ul>
+<p><span class="math display">\[
+\text{precision} = \frac{TP}{TP + FP} \qquad \text{recall} = \frac{TP}{TP + FN}
+\]</span></p>
+<ul>
+<li><strong>Precision</strong> is the share of flagged orders that are really fraud. Low precision means the review team wastes time on honest shoppers.</li>
+<li><strong>Recall</strong> is the share of all fraud that we flag. Low recall means thieves get through.</li>
+</ul>
+<p>A lower threshold flags more orders: recall goes up and precision goes down. A <strong>precision-recall curve</strong> draws this trade-off for every threshold. Its area, called <strong>average precision</strong> (AP), sums it up in one number between 0 and 1. A model that guesses at random has an AP equal to the fraud rate, about 0.005.</p>
+<p>In Python, for a set of flags:</p>
+<div id="aa2ee8c0" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> precision_recall(flagged, is_fraud):</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    tp <span class="op">=</span> (flagged <span class="op">&amp;</span> (is_fraud <span class="op">==</span> <span class="dv">1</span>)).<span class="bu">sum</span>()</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    fp <span class="op">=</span> (flagged <span class="op">&amp;</span> (is_fraud <span class="op">==</span> <span class="dv">0</span>)).<span class="bu">sum</span>()</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    fn <span class="op">=</span> (<span class="op">~</span>flagged <span class="op">&amp;</span> (is_fraud <span class="op">==</span> <span class="dv">1</span>)).<span class="bu">sum</span>()</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> tp <span class="op">/</span> <span class="bu">max</span>(tp <span class="op">+</span> fp, <span class="dv">1</span>), tp <span class="op">/</span> <span class="bu">max</span>(tp <span class="op">+</span> fn, <span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="model-1-a-points-scorecard" class="level2" data-number="28.6">
+<h2 data-number="28.6" class="anchored" data-anchor-id="model-1-a-points-scorecard"><span class="header-section-number">28.6</span> Model 1: a points scorecard</h2>
+<p>Many fraud teams start with rules, and they keep them even after they add a model. A <strong>scorecard</strong> gives points for each warning sign and adds them up. A reviewer can see exactly why an order scored high.</p>
+<p>We could pick the points by feel. A better way is to let the training data set them. For each flag <span class="math inline">\(k\)</span> we compare how common it is among fraud orders and among honest orders:</p>
+<p><span class="math display">\[
+\text{points}_k = \operatorname{round}\left( \ln \frac{P(\text{flag}_k \mid \text{fraud})}{P(\text{flag}_k \mid \text{honest})} \right)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(P(\text{flag}_k \mid \text{fraud})\)</span> is the share of fraud orders with flag <span class="math inline">\(k\)</span>.</li>
+<li><span class="math inline">\(P(\text{flag}_k \mid \text{honest})\)</span> is the share of honest orders with it.</li>
+<li><span class="math inline">\(\ln\)</span> is the natural logarithm. A flag that is <span class="math inline">\(e \approx 2.7\)</span> times more common among fraud earns 1 point, <span class="math inline">\(e^2 \approx 7.4\)</span> times earns 2, <span class="math inline">\(e^3 \approx 20\)</span> times earns 3.</li>
+</ul>
+<p>This is the idea behind the <strong>weight of evidence</strong> used in credit scorecards. The same formula in Python, using the flags of the chart:</p>
+<div id="5877afd1" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>ratio <span class="op">=</span> share[<span class="st">"Fraud"</span>] <span class="op">/</span> share[<span class="st">"Honest"</span>]</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>points <span class="op">=</span> np.log(ratio).<span class="bu">round</span>().astype(<span class="bu">int</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>scorecard <span class="op">=</span> pd.DataFrame({<span class="st">"honest"</span>: share[<span class="st">"Honest"</span>].<span class="bu">round</span>(<span class="dv">3</span>),</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>                          <span class="st">"fraud"</span>: share[<span class="st">"Fraud"</span>].<span class="bu">round</span>(<span class="dv">3</span>),</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>                          <span class="st">"times_more_common"</span>: ratio.<span class="bu">round</span>(<span class="dv">1</span>), <span class="st">"points"</span>: points})</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>scorecard</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">honest</th>
+<th data-quarto-table-cell-role="th">fraud</th>
+<th data-quarto-table-cell-role="th">times_more_common</th>
+<th data-quarto-table-cell-role="th">points</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">New customer</td>
+<td>0.534</td>
+<td>1.000</td>
+<td>1.9</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Night (0-6 a.m.)</td>
+<td>0.048</td>
+<td>0.478</td>
+<td>9.9</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Express shipping</td>
+<td>0.080</td>
+<td>0.539</td>
+<td>6.7</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Bill-to state differs</td>
+<td>0.038</td>
+<td>0.684</td>
+<td>17.9</td>
+<td>3</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6 units or more</td>
+<td>0.044</td>
+<td>0.568</td>
+<td>12.9</td>
+<td>3</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Merchandise $500+</td>
+<td>0.030</td>
+<td>0.904</td>
+<td>30.0</td>
+<td>3</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2+ items of $140+</td>
+<td>0.037</td>
+<td>0.736</td>
+<td>19.7</td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The score of an order is the sum of the points of its flags. Here is how the scorecard does on the 2025 orders, for each cut-off.</p>
+<div id="2c7d8c2c" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>score <span class="op">=</span> flags.astype(<span class="bu">int</span>).to_numpy() <span class="op">@</span> points.to_numpy()</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> cut <span class="kw">in</span> <span class="bu">range</span>(points.<span class="bu">sum</span>(), <span class="dv">0</span>, <span class="op">-</span><span class="dv">2</span>):</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    flagged <span class="op">=</span> score[test] <span class="op">&gt;=</span> cut</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    prec, rec <span class="op">=</span> precision_recall(flagged, y[test])</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    rows.append({<span class="st">"review if score &gt;="</span>: cut, <span class="st">"orders flagged"</span>: flagged.<span class="bu">sum</span>(),</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"per day"</span>: <span class="bu">round</span>(flagged.<span class="bu">sum</span>() <span class="op">/</span> <span class="dv">365</span>, <span class="dv">1</span>),</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"precision"</span>: <span class="bu">round</span>(prec, <span class="dv">3</span>), <span class="st">"recall"</span>: <span class="bu">round</span>(rec, <span class="dv">3</span>)})</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(rows)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="8">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">review if score &gt;=</th>
+<th data-quarto-table-cell-role="th">orders flagged</th>
+<th data-quarto-table-cell-role="th">per day</th>
+<th data-quarto-table-cell-role="th">precision</th>
+<th data-quarto-table-cell-role="th">recall</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>17</td>
+<td>21</td>
+<td>0.1</td>
+<td>1.000</td>
+<td>0.105</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>15</td>
+<td>55</td>
+<td>0.2</td>
+<td>1.000</td>
+<td>0.275</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>13</td>
+<td>93</td>
+<td>0.3</td>
+<td>0.978</td>
+<td>0.455</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>11</td>
+<td>155</td>
+<td>0.4</td>
+<td>0.839</td>
+<td>0.650</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>9</td>
+<td>459</td>
+<td>1.3</td>
+<td>0.379</td>
+<td>0.870</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>7</td>
+<td>870</td>
+<td>2.4</td>
+<td>0.216</td>
+<td>0.940</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>5</td>
+<td>1872</td>
+<td>5.1</td>
+<td>0.104</td>
+<td>0.975</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>3</td>
+<td>7428</td>
+<td>20.4</td>
+<td>0.027</td>
+<td>1.000</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>1</td>
+<td>24197</td>
+<td>66.3</td>
+<td>0.008</td>
+<td>1.000</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Read it from the top. A high cut-off flags few orders, nearly all fraud, but misses many thieves. A low cut-off catches almost all fraud, but sends many honest orders to review. A table like this is the first thing a fraud team should build, because everyone can read it.</p>
+</section>
+<section id="model-2-logistic-regression" class="level2" data-number="28.7">
+<h2 data-number="28.7" class="anchored" data-anchor-id="model-2-logistic-regression"><span class="header-section-number">28.7</span> Model 2: logistic regression</h2>
+<p><strong>Logistic regression</strong> gives every feature a weight, adds them up, and turns the sum into a probability between 0 and 1:</p>
+<p><span class="math display">\[
+p = \frac{1}{1 + e^{-(b_0 + b_1 x_1 + b_2 x_2 + \dots + b_n x_n)}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(p\)</span> is the predicted chance that the order is fraud.</li>
+<li><span class="math inline">\(x_1, \dots, x_n\)</span> are the features of the order.</li>
+<li><span class="math inline">\(b_1, \dots, b_n\)</span> are the weights the model learns; <span class="math inline">\(b_0\)</span> is the starting point.</li>
+<li><span class="math inline">\(e\)</span> is Euler’s number, about 2.718. The fraction squeezes any sum into the range 0 to 1.</li>
+</ul>
+<p>It is a scorecard with weights learned from the data instead of rounded points. Money amounts are skewed (a few orders are very large), so we take their logarithm first. We also put every feature on the same scale, so the weights can be compared.</p>
+<div id="54550f02" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> log_money(X):</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> X.assign(merchandise<span class="op">=</span>np.log1p(X.merchandise), max_price<span class="op">=</span>np.log1p(X.max_price))</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>logit <span class="op">=</span> make_pipeline(StandardScaler(), LogisticRegression(max_iter<span class="op">=</span><span class="dv">1000</span>))</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>logit.fit(log_money(X[train]), y[train])</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>p_logit <span class="op">=</span> logit.predict_proba(log_money(X[test]))[:, <span class="dv">1</span>]</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>weights <span class="op">=</span> pd.Series(logit[<span class="op">-</span><span class="dv">1</span>].coef_[<span class="dv">0</span>], index<span class="op">=</span>X.columns).sort_values(ascending<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>weights.<span class="bu">round</span>(<span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<pre><code>merchandise     5.89
+new_customer    2.01
+units           1.97
+bill_differs    0.80
+express         0.62
+night           0.56
+pricey_lines    0.14
+mobile          0.12
+welcome10       0.02
+max_price      -1.65
+n_lines        -2.90
+dtype: float64</code></pre>
+</div>
+</div>
+<p>The largest weights go to the merchandise total, the new customer flag and the number of units. The bill-to state, express shipping and night hours follow. Device and promo code have weights near zero, as the simulator intended. The negative weights of the number of lines and the highest price are not “good signs”. These features overlap with the merchandise total, so the model uses them to correct it. When features overlap, read single weights with care.</p>
+</section>
+<section id="model-3-gradient-boosting" class="level2" data-number="28.8">
+<h2 data-number="28.8" class="anchored" data-anchor-id="model-3-gradient-boosting"><span class="header-section-number">28.8</span> Model 3: gradient boosting</h2>
+<p><strong>Gradient boosting</strong> builds many small decision trees, one after the other. Each new tree tries to fix the mistakes of the trees before it. It can find combinations, such as “new customer <em>and</em> two pricey items <em>and</em> express”, that a weighted sum cannot. We keep it small so it runs in about a second.</p>
+<div id="bb9a3ca2" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>boost <span class="op">=</span> HistGradientBoostingClassifier(max_iter<span class="op">=</span><span class="dv">200</span>, learning_rate<span class="op">=</span><span class="fl">0.05</span>, max_leaf_nodes<span class="op">=</span><span class="dv">15</span>,</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>                                       early_stopping<span class="op">=</span><span class="va">False</span>, random_state<span class="op">=</span><span class="dv">28</span>)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>boost.fit(X[train], y[train])</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>p_boost <span class="op">=</span> boost.predict_proba(X[test])[:, <span class="dv">1</span>]</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>results <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"average precision"</span>: [average_precision_score(y[test], s) <span class="cf">for</span> s <span class="kw">in</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>                          (score[test], p_logit, p_boost)],</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"accuracy at p &gt;= 0.5"</span>: [np.nan, ((p_logit <span class="op">&gt;=</span> <span class="fl">0.5</span>) <span class="op">==</span> y[test]).mean(),</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>                             ((p_boost <span class="op">&gt;=</span> <span class="fl">0.5</span>) <span class="op">==</span> y[test]).mean()]},</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    index<span class="op">=</span>[<span class="st">"Scorecard"</span>, <span class="st">"Logistic regression"</span>, <span class="st">"Gradient boosting"</span>])</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>results.<span class="bu">round</span>(<span class="dv">4</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="10">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">average precision</th>
+<th data-quarto-table-cell-role="th">accuracy at p &gt;= 0.5</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Scorecard</td>
+<td>0.7450</td>
+<td>NaN</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Logistic regression</td>
+<td>0.9885</td>
+<td>0.9997</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Gradient boosting</td>
+<td>0.9973</td>
+<td>0.9998</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Look at the accuracy column. Both models score above 99.9%, but so does almost any model on this data, so it tells us little. Average precision separates them. Recall the random baseline of about 0.005: all three are far above it.</p>
+<p><a href="#fig-pr-curve" class="quarto-xref">Figure&nbsp;<span>28.3</span></a> draws the three precision-recall curves.</p>
+<div id="cell-fig-pr-curve" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">4</span>))</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, s, color <span class="kw">in</span> [(<span class="st">"Scorecard"</span>, score[test], GOLD),</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>                       (<span class="st">"Logistic regression"</span>, p_logit, PLUM),</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>                       (<span class="st">"Gradient boosting"</span>, p_boost, CORAL)]:</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    prec, rec, _ <span class="op">=</span> precision_recall_curve(y[test], s)</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    ap <span class="op">=</span> average_precision_score(y[test], s)</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    ax.plot(rec, prec, color<span class="op">=</span>color, linewidth<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss"> (AP </span><span class="sc">{</span>ap<span class="sc">:.3f}</span><span class="ss">)"</span>)</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>ax.axhline(y[test].mean(), color<span class="op">=</span>GREY, linestyle<span class="op">=</span><span class="st">"--"</span>, linewidth<span class="op">=</span><span class="dv">1</span>, label<span class="op">=</span><span class="st">"Random guess"</span>)</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Recall: share of fraud flagged"</span>)</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Precision: share of flags that are fraud"</span>)</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Precision and recall, 2025 orders"</span>)</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower left"</span>)</span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-pr-curve" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-pr-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch28-spotting-fraud_files/figure-html/fig-pr-curve-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pr-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;28.3: Precision-recall curves on the 2025 test orders. Each point is one threshold. Further up and to the right is better. The scorecard has only a few possible scores, so its curve has steps.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The two models catch nearly all fraud with very few false alarms. The scorecard is clearly behind once recall passes about 60%. In real data all the curves sit much lower, because real fraud hides in combinations of weaker signals.</p>
+<section id="orders-to-review-per-day" class="level3" data-number="28.8.1">
+<h3 data-number="28.8.1" class="anchored" data-anchor-id="orders-to-review-per-day"><span class="header-section-number">28.8.1</span> Orders to review per day</h3>
+<p>The fraud team does not think in precision. It thinks in work: how many orders land in the queue each morning? <a href="#fig-review-per-day" class="quarto-xref">Figure&nbsp;<span>28.4</span></a> turns each threshold into orders per day.</p>
+<div id="cell-fig-review-per-day" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>cuts <span class="op">=</span> np.logspace(<span class="op">-</span><span class="dv">6</span>, <span class="dv">0</span>, <span class="dv">61</span>)[:<span class="op">-</span><span class="dv">1</span>]</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>per_day <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"flagged"</span>: [(p_boost <span class="op">&gt;=</span> c).<span class="bu">sum</span>() <span class="op">/</span> <span class="dv">365</span> <span class="cf">for</span> c <span class="kw">in</span> cuts],</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"fraud"</span>: [((p_boost <span class="op">&gt;=</span> c) <span class="op">&amp;</span> (y[test] <span class="op">==</span> <span class="dv">1</span>)).<span class="bu">sum</span>() <span class="op">/</span> <span class="dv">365</span> <span class="cf">for</span> c <span class="kw">in</span> cuts]}, index<span class="op">=</span>cuts)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">4</span>))</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>ax.plot(per_day.index, per_day.flagged, color<span class="op">=</span>PLUM, linewidth<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"Orders flagged"</span>)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>ax.plot(per_day.index, per_day.fraud, color<span class="op">=</span>CORAL, linewidth<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"Of which fraud"</span>)</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>ax.set_xscale(<span class="st">"log"</span>)</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(bottom<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Probability threshold (log scale)"</span>)</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Orders per day"</span>)</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Review queue size, gradient boosting, 2025"</span>)</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-review-per-day" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-review-per-day-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch28-spotting-fraud_files/figure-html/fig-review-per-day-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-review-per-day-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;28.4: Average orders flagged per day in 2025 for each probability threshold, and how many of them are fraud. Lower thresholds send more orders to review, mostly honest ones.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>At a threshold of 0.5, the queue holds about one order every two days, and almost all of them are fraud. Even at 0.001 it stays below one a day. Only at very low thresholds, near one in a million, does it grow to several orders a day. A real store with this many orders would see a much longer queue, because real scores are not so sure of themselves.</p>
+</section>
+</section>
+<section id="choosing-the-thresholds-by-cost" class="level2" data-number="28.9">
+<h2 data-number="28.9" class="anchored" data-anchor-id="choosing-the-thresholds-by-cost"><span class="header-section-number">28.9</span> Choosing the thresholds by cost</h2>
+<p>The default threshold of 0.5 has no business meaning. The right threshold depends on what each mistake costs. We need three numbers.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Cost</th>
+<th>What it is</th>
+<th>How we get it</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(L_i\)</span>, loss on a shipped fraud order</td>
+<td>goods + carrier charge + card fee + $15 chargeback fee + sales tax</td>
+<td>from the order, its lines and its shipment</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(R\)</span>, cost of one review</td>
+<td>a person’s time</td>
+<td><strong>assumption: $3 per review</strong></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(M_i\)</span>, cost of declining an honest order</td>
+<td>the gross margin we lose: merchandise minus cost of goods</td>
+<td>from the order and its lines</td>
+</tr>
+</tbody>
+</table>
+<p>We also need to know how good the reviewers are. <strong>Assumption: a reviewer catches 90% of the fraud orders sent to them</strong> and releases every honest order. We call this catch rate <span class="math inline">\(c\)</span>. Both assumptions are labelled in the code, so you can change them.</p>
+<div class="callout callout-style-default callout-important callout-titled" title="These two numbers are assumptions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+These two numbers are assumptions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The $3 review cost and the 90% catch rate are not in the sample data. They are round numbers for the example. A real fraud team measures its own: minutes per review times the cost of an hour, and how many reviewed orders still become chargebacks. A declined honest shopper may also never come back. We do not count that lost future value here, so our decline cost is on the low side.</p>
+</div>
+</div>
+<div id="c44ffb5b" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>REVIEW_COST <span class="op">=</span> <span class="fl">3.00</span>        <span class="co"># assumption: dollars of staff time per manual review</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>CATCH_RATE <span class="op">=</span> <span class="fl">0.90</span>         <span class="co"># assumption: share of reviewed fraud the team stops</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>CHARGEBACK_FEE <span class="op">=</span> <span class="fl">15.00</span>    <span class="co"># the processor's fee (@sec-ch12)</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>sh <span class="op">=</span> sim[<span class="st">"shipments"</span>]</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>cogs <span class="op">=</span> ol.assign(c<span class="op">=</span>ol.unit_cost <span class="op">*</span> (ol.qty <span class="op">-</span> ol.qty_cancelled)).groupby(<span class="st">"order_id"</span>).c.<span class="bu">sum</span>()</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>money_ <span class="op">=</span> f[[<span class="st">"order_id"</span>, <span class="st">"merchandise"</span>, <span class="st">"shipping_method"</span>, <span class="st">"total"</span>, <span class="st">"tax"</span>]].copy()</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>money_[<span class="st">"cogs"</span>] <span class="op">=</span> money_.order_id.<span class="bu">map</span>(cogs)</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>money_[<span class="st">"carrier"</span>] <span class="op">=</span> money_.order_id.<span class="bu">map</span>(sh.set_index(<span class="st">"order_id"</span>).carrier_cost)</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>money_[<span class="st">"carrier"</span>] <span class="op">=</span> money_.carrier.fillna(money_.groupby(<span class="st">"shipping_method"</span>).carrier.transform(<span class="st">"median"</span>))</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>card_fee <span class="op">=</span> money_.total <span class="op">*</span> <span class="fl">0.029</span> <span class="op">+</span> <span class="fl">0.30</span></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>loss <span class="op">=</span> (money_.cogs <span class="op">+</span> money_.carrier <span class="op">+</span> card_fee <span class="op">+</span> CHARGEBACK_FEE <span class="op">+</span> money_.tax).to_numpy()</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>margin <span class="op">=</span> (money_.merchandise <span class="op">-</span> money_.cogs).to_numpy()</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Mean loss on a fraud order: $</span><span class="sc">{</span>loss[y <span class="op">==</span> <span class="dv">1</span>]<span class="sc">.</span>mean()<span class="sc">:,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Mean margin on an honest order: $</span><span class="sc">{</span>margin[y <span class="op">==</span> <span class="dv">0</span>]<span class="sc">.</span>mean()<span class="sc">:,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Mean loss on a fraud order: $654.46
+Mean margin on an honest order: $86.89</code></pre>
+</div>
+</div>
+<p>The carrier charge is known only after shipping, so it is not a feature, but we may use it to price the damage. Orders that never shipped get the typical charge of their shipping method.</p>
+<section id="the-cost-of-a-policy" class="level3" data-number="28.9.1">
+<h3 data-number="28.9.1" class="anchored" data-anchor-id="the-cost-of-a-policy"><span class="header-section-number">28.9.1</span> The cost of a policy</h3>
+<p>A <strong>policy</strong> is a pair of thresholds: review from <span class="math inline">\(t_r\)</span>, decline from <span class="math inline">\(t_d\)</span>. For each order <span class="math inline">\(i\)</span> with score <span class="math inline">\(p_i\)</span> the cost is:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Action</th>
+<th>Fraud order</th>
+<th>Honest order</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Approve (<span class="math inline">\(p_i &lt; t_r\)</span>)</td>
+<td><span class="math inline">\(L_i\)</span></td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>Review (<span class="math inline">\(t_r \le p_i &lt; t_d\)</span>)</td>
+<td><span class="math inline">\(R + (1 - c) \cdot L_i\)</span></td>
+<td><span class="math inline">\(R\)</span></td>
+</tr>
+<tr class="odd">
+<td>Decline (<span class="math inline">\(p_i \ge t_d\)</span>)</td>
+<td>0</td>
+<td><span class="math inline">\(M_i\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>The total cost is the sum over all orders. Before any search, the table already tells us where the review threshold should be. Reviewing pays off when the expected saving is larger than the cost of the review:</p>
+<p><span class="math display">\[
+p \cdot c \cdot L &gt; R \quad\Longleftrightarrow\quad p &gt; \frac{R}{c \cdot L}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(p\)</span> is the chance the order is fraud.</li>
+<li><span class="math inline">\(c\)</span> is the catch rate, 0.9.</li>
+<li><span class="math inline">\(L\)</span> is the loss if the fraud ships, <span class="math inline">\(R\)</span> the review cost.</li>
+</ul>
+<p>With a loss of several hundred dollars and a $3 review, the break-even chance is below 1%. So we should review orders that are far less likely than 50% to be fraud. This is the main lesson of cost-based thresholds: when a miss is expensive and a check is cheap, check a lot.</p>
+<p>The same reasoning sets the decline threshold. Declining beats a review when the expected lost margin is smaller than the review cost plus the fraud the reviewer misses: <span class="math inline">\((1 - p) \cdot M &lt; R + p \cdot (1 - c) \cdot L\)</span>. With an average margin under $100 and a loss of several hundred dollars, that happens when <span class="math inline">\(p\)</span> is somewhere above one half. Rather than solve it order by order, we search a grid of both thresholds.</p>
+<div id="21a806d5" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> policy_cost(p, fraud, loss_i, margin_i, t_review, t_decline):</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Total cost of one policy on a set of scored orders."""</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>    review <span class="op">=</span> (p <span class="op">&gt;=</span> t_review) <span class="op">&amp;</span> (p <span class="op">&lt;</span> t_decline)</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>    decline <span class="op">=</span> p <span class="op">&gt;=</span> t_decline</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>    approve <span class="op">=</span> <span class="op">~</span>(review <span class="op">|</span> decline)</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>    is_fraud <span class="op">=</span> fraud <span class="op">==</span> <span class="dv">1</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pd.Series({</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"fraud losses"</span>: loss_i[is_fraud <span class="op">&amp;</span> approve].<span class="bu">sum</span>()</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>                        <span class="op">+</span> (<span class="dv">1</span> <span class="op">-</span> CATCH_RATE) <span class="op">*</span> loss_i[is_fraud <span class="op">&amp;</span> review].<span class="bu">sum</span>(),</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>        <span class="st">"review cost"</span>: REVIEW_COST <span class="op">*</span> review.<span class="bu">sum</span>(),</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>        <span class="st">"lost margin"</span>: margin_i[<span class="op">~</span>is_fraud <span class="op">&amp;</span> decline].<span class="bu">sum</span>(),</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>        <span class="st">"reviews per day"</span>: review.<span class="bu">sum</span>() <span class="op">/</span> <span class="dv">365</span>, <span class="st">"declines"</span>: decline.<span class="bu">sum</span>(),</span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>        <span class="st">"honest declined"</span>: (<span class="op">~</span>is_fraud <span class="op">&amp;</span> decline).<span class="bu">sum</span>()})</span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Break-even chance for the average fraud order: "</span></span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"</span><span class="sc">{</span>REVIEW_COST <span class="op">/</span> (CATCH_RATE <span class="op">*</span> loss[y <span class="op">==</span> <span class="dv">1</span>].mean())<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Break-even chance for the average fraud order: 0.0051</code></pre>
+</div>
+</div>
+<p>The function takes the scores, the labels, the losses <span class="math inline">\(L_i\)</span> and the margins <span class="math inline">\(M_i\)</span> of one year’s orders, and the two thresholds.</p>
+</section>
+<section id="pick-on-2024-check-on-2025" class="level3" data-number="28.9.2">
+<h3 data-number="28.9.2" class="anchored" data-anchor-id="pick-on-2024-check-on-2025"><span class="header-section-number">28.9.2</span> Pick on 2024, check on 2025</h3>
+<p>We must not choose the thresholds by looking at 2025, because that is our test. So we hold out 2024: we fit the model on 2023 alone, score 2024, and search for the cheapest pair of thresholds there. Then we use the model trained on 2023 and 2024 with those thresholds on 2025.</p>
+<div id="f2d7ce6c" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>fit23 <span class="op">=</span> HistGradientBoostingClassifier(max_iter<span class="op">=</span><span class="dv">200</span>, learning_rate<span class="op">=</span><span class="fl">0.05</span>, max_leaf_nodes<span class="op">=</span><span class="dv">15</span>,</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>                                       early_stopping<span class="op">=</span><span class="va">False</span>, random_state<span class="op">=</span><span class="dv">28</span>)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>fit23.fit(X[year <span class="op">==</span> <span class="dv">2023</span>], y[year <span class="op">==</span> <span class="dv">2023</span>])</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>val <span class="op">=</span> year <span class="op">==</span> <span class="dv">2024</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>p_val <span class="op">=</span> fit23.predict_proba(X[val])[:, <span class="dv">1</span>]</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>review_grid <span class="op">=</span> np.logspace(<span class="op">-</span><span class="dv">6</span>, <span class="op">-</span><span class="fl">0.1</span>, <span class="dv">50</span>)</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>decline_grid <span class="op">=</span> [<span class="fl">0.5</span>, <span class="fl">0.8</span>, <span class="fl">0.9</span>, <span class="fl">0.95</span>, <span class="fl">0.99</span>, <span class="fl">1.01</span>]     <span class="co"># 1.01 means "never decline"</span></span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>search <span class="op">=</span> pd.DataFrame([{<span class="st">"t_review"</span>: tr, <span class="st">"t_decline"</span>: td,</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>                        <span class="op">**</span>policy_cost(p_val, y[val], loss[val], margin[val], tr, td)}</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>                       <span class="cf">for</span> tr <span class="kw">in</span> review_grid <span class="cf">for</span> td <span class="kw">in</span> decline_grid <span class="cf">if</span> td <span class="op">&gt;</span> tr])</span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>search[<span class="st">"total"</span>] <span class="op">=</span> search[[<span class="st">"fraud losses"</span>, <span class="st">"review cost"</span>, <span class="st">"lost margin"</span>]].<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>best <span class="op">=</span> search.loc[search.total.idxmin()]</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>best[[<span class="st">"t_review"</span>, <span class="st">"t_decline"</span>, <span class="st">"total"</span>, <span class="st">"reviews per day"</span>, <span class="st">"declines"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="15">
+<pre><code>t_review             0.000338
+t_decline            0.800000
+total              956.432896
+reviews per day      0.189041
+declines           169.000000
+Name: 127, dtype: float64</code></pre>
+</div>
+</div>
+<p>Now the real test. We apply the chosen thresholds to the 2025 scores of the model trained on 2023 and 2024, and compare with two simple policies: approve every order, and review every order from a new customer.</p>
+<div id="180e5eeb" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>t_r, t_d <span class="op">=</span> best.t_review, best.t_decline</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>L, M <span class="op">=</span> loss[test], margin[test]</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>compare <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Approve everything"</span>: policy_cost(p_boost, y[test], L, M, <span class="fl">2.0</span>, <span class="fl">2.0</span>),</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Review all new customers"</span>: policy_cost(X.new_customer[test].to_numpy(), y[test], L, M, <span class="fl">0.5</span>, <span class="fl">2.0</span>),</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Model, chosen thresholds"</span>: policy_cost(p_boost, y[test], L, M, t_r, t_d)}).T</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>compare[<span class="st">"total"</span>] <span class="op">=</span> compare[[<span class="st">"fraud losses"</span>, <span class="st">"review cost"</span>, <span class="st">"lost margin"</span>]].<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>compare.<span class="bu">round</span>(<span class="dv">0</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">fraud losses</th>
+<th data-quarto-table-cell-role="th">review cost</th>
+<th data-quarto-table-cell-role="th">lost margin</th>
+<th data-quarto-table-cell-role="th">reviews per day</th>
+<th data-quarto-table-cell-role="th">declines</th>
+<th data-quarto-table-cell-role="th">honest declined</th>
+<th data-quarto-table-cell-role="th">total</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Approve everything</td>
+<td>129123.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>129123.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Review all new customers</td>
+<td>12912.0</td>
+<td>55617.0</td>
+<td>0.0</td>
+<td>51.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>68529.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Model, chosen thresholds</td>
+<td>242.0</td>
+<td>261.0</td>
+<td>367.0</td>
+<td>0.0</td>
+<td>194.0</td>
+<td>1.0</td>
+<td>870.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>“Approve everything” is what Pinecrest does today: every fraud order ships, and the losses run to six figures. Reviewing all new customers catches most fraud, but about half of all orders come from new customers, so the review bill is huge. The model’s scores are so sure of themselves that it declines most fraud orders outright, declines almost no honest ones, and sends fewer than a hundred orders a year to review. Its total cost is a few hundred dollars.</p>
+<p>That last result says more about the simulator than about fraud models. To see the trade-off a real team lives with, we draw the cost curve twice: once for the scorecard, where honest and fraud orders overlap, and once for the model. The scorecard team only reviews; it never declines on points alone.</p>
+<div id="ec66630a" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>sc_cuts <span class="op">=</span> np.arange(<span class="dv">1</span>, points.<span class="bu">sum</span>() <span class="op">+</span> <span class="dv">1</span>)</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>sc_cost <span class="op">=</span> pd.DataFrame([policy_cost(score[test].astype(<span class="bu">float</span>), y[test], L, M, c, <span class="dv">99</span>)</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>                        <span class="cf">for</span> c <span class="kw">in</span> sc_cuts], index<span class="op">=</span>sc_cuts)</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>curve <span class="op">=</span> pd.DataFrame([policy_cost(p_boost, y[test], L, M, tr, <span class="bu">max</span>(t_d, tr))</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>                      <span class="cf">for</span> tr <span class="kw">in</span> review_grid], index<span class="op">=</span>review_grid)</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> table <span class="kw">in</span> (sc_cost, curve):</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>    table[<span class="st">"total"</span>] <span class="op">=</span> table[[<span class="st">"fraud losses"</span>, <span class="st">"review cost"</span>, <span class="st">"lost margin"</span>]].<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>best_cut <span class="op">=</span> sc_cost.total.idxmin()</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Scorecard: cheapest cut-off </span><span class="sc">{</span>best_cut<span class="sc">}</span><span class="ss"> points, cost $</span><span class="sc">{</span>sc_cost<span class="sc">.</span>total<span class="sc">.</span><span class="bu">min</span>()<span class="sc">:,.0f}</span><span class="ss">, "</span></span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"</span><span class="sc">{</span>sc_cost<span class="sc">.</span>loc[best_cut, <span class="st">'reviews per day'</span>]<span class="sc">:.1f}</span><span class="ss"> reviews per day"</span>)</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Model: lowest point of the 2025 curve $</span><span class="sc">{</span>curve<span class="sc">.</span>total<span class="sc">.</span><span class="bu">min</span>()<span class="sc">:,.0f}</span><span class="ss"> "</span></span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"at threshold </span><span class="sc">{</span>curve<span class="sc">.</span>total<span class="sc">.</span>idxmin()<span class="sc">:.4f}</span><span class="ss">; chosen on 2024: </span><span class="sc">{</span>t_r<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Scorecard: cheapest cut-off 7 points, cost $18,553, 2.4 reviews per day
+Model: lowest point of the 2025 curve $711 at threshold 0.0054; chosen on 2024: 0.0003</code></pre>
+</div>
+</div>
+<div id="cell-fig-cost-curve" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="dv">4</span>))</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, table <span class="kw">in</span> <span class="bu">zip</span>(axes, (sc_cost, curve)):</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>    ax.plot(table.index, table.total, color<span class="op">=</span>PLUM, linewidth<span class="op">=</span><span class="fl">2.5</span>, label<span class="op">=</span><span class="st">"Total cost"</span>)</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>    ax.plot(table.index, table[<span class="st">"fraud losses"</span>], color<span class="op">=</span>CORAL, label<span class="op">=</span><span class="st">"Fraud losses"</span>)</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    ax.plot(table.index, table[<span class="st">"review cost"</span>], color<span class="op">=</span>SKY, label<span class="op">=</span><span class="st">"Review cost"</span>)</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>    ax.plot(table.index, table[<span class="st">"lost margin"</span>], color<span class="op">=</span>SAGE, label<span class="op">=</span><span class="st">"Lost margin"</span>)</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>    money_axis(ax)</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].axvline(best_cut, color<span class="op">=</span>GREY, linestyle<span class="op">=</span><span class="st">"--"</span>, linewidth<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_xlabel(<span class="st">"Review if score is at least"</span>)</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_ylabel(<span class="st">"Cost in 2025"</span>)</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_title(<span class="st">"Scorecard"</span>)</span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].legend(fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].axvline(t_r, color<span class="op">=</span>GREY, linestyle<span class="op">=</span><span class="st">"--"</span>, linewidth<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].set_xscale(<span class="st">"log"</span>)</span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].set_xlabel(<span class="st">"Review threshold (log scale)"</span>)</span>
+<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].set_title(<span class="st">"Gradient boosting"</span>)</span>
+<span id="cb26-17"><a href="#cb26-17" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-cost-curve" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cost-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch28-spotting-fraud_files/figure-html/fig-cost-curve-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cost-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;28.5: Total cost in 2025, split into fraud losses, review cost and lost margin. Left: the scorecard, reviewing every order at or above a cut-off. Right: gradient boosting, for each review threshold, with the decline threshold chosen on 2024. Dashed lines mark the chosen settings. A low cut-off pays for many reviews; a high one lets fraud ship.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The scorecard curve has the classic shape. On the left, a low cut-off sends thousands of honest orders to review, and the review bill climbs. On the right, a high cut-off lets fraud ship, and the losses climb. The cheapest cut-off sits in the valley between them. Even the scorecard cuts the loss of “approve everything” by a large share.</p>
+<p>The model’s curve sits far lower, and its bottom is wide and flat. The threshold chosen on 2024 is not exactly the cheapest one for 2025, but it costs only a little more, because it lies in that flat part. So the choice carried over to a new year. In a real store, check this every month, because fraud changes and the curve moves.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>The labels come from what you let through.</strong> Once a store declines orders, it never learns whether they were fraud. Next year’s training data only has labels for approved orders. Many teams approve a tiny random share of high-score orders on purpose, to keep learning.</li>
+<li><strong>Fraudsters react.</strong> A rule that works today pushes fraud to the places the rule does not look. Watch the fraud rate among approved orders, not only the model’s test score.</li>
+<li><strong>Processors help.</strong> Card processors run their own fraud scores and checks, such as the address check (AVS) and the card security code (CVV). A store’s own model adds what only the store knows: its customers, its products and its stock.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="fraud-in-the-ledger" class="level2" data-number="28.10">
+<h2 data-number="28.10" class="anchored" data-anchor-id="fraud-in-the-ledger"><span class="header-section-number">28.10</span> Fraud in the ledger</h2>
+<p>Every module in this series posts to the general ledger. What does a fraud order look like there? We build two fraud orders on a fresh Pinecrest and send them down two different paths of <a href="#fig-fraud-flow" class="quarto-xref">Figure&nbsp;<span>28.1</span></a>.</p>
+<p>The first one is the order from the start of the chapter, and it ships. A thief with a new account orders three family tents and two sleeping bags at night. We ship, invoice and capture the card. <code>fulfill()</code> does these three steps in one call. We call them one by one so the carrier charge posts too (<a href="../part2/ch10-pick-pack-ship.html" class="quarto-xref"><span>Chapter 10</span></a>). Then the processor pays out, and five weeks later the chargeback arrives.</p>
+<div id="2c3e2279" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c <span class="im">import</span> Customer</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.sample_data <span class="im">import</span> new_pinecrest</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>gl, o2c <span class="op">=</span> new_pinecrest()</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>o2c.add_customer(Customer(<span class="st">"CUS-300001"</span>, <span class="st">"Sample Thief"</span>, <span class="st">"web"</span>, <span class="st">"FL"</span>, email<span class="op">=</span><span class="st">"new1@example.com"</span>))</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>cart <span class="op">=</span> o2c.new_cart(<span class="st">"CART-900001"</span>, pd.Timestamp(<span class="st">"2024-03-12 03:14"</span>), <span class="st">"CUS-300001"</span>, <span class="st">"FL"</span>)</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>cart.add(<span class="st">"TNT-1002"</span>, <span class="dv">3</span>)</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>cart.add(<span class="st">"SLP-2001"</span>, <span class="dv">2</span>)</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>start <span class="op">=</span> <span class="bu">len</span>(gl.lines_frame())</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>o2c.checkout(<span class="st">"CART-900001"</span>, <span class="st">"SO-24900001"</span>, date(<span class="dv">2024</span>, <span class="dv">3</span>, <span class="dv">12</span>))</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>o2c.ship(<span class="st">"SHP-900001"</span>, <span class="st">"SO-24900001"</span>, date(<span class="dv">2024</span>, <span class="dv">3</span>, <span class="dv">13</span>), carrier<span class="op">=</span><span class="st">"UPS 2nd Day Air"</span>,</span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a>         post_carrier_cost<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a>o2c.invoice(<span class="st">"INV-900001"</span>, <span class="st">"SHP-900001"</span>)</span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a>o2c.receive_payment(<span class="st">"PMT-900001"</span>, date(<span class="dv">2024</span>, <span class="dv">3</span>, <span class="dv">13</span>), <span class="st">"INV-900001"</span>, method<span class="op">=</span><span class="st">"card"</span>)</span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a>o2c.payout(<span class="st">"PYO-240315"</span>, date(<span class="dv">2024</span>, <span class="dv">3</span>, <span class="dv">15</span>))</span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true" tabindex="-1"></a>o2c.chargeback(<span class="st">"CB-900001"</span>, date(<span class="dv">2024</span>, <span class="dv">4</span>, <span class="dv">17</span>), <span class="st">"PMT-900001"</span>, reason<span class="op">=</span><span class="st">"fraud"</span>)</span>
+<span id="cb27-17"><a href="#cb27-17" aria-hidden="true" tabindex="-1"></a>o2c.payout(<span class="st">"PYO-240418"</span>, date(<span class="dv">2024</span>, <span class="dv">4</span>, <span class="dv">18</span>))</span>
+<span id="cb27-18"><a href="#cb27-18" aria-hidden="true" tabindex="-1"></a>cols <span class="op">=</span> [<span class="st">"date"</span>, <span class="st">"reference"</span>, <span class="st">"account"</span>, <span class="st">"account_name"</span>, <span class="st">"debit"</span>, <span class="st">"credit"</span>]</span>
+<span id="cb27-19"><a href="#cb27-19" aria-hidden="true" tabindex="-1"></a>shipped <span class="op">=</span> gl.lines_frame().iloc[start:]</span>
+<span id="cb27-20"><a href="#cb27-20" aria-hidden="true" tabindex="-1"></a>shipped[cols]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="19">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">account_name</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>2024-03-13</td>
+<td>SHP-900001</td>
+<td>5000</td>
+<td>Cost of Goods Sold</td>
+<td>731.00</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>2024-03-13</td>
+<td>SHP-900001</td>
+<td>1300</td>
+<td>Inventory - Merchandise</td>
+<td>0.00</td>
+<td>731.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>2024-03-13</td>
+<td>SHP-900001</td>
+<td>6620</td>
+<td>Outbound Shipping</td>
+<td>44.75</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>2024-03-13</td>
+<td>SHP-900001</td>
+<td>2000</td>
+<td>Accounts Payable</td>
+<td>0.00</td>
+<td>44.75</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>2024-03-13</td>
+<td>INV-900001</td>
+<td>1100</td>
+<td>Accounts Receivable - Trade</td>
+<td>1658.90</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">9</td>
+<td>2024-03-13</td>
+<td>INV-900001</td>
+<td>4000</td>
+<td>Product Sales - Web</td>
+<td>0.00</td>
+<td>1565.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">10</td>
+<td>2024-03-13</td>
+<td>INV-900001</td>
+<td>2200</td>
+<td>Sales Tax Payable</td>
+<td>0.00</td>
+<td>93.90</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">11</td>
+<td>2024-03-13</td>
+<td>PMT-900001</td>
+<td>1050</td>
+<td>Card Payments Clearing</td>
+<td>1658.90</td>
+<td>0.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">12</td>
+<td>2024-03-13</td>
+<td>PMT-900001</td>
+<td>1100</td>
+<td>Accounts Receivable - Trade</td>
+<td>0.00</td>
+<td>1658.90</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">13</td>
+<td>2024-03-15</td>
+<td>PYO-240315</td>
+<td>1000</td>
+<td>Cash - Operating Bank</td>
+<td>1610.49</td>
+<td>0.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">14</td>
+<td>2024-03-15</td>
+<td>PYO-240315</td>
+<td>6510</td>
+<td>Card Processing Fees</td>
+<td>48.41</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">15</td>
+<td>2024-03-15</td>
+<td>PYO-240315</td>
+<td>1050</td>
+<td>Card Payments Clearing</td>
+<td>0.00</td>
+<td>1658.90</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">16</td>
+<td>2024-04-17</td>
+<td>CB-900001</td>
+<td>6650</td>
+<td>Chargeback Losses</td>
+<td>1673.90</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">17</td>
+<td>2024-04-17</td>
+<td>CB-900001</td>
+<td>1050</td>
+<td>Card Payments Clearing</td>
+<td>0.00</td>
+<td>1673.90</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">18</td>
+<td>2024-04-18</td>
+<td>PYO-240418</td>
+<td>1000</td>
+<td>Cash - Operating Bank</td>
+<td>0.00</td>
+<td>1673.90</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">19</td>
+<td>2024-04-18</td>
+<td>PYO-240418</td>
+<td>1050</td>
+<td>Card Payments Clearing</td>
+<td>1673.90</td>
+<td>0.00</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Follow the story in the entries:</p>
+<ol type="1">
+<li><strong>Checkout</strong> posts nothing. The card is only authorized.</li>
+<li><strong>Shipment</strong>: Dr 5000 cost of goods, Cr 1300 inventory. The tents leave. The carrier charge goes to 6620 and accounts payable.</li>
+<li><strong>Invoice</strong> and <strong>capture</strong>: the sale is booked as revenue in 4000, tax goes to 2200, and the money waits in 1050.</li>
+<li><strong>Payout</strong>: the bank gets the money minus the card fee in 6510.</li>
+<li><strong>Chargeback</strong>: Dr 6650 chargeback losses for the whole payment plus the $15 fee, Cr 1050.</li>
+<li><strong>Next payout</strong>: there is nothing to pay out, so the processor takes the chargeback from our bank. Cash goes down.</li>
+</ol>
+<p>What did this order do to profit? We add up the income statement accounts, revenue minus expenses.</p>
+<div id="949f32aa" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>pl <span class="op">=</span> shipped[shipped.account_type.isin([<span class="st">"revenue"</span>, <span class="st">"expense"</span>])]</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Effect on profit: $</span><span class="sc">{</span>(pl.credit <span class="op">-</span> pl.debit)<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>pl.groupby([<span class="st">"account"</span>, <span class="st">"account_name"</span>])[[<span class="st">"debit"</span>, <span class="st">"credit"</span>]].<span class="bu">sum</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Effect on profit: $-933.06</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="20">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">account_name</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4000</td>
+<td data-quarto-table-cell-role="th">Product Sales - Web</td>
+<td>0.00</td>
+<td>1565.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5000</td>
+<td data-quarto-table-cell-role="th">Cost of Goods Sold</td>
+<td>731.00</td>
+<td>0.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6510</td>
+<td data-quarto-table-cell-role="th">Card Processing Fees</td>
+<td>48.41</td>
+<td>0.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">6620</td>
+<td data-quarto-table-cell-role="th">Outbound Shipping</td>
+<td>44.75</td>
+<td>0.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6650</td>
+<td data-quarto-table-cell-role="th">Chargeback Losses</td>
+<td>1673.90</td>
+<td>0.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The revenue in 4000 and the sale amount inside 6650 cancel out. What is left is the loss from the table at the start of the chapter: the goods, the carrier, the card fee, the chargeback fee and the sales tax. That is why we priced <span class="math inline">\(L_i\)</span> this way.</p>
+<p>The second fraud order is caught. The score sends it to review, the reviewer cannot reach the shopper, and cancels it.</p>
+<div id="011d197c" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>o2c.add_customer(Customer(<span class="st">"CUS-300002"</span>, <span class="st">"Sample Thief"</span>, <span class="st">"web"</span>, <span class="st">"TX"</span>, email<span class="op">=</span><span class="st">"new2@example.com"</span>))</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>cart <span class="op">=</span> o2c.new_cart(<span class="st">"CART-900002"</span>, pd.Timestamp(<span class="st">"2024-03-20 02:40"</span>), <span class="st">"CUS-300002"</span>, <span class="st">"TX"</span>)</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>cart.add(<span class="st">"TNT-1002"</span>, <span class="dv">3</span>)</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>cart.add(<span class="st">"SLP-2001"</span>, <span class="dv">2</span>)</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>before <span class="op">=</span> <span class="bu">len</span>(gl.lines_frame())</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>o2c.checkout(<span class="st">"CART-900002"</span>, <span class="st">"SO-24900002"</span>, date(<span class="dv">2024</span>, <span class="dv">3</span>, <span class="dv">20</span>))</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>held <span class="op">=</span> o2c.reserved[(<span class="st">"TNT-1002"</span>, o2c.orders[<span class="st">"SO-24900002"</span>].location)]</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>o2c.cancel_order(<span class="st">"SO-24900002"</span>, date(<span class="dv">2024</span>, <span class="dv">3</span>, <span class="dv">20</span>), reason<span class="op">=</span><span class="st">"fraud review: no answer"</span>,</span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>                 by<span class="op">=</span><span class="st">"fraud-team"</span>)</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Tents reserved during review:"</span>, held)</span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Authorization:"</span>, o2c.authorizations[<span class="st">"SO-24900002"</span>].status)</span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Order status:"</span>, o2c.orders[<span class="st">"SO-24900002"</span>].status)</span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"New journal lines:"</span>, <span class="bu">len</span>(gl.lines_frame()) <span class="op">-</span> before)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Tents reserved during review: 3
+Authorization: voided
+Order status: cancelled
+New journal lines: 0</code></pre>
+</div>
+</div>
+<p>The authorization is voided, the tents go back to available stock, and not one journal line was posted. The order log keeps the record of who cancelled it and why, which is what an auditor would ask for. A held order costs the review time and nothing else. This is why the decision must happen before the warehouse ships.</p>
+</section>
+<section id="what-the-policy-would-have-saved-in-2025" class="level2" data-number="28.11">
+<h2 data-number="28.11" class="anchored" data-anchor-id="what-the-policy-would-have-saved-in-2025"><span class="header-section-number">28.11</span> What the policy would have saved in 2025</h2>
+<p>Now back to the full sample data. <code>build_ledger</code> from <a href="../part3/ch18-sample-data.html" class="quarto-xref"><span>Chapter 18</span></a> posts the chargebacks each month to account 6650: the lost amounts plus all the fees.</p>
+<div id="40eab178" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>big_gl <span class="op">=</span> build_ledger(sim)</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>cb_2025 <span class="op">=</span> <span class="bu">float</span>(big_gl.balance(<span class="st">"6650"</span>, date(<span class="dv">2025</span>, <span class="dv">12</span>, <span class="dv">31</span>)) <span class="op">-</span> big_gl.balance(<span class="st">"6650"</span>, date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">31</span>)))</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Chargeback losses (6650) in the 2025 ledger: $</span><span class="sc">{</span>cb_2025<span class="sc">:,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Chargeback losses (6650) in the 2025 ledger: $190,936.52</code></pre>
+</div>
+</div>
+<p>The ledger counts chargebacks by the date they arrive. Some of them belong to orders from late 2024, and some 2025 orders get their chargeback in 2026. To judge the policy, we follow the 2025 orders instead.</p>
+<div id="b0b35211" class="cell" data-execution_count="23">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>cb <span class="op">=</span> sim[<span class="st">"chargebacks"</span>]</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>cb <span class="op">=</span> cb[cb.reason <span class="op">==</span> <span class="st">"fraud"</span>].merge(f[[<span class="st">"order_id"</span>]].assign(row<span class="op">=</span>np.arange(<span class="bu">len</span>(f))), on<span class="op">=</span><span class="st">"order_id"</span>)</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>cb <span class="op">=</span> cb[test[cb.row]]</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>p_all <span class="op">=</span> np.full(<span class="bu">len</span>(f), np.nan)</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>p_all[test] <span class="op">=</span> p_boost</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>p_cb <span class="op">=</span> p_all[cb.row]</span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>stopped <span class="op">=</span> np.where(p_cb <span class="op">&gt;=</span> t_d, <span class="fl">1.0</span>, np.where(p_cb <span class="op">&gt;=</span> t_r, CATCH_RATE, <span class="fl">0.0</span>))</span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>pol <span class="op">=</span> compare.loc[<span class="st">"Model, chosen thresholds"</span>]</span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>saved <span class="op">=</span> pd.Series({</span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Fraud chargebacks on 2025 orders (amount + fee)"</span>: (cb.amount <span class="op">+</span> cb.fee).<span class="bu">sum</span>(),</span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Of these, expected to be stopped by the policy"</span>: ((cb.amount <span class="op">+</span> cb.fee) <span class="op">*</span> stopped).<span class="bu">sum</span>(),</span>
+<span id="cb34-12"><a href="#cb34-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Loss avoided (goods, carrier, fees, tax)"</span>: compare.loc[<span class="st">"Approve everything"</span>, <span class="st">"total"</span>]</span>
+<span id="cb34-13"><a href="#cb34-13" aria-hidden="true" tabindex="-1"></a>                                                <span class="op">-</span> pol[<span class="st">"fraud losses"</span>],</span>
+<span id="cb34-14"><a href="#cb34-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Less: review cost"</span>: <span class="op">-</span>pol[<span class="st">"review cost"</span>],</span>
+<span id="cb34-15"><a href="#cb34-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Less: margin lost on declined honest orders"</span>: <span class="op">-</span>pol[<span class="st">"lost margin"</span>]})</span>
+<span id="cb34-16"><a href="#cb34-16" aria-hidden="true" tabindex="-1"></a>saved[<span class="st">"Net saving to profit"</span>] <span class="op">=</span> saved.iloc[<span class="dv">2</span>:].<span class="bu">sum</span>()</span>
+<span id="cb34-17"><a href="#cb34-17" aria-hidden="true" tabindex="-1"></a>saved.<span class="bu">map</span>(<span class="kw">lambda</span> v: <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="23">
+<pre><code>Fraud chargebacks on 2025 orders (amount + fee)    191,968
+Of these, expected to be stopped by the policy     191,580
+Loss avoided (goods, carrier, fees, tax)           128,882
+Less: review cost                                     -261
+Less: margin lost on declined honest orders           -367
+Net saving to profit                               128,253
+dtype: str</code></pre>
+</div>
+</div>
+<p>Read the two halves separately.</p>
+<ul>
+<li>The first two lines are the <strong>ledger view</strong>. They show how much less would have landed in account 6650. This number is large, because a chargeback takes back the whole sale amount.</li>
+<li>The last lines are the <strong>profit view</strong>. A stopped fraud order also means a sale that is never booked as revenue. So the true gain is the loss we avoid (goods, carrier, fees and tax), minus the review bill and the margin on honest orders we declined.</li>
+</ul>
+<p>Finance sees the first number in the chargeback account. The owner should judge the project by the second.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Leaky features.</strong> Chargebacks, refunds, ship and delivery dates and order status are all known only after checkout.</li>
+<li><strong>Random train and test split.</strong> Fraud changes over time. Split by date, and leave room for chargebacks to arrive.</li>
+<li><strong>Judging by accuracy.</strong> On imbalanced data, “approve everything” wins on accuracy. Use precision, recall and cost.</li>
+<li><strong>Threshold 0.5 by default.</strong> The right threshold comes from the cost of each mistake, and it is often far below 0.5.</li>
+<li><strong>Counting the sale amount as the loss.</strong> The chargeback takes back revenue you booked. The profit loss is the goods, shipping, fees and tax.</li>
+<li><strong>Choosing the threshold on the test year.</strong> That makes the result look better than it will be. Pick on a hold-out year, test on the next.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="28.12">
+<h2 data-number="28.12" class="anchored" data-anchor-id="summary"><span class="header-section-number">28.12</span> Summary</h2>
+<ul>
+<li>Card-not-present fraud usually costs the merchant. A fraud order that ships loses the goods, the carrier charge, the card fee, a $15 chargeback fee and the sales tax.</li>
+<li>The window between checkout (authorization) and shipping (capture) is where a decision is cheap. A cancelled order voids the authorization and posts nothing.</li>
+<li>Features must be known at checkout. Chargebacks, ship dates, delivery dates and order status are leakage.</li>
+<li>With fraud at about 0.5% of orders, accuracy is useless. Precision, recall, the precision-recall curve and orders to review per day tell the real story.</li>
+<li>A points scorecard, built with the weight-of-evidence formula, is easy to read and already strong. Logistic regression and gradient boosting do better on the 2025 test orders.</li>
+<li>The thresholds come from costs: review when <span class="math inline">\(p &gt; R / (c \cdot L)\)</span>. We chose them on 2024 and checked them on 2025.</li>
+<li>The simulator’s fraud is far easier to spot than real fraud, and it never adapts. Real fraud models score lower and need watching every month.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="28.13">
+<h2 data-number="28.13" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">28.13</span> Try it yourself</h2>
+<ol type="1">
+<li>Make the fraud harder. Drop <code>merchandise</code>, <code>max_price</code>, <code>pricey_lines</code> and <code>units</code> from the features and refit both models. How much average precision do you lose? Which features take over? This is a rough picture of thieves who keep their baskets small.</li>
+<li>Change the assumptions: a review costs $8 and catches only 70% of fraud. Run the threshold search again. Does the review threshold go up or down? Does declining become more attractive?</li>
+<li>Use the order’s own loss instead of one threshold: review when <span class="math inline">\(p_i \cdot c \cdot L_i &gt; R\)</span>. Compare its 2025 cost with the two-threshold policy. Why can a per-order rule do better?</li>
+<li>Count the scorecard’s flags on the 2025 fraud orders that the model missed. What do these orders have in common? Would a person on the fraud team have caught them?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="28.14">
+<h2 data-number="28.14" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">28.14</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Card-not-present</td>
+<td>A card payment where the store never sees the card or the person, such as an online order</td>
+</tr>
+<tr class="even">
+<td>Chargeback</td>
+<td>The card owner disputes a payment and the bank takes the money back from the store, plus a fee</td>
+</tr>
+<tr class="odd">
+<td>Fraud score</td>
+<td>A number given at checkout that says how much an order looks like fraud</td>
+</tr>
+<tr class="even">
+<td>Review queue</td>
+<td>Orders held for a person to check before they ship</td>
+</tr>
+<tr class="odd">
+<td>Threshold</td>
+<td>The score cut-off where the action changes: approve, review or decline</td>
+</tr>
+<tr class="even">
+<td>Data leakage</td>
+<td>Using facts from after the moment of prediction as features</td>
+</tr>
+<tr class="odd">
+<td>Imbalanced data</td>
+<td>Data where one class is very rare, such as fraud</td>
+</tr>
+<tr class="even">
+<td>Precision</td>
+<td>Of the flagged orders, the share that are really fraud</td>
+</tr>
+<tr class="odd">
+<td>Recall</td>
+<td>Of the fraud orders, the share that were flagged</td>
+</tr>
+<tr class="even">
+<td>Average precision</td>
+<td>The area under the precision-recall curve, one number from 0 to 1</td>
+</tr>
+<tr class="odd">
+<td>Scorecard</td>
+<td>A list of warning signs with points, added up into a score</td>
+</tr>
+<tr class="even">
+<td>Weight of evidence</td>
+<td>The log of how much more common a flag is in one class than the other</td>
+</tr>
+<tr class="odd">
+<td>Label maturity</td>
+<td>Waiting until the outcome (here, the chargeback) has had time to arrive</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/ecommerce\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part5/ch27-who-will-buy-again.html" class="pagination-link" aria-label="Who will buy again">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Who will buy again</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part5/ch29-late-payments-cash-forecast.html" class="pagination-link" aria-label="Late payments and the cash forecast">
+        <span class="nav-page-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Late payments and the cash forecast</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>5&nbsp; The order to cash data model – E-commerce from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part1/ch06-catalog-prices.html" rel="next">
+<link href="../part1/ch04-setting-up.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-0e35be057da232af0e20742afdc89ea5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-black-friday.html">Part 1: The story and the process</a></li><li class="breadcrumb-item"><a href="../part1/ch05-data-model.html"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The order to cash data model</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">E-commerce from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/ecommerce" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the process</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-black-friday.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The day the shop sold what it did not have</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-look-sales.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first look at sales data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-order-to-cash.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What is order to cash</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The order to cash data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-catalog-prices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The product catalog and prices</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Selling and collecting</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-customers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Customers and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-cart-checkout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The shopping cart and checkout</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-sales-orders-reservation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Sales orders and stock reservation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-pick-pack-ship.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Pick, pack and ship</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-invoices-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Invoices and revenue recognition</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-card-payments-payouts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Card payments, payouts and fees</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-returns-refunds.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Returns, refunds and credit memos</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-credit-collections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Credit, terms and collections</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-aging-tax-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Receivables aging, sales tax and statements</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Demand and stock</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-weather-holidays-events.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Weather, holidays and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-inventory-online.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Inventory for online selling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-sample-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Sample data: three years of online selling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Analytics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-postgres-sales-questions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Postgres and sales questions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-customer-cohorts-clv.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Customers: cohorts, RFM and lifetime value</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-funnel-abandoned-carts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-promotions-pricing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Promotions and pricing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-dashboards-live-numbers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Sales dashboards and live numbers</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for e-commerce</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch24-forecasting-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Forecasting revenue with weather and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-items-bought-together.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-guided-buying.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Guided buying: product recommendations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-who-will-buy-again.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Who will buy again</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-spotting-fraud.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Spotting fraud orders</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-late-payments-cash-forecast.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Late payments and the cash forecast</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-rest-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">A REST API for the online store</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same module in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#where-is-my-jacket" id="toc-where-is-my-jacket" class="nav-link active" data-scroll-target="#where-is-my-jacket"><span class="header-section-number">5.1</span> “Where is my jacket?”</a></li>
+  <li><a href="#master-data-and-transaction-data" id="toc-master-data-and-transaction-data" class="nav-link" data-scroll-target="#master-data-and-transaction-data"><span class="header-section-number">5.2</span> Master data and transaction data</a></li>
+  <li><a href="#header-and-line-tables" id="toc-header-and-line-tables" class="nav-link" data-scroll-target="#header-and-line-tables"><span class="header-section-number">5.3</span> Header and line tables</a></li>
+  <li><a href="#keys-and-statuses" id="toc-keys-and-statuses" class="nav-link" data-scroll-target="#keys-and-statuses"><span class="header-section-number">5.4</span> Keys and statuses</a></li>
+  <li><a href="#the-physical-model" id="toc-the-physical-model" class="nav-link" data-scroll-target="#the-physical-model"><span class="header-section-number">5.5</span> The physical model</a></li>
+  <li><a href="#the-life-of-a-status" id="toc-the-life-of-a-status" class="nav-link" data-scroll-target="#the-life-of-a-status"><span class="header-section-number">5.6</span> The life of a status</a>
+  <ul class="collapse">
+  <li><a href="#the-quantities-on-an-order-line" id="toc-the-quantities-on-an-order-line" class="nav-link" data-scroll-target="#the-quantities-on-an-order-line"><span class="header-section-number">5.6.1</span> The quantities on an order line</a></li>
+  </ul></li>
+  <li><a href="#black-friday-at-pinecrest" id="toc-black-friday-at-pinecrest" class="nav-link" data-scroll-target="#black-friday-at-pinecrest"><span class="header-section-number">5.7</span> Black Friday at Pinecrest</a>
+  <ul class="collapse">
+  <li><a href="#orders-on-black-friday" id="toc-orders-on-black-friday" class="nav-link" data-scroll-target="#orders-on-black-friday"><span class="header-section-number">5.7.1</span> Orders on Black Friday</a></li>
+  <li><a href="#ship-bill-and-collect" id="toc-ship-bill-and-collect" class="nav-link" data-scroll-target="#ship-bill-and-collect"><span class="header-section-number">5.7.2</span> Ship, bill and collect</a></li>
+  </ul></li>
+  <li><a href="#the-tables" id="toc-the-tables" class="nav-link" data-scroll-target="#the-tables"><span class="header-section-number">5.8</span> The tables</a>
+  <ul class="collapse">
+  <li><a href="#checking-the-rules" id="toc-checking-the-rules" class="nav-link" data-scroll-target="#checking-the-rules"><span class="header-section-number">5.8.1</span> Checking the rules</a></li>
+  </ul></li>
+  <li><a href="#following-one-order-the-document-flow" id="toc-following-one-order-the-document-flow" class="nav-link" data-scroll-target="#following-one-order-the-document-flow"><span class="header-section-number">5.9</span> Following one order: the document flow</a></li>
+  <li><a href="#answering-daily-questions" id="toc-answering-daily-questions" class="nav-link" data-scroll-target="#answering-daily-questions"><span class="header-section-number">5.10</span> Answering daily questions</a>
+  <ul class="collapse">
+  <li><a href="#which-lines-are-on-backorder" id="toc-which-lines-are-on-backorder" class="nav-link" data-scroll-target="#which-lines-are-on-backorder"><span class="header-section-number">5.10.1</span> Which lines are on backorder?</a></li>
+  <li><a href="#which-invoices-are-not-paid" id="toc-which-invoices-are-not-paid" class="nav-link" data-scroll-target="#which-invoices-are-not-paid"><span class="header-section-number">5.10.2</span> Which invoices are not paid?</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">5.11</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">5.12</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">5.13</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-black-friday.html">Part 1: The story and the process</a></li><li class="breadcrumb-item"><a href="../part1/ch05-data-model.html"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The order to cash data model</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch05" class="quarto-section-identifier"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The order to cash data model</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>The difference between master data and transaction data.</li>
+<li>Why every sales document is stored as a header table and a line table.</li>
+<li>Primary keys, foreign keys and status columns, in plain words.</li>
+<li>The order to cash data model as one entity diagram, and the life of a sales order and an invoice as state diagrams.</li>
+<li>How to follow one order from the web checkout to the general ledger with a few pandas joins.</li>
+</ul>
+<section id="where-is-my-jacket" class="level2" data-number="5.1">
+<h2 data-number="5.1" class="anchored" data-anchor-id="where-is-my-jacket"><span class="header-section-number">5.1</span> “Where is my jacket?”</h2>
+<p>It is Monday, 2 December 2024, Cyber Monday, at Pinecrest Outfitters. The customer service team has a long queue. One message comes from a shopper in Colorado:</p>
+<blockquote class="blockquote">
+<p>“I ordered a down jacket and a beanie on Black Friday. The beanie shipped on Saturday. My card was charged. Where is my jacket?”</p>
+</blockquote>
+<p>To answer, the agent must walk through the system:</p>
+<ol type="1">
+<li>Find the shopper’s sales order. What did they order?</li>
+<li>Find the shipment. What left the fulfillment center, and when?</li>
+<li>Find the invoice. What did we bill?</li>
+<li>Find the payment. How much did we take from the card?</li>
+<li>Check the order line. Is the jacket still waiting for stock?</li>
+</ol>
+<p>Each step is a jump from one table to another. The jump works only if the tables share the right columns. That set of tables and the links between them is the <strong>data model</strong>. It decides which questions the ERP can answer. In this chapter we draw it, fill it with a few Black Friday orders, and answer the shopper’s question with pandas joins.</p>
+</section>
+<section id="master-data-and-transaction-data" class="level2" data-number="5.2">
+<h2 data-number="5.2" class="anchored" data-anchor-id="master-data-and-transaction-data"><span class="header-section-number">5.2</span> Master data and transaction data</h2>
+<p>Every ERP table belongs to one of two families. <strong>Master data</strong> describes the things the business works with, and it changes slowly. A product gets a new price a few times a year. <strong>Transaction data</strong> records events. Each row happens once, on a date, and these tables grow every day.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Master data</th>
+<th>Transaction data</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>What it holds</td>
+<td>Things: customers, products, prices, places, accounts</td>
+<td>Events: orders, shipments, invoices, payments</td>
+</tr>
+<tr class="even">
+<td>How it changes</td>
+<td>Slowly, by editing a row</td>
+<td>Fast, by adding new rows</td>
+</tr>
+<tr class="odd">
+<td>Typical size</td>
+<td>Hundreds to a few million rows</td>
+<td>Millions of rows over the years</td>
+</tr>
+<tr class="even">
+<td>Has a date of its own</td>
+<td>No (but often an “effective date”)</td>
+<td>Yes, every row</td>
+</tr>
+<tr class="odd">
+<td>Pinecrest tables</td>
+<td>customer, product (SKU and style), price list, promotion, location, chart of accounts</td>
+<td>sales order header and line, shipment header and line, invoice header and line, payment, payout, journal entry</td>
+</tr>
+</tbody>
+</table>
+<p>Here is what each master table holds at Pinecrest:</p>
+<ul>
+<li><strong>customer</strong>: web shoppers and the six wholesale shops. Chapter 7 covers customers.</li>
+<li><strong>product</strong>: the 42 SKUs. A <strong>SKU</strong> (stock keeping unit) is one thing you can put in a box, like a rain jacket in size M. SKUs that differ only by size share a <strong>style</strong>. <a href="ch06-catalog-prices.html" class="quarto-xref"><span>Chapter 6</span></a> builds the catalog.</li>
+<li><strong>price list</strong>: WEB (the list price) and WHOLESALE (55% of list).</li>
+<li><strong>promotion</strong>: the promo codes, such as <code>BLACKFRIDAY25</code>.</li>
+<li><strong>location</strong>: the head office and the two fulfillment centers, DEN and RNO. A <strong>fulfillment center</strong> is a warehouse that packs and ships online orders.</li>
+<li><strong>chart of accounts</strong>: the list of accounts in the general ledger, from book 1.</li>
+</ul>
+<p>A transaction never repeats the master data. An order line does not store the product name or its barcode. It stores only the <code>sku</code>, and we look the rest up in the product table. This keeps one truth in one place.</p>
+<p>The journal entry is special. It lives in the general ledger (GL), the book of all money movements from book 1. Order to cash keeps no debits and credits of its own. Each money step sends a journal entry to the ledger and keeps its number.</p>
+</section>
+<section id="header-and-line-tables" class="level2" data-number="5.3">
+<h2 data-number="5.3" class="anchored" data-anchor-id="header-and-line-tables"><span class="header-section-number">5.3</span> Header and line tables</h2>
+<p>A sales order on paper has a top part and a list. The top part says who the customer is, the date and where to ship. The list says which products, how many and at what price.</p>
+<p>ERPs store every document the same way, in two tables:</p>
+<ul>
+<li>The <strong>header</strong> table has one row per document. It holds what is true for the whole document: id, date, customer, status.</li>
+<li>The <strong>line</strong> table has one row per line of the document. It holds what differs on each line: SKU, quantity, price.</li>
+</ul>
+<p>Order to cash has three documents with this shape: the sales order, the shipment and the invoice. A payment and a payout are single tables in our model. One payment pays one invoice. One payout is one bank deposit from the card processor.</p>
+<p>The question “one row per what?” is called the <strong>grain</strong> of a table. The grain of <code>order_header</code> is one order. The grain of <code>order_line</code> is one line of one order. Know the grain before you add up a column.</p>
+</section>
+<section id="keys-and-statuses" class="level2" data-number="5.4">
+<h2 data-number="5.4" class="anchored" data-anchor-id="keys-and-statuses"><span class="header-section-number">5.4</span> Keys and statuses</h2>
+<p>A <strong>key</strong> is a column, or a group of columns, that finds rows.</p>
+<p>A <strong>primary key</strong> names exactly one row of its own table. No two rows share it, and it is never empty. In <code>order_header</code> it is <code>order_id</code>, like <code>SO-24001102</code>. In <code>order_line</code> it is two columns together, <code>order_id</code> and <code>line_no</code>. A key made of two or more columns is a <strong>composite key</strong>.</p>
+<p>A <strong>foreign key</strong> is a column that holds the primary key of <em>another</em> table. It is the link between them:</p>
+<ul>
+<li><code>order_header.customer_id</code> points to <code>customer.customer_id</code>.</li>
+<li><code>order_line.sku</code> points to <code>product.sku</code>.</li>
+<li><code>shipment_header.order_id</code> points to <code>order_header.order_id</code>.</li>
+<li><code>invoice_header.shipment_id</code> points to <code>shipment_header.shipment_id</code>.</li>
+<li><code>payment.invoice_id</code> points to <code>invoice_header.invoice_id</code>.</li>
+<li><code>payment.payout_id</code> points to <code>payout.payout_id</code>.</li>
+<li><code>entry_id</code> in shipments, invoices, payments and payouts points to the journal entry in the general ledger.</li>
+</ul>
+<p>The last link connects order to cash with the ledger. It lets us <strong>drill down</strong> from a ledger number to the document behind it, and <strong>drill back</strong> from a document to its journal lines.</p>
+<p>A document also changes over its life. An order starts open and later ships. We do not add a new row for each change. We keep one <strong>status</strong> column in the header and update it. Most ERP screens are a filter on a status column, such as “all invoices not yet paid”.</p>
+</section>
+<section id="the-physical-model" class="level2" data-number="5.5">
+<h2 data-number="5.5" class="anchored" data-anchor-id="the-physical-model"><span class="header-section-number">5.5</span> The physical model</h2>
+<p>Here is the whole model. Each box is a table. <code>PK</code> marks the primary key and <code>FK</code> a foreign key. The symbols at the ends of each line say how many rows can be on each side: <code>||</code> means exactly one, <code>o|</code> zero or one, <code>|{</code> one or more and <code>o{</code> zero or more. To keep the picture readable, each box shows the keys and a few main columns only.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">erDiagram
+  customer {
+    string customer_id PK
+    string name
+    string channel
+    string state
+    int terms_days
+  }
+  product {
+    string sku PK
+    string style_id
+    string category
+    decimal unit_cost
+    decimal list_price
+  }
+  promotion {
+    string code PK
+    decimal pct_off
+    date start_date
+    date end_date
+  }
+  location {
+    string location PK
+    string name
+  }
+  account {
+    string account PK
+    string name
+    string type
+  }
+  order_header {
+    string order_id PK
+    date order_date
+    string customer_id FK
+    string promo_code FK
+    string channel
+    string status
+  }
+  order_line {
+    string order_id PK, FK
+    int line_no PK
+    string sku FK
+    int qty
+    decimal unit_price
+    int qty_reserved
+    int qty_shipped
+    int qty_backordered
+  }
+  shipment_header {
+    string shipment_id PK
+    date ship_date
+    string order_id FK
+    string location FK
+    int entry_id FK
+  }
+  shipment_line {
+    string shipment_id PK, FK
+    int line_no PK
+    int order_line FK
+    string sku FK
+    int qty
+    decimal unit_cost
+  }
+  invoice_header {
+    string invoice_id PK
+    date invoice_date
+    string order_id FK
+    string shipment_id FK
+    string customer_id FK
+    decimal total
+    string status
+    int entry_id FK
+  }
+  invoice_line {
+    string invoice_id PK, FK
+    int line_no PK
+    int order_line FK
+    string sku FK
+    int qty
+    decimal amount
+    decimal tax
+  }
+  payment {
+    string payment_id PK
+    date payment_date
+    string invoice_id FK
+    decimal amount
+    string method
+    string payout_id FK
+    int entry_id FK
+  }
+  payout {
+    string payout_id PK
+    date payout_date
+    decimal gross
+    decimal fees
+    decimal net
+    int entry_id FK
+  }
+  journal_line {
+    int entry_id PK
+    int line_no PK
+    string source
+    string reference
+    string account FK
+    string department
+    string location FK
+    decimal debit
+    decimal credit
+  }
+
+  customer ||--o{ order_header : "places"
+  promotion |o--o{ order_header : "discounts"
+  order_header ||--|{ order_line : "has"
+  product ||--o{ order_line : "ordered"
+  order_header ||--o{ shipment_header : "shipped by"
+  location ||--o{ shipment_header : "ships from"
+  shipment_header ||--|{ shipment_line : "has"
+  order_line ||--o{ shipment_line : "shipped on"
+  shipment_header ||--o| invoice_header : "billed by"
+  invoice_header ||--|{ invoice_line : "has"
+  order_line ||--o{ invoice_line : "billed on"
+  invoice_header ||--o{ payment : "paid by"
+  payout |o--o{ payment : "deposits"
+  account ||--o{ journal_line : "posted to"
+  shipment_header ||--|{ journal_line : "posts"
+  invoice_header ||--|{ journal_line : "posts"
+  payment ||--|{ journal_line : "posts"
+  payout ||--|{ journal_line : "posts"
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Master tables sit at the edges, and transactions point to them. The chain in the middle follows the process from <a href="ch03-order-to-cash.html" class="quarto-xref"><span>Chapter 3</span></a>: order, shipment, invoice, payment, payout. Every step that moves money links to <code>journal_line</code> through <code>entry_id</code>. The sales order does not. An order is a promise, so it posts nothing.</p>
+<p>An order can have many shipments, because stock may leave on more than one day. Each shipment gets one invoice, because we bill what we ship. The price list has no line in the picture. An order line copies its price from the WEB or WHOLESALE price list when we build it. If the list price changes next month, old orders keep the price the customer paid.</p>
+<p>The first edition of this book also started with a picture of the business as an entity diagram (<code>assets/diagrams/erd.png</code> in the old repository). It showed master tables such as item, vendor, location and account, transaction tables for purchase orders, payables and receivables, and the journal and ledger tables underneath. It was a plan for a large system, drawn as an image. Our model is smaller, and every box in it is a real table that runs in Python.</p>
+</section>
+<section id="the-life-of-a-status" class="level2" data-number="5.6">
+<h2 data-number="5.6" class="anchored" data-anchor-id="the-life-of-a-status"><span class="header-section-number">5.6</span> The life of a status</h2>
+<p>A <strong>state diagram</strong> shows each status as a box and each allowed change as an arrow. Here is the sales order.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">stateDiagram-v2
+  [*] --&gt; open : order placed, stock reserved
+  open --&gt; partially_shipped : some units shipped
+  open --&gt; shipped : everything shipped at once
+  partially_shipped --&gt; partially_shipped : another box ships
+  partially_shipped --&gt; shipped : last open unit ships
+  open --&gt; cancelled : customer or store cancels
+  partially_shipped --&gt; cancelled : rest is cancelled
+  shipped --&gt; [*]
+  cancelled --&gt; [*]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><code>OrderToCash.ship()</code> sets the shipping statuses for us. After each shipment it checks every line. If nothing is left open, the order is <code>shipped</code>. Otherwise it is <code>partially_shipped</code>. Cancelling needs a decision by a person, and we add it when we build sales orders in Chapter 9.</p>
+<p>Here is the invoice.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">stateDiagram-v2
+  [*] --&gt; open : invoice posted
+  open --&gt; partially_paid : part of the money comes in
+  open --&gt; paid : paid in full
+  partially_paid --&gt; partially_paid : another payment
+  partially_paid --&gt; paid : last payment
+  open --&gt; written_off : we give up collecting
+  partially_paid --&gt; written_off : we give up on the rest
+  paid --&gt; [*]
+  written_off --&gt; [*]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><code>receive_payment()</code> moves an invoice to <code>partially_paid</code> or <code>paid</code>. A <strong>write-off</strong> means we accept that a customer will never pay. The balance goes to bad debt expense. Chapter 14 covers write-offs.</p>
+<section id="the-quantities-on-an-order-line" class="level3" data-number="5.6.1">
+<h3 data-number="5.6.1" class="anchored" data-anchor-id="the-quantities-on-an-order-line"><span class="header-section-number">5.6.1</span> The quantities on an order line</h3>
+<p>An order line has more than one quantity. Some units are set aside on the shelf for this order. That is a <strong>reservation</strong>. Some units have already shipped. Some were cancelled. The rest wait for new stock. That is a <strong>backorder</strong>. Every unit ordered is in exactly one of these four buckets:</p>
+<p><span class="math display">\[
+q^{\text{ord}} = q^{\text{res}} + q^{\text{shp}} + q^{\text{can}} + q^{\text{bo}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(q^{\text{ord}}\)</span>: units ordered on the line (<code>qty</code>).</li>
+<li><span class="math inline">\(q^{\text{res}}\)</span>: units reserved on the shelf, not yet shipped (<code>qty_reserved</code>).</li>
+<li><span class="math inline">\(q^{\text{shp}}\)</span>: units shipped (<code>qty_shipped</code>).</li>
+<li><span class="math inline">\(q^{\text{can}}\)</span>: units cancelled (<code>qty_cancelled</code>).</li>
+<li><span class="math inline">\(q^{\text{bo}}\)</span>: units backordered, waiting for stock (<code>qty_backordered</code>).</li>
+</ul>
+<p>In Python, on one order line <code>l</code>, the same rule is:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>l.qty <span class="op">==</span> l.qty_reserved <span class="op">+</span> l.qty_shipped <span class="op">+</span> l.qty_cancelled <span class="op">+</span> l.qty_backordered</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>We check it on every line of our data below. If it fails, units have gone missing between the buckets.</p>
+</section>
+</section>
+<section id="black-friday-at-pinecrest" class="level2" data-number="5.7">
+<h2 data-number="5.7" class="anchored" data-anchor-id="black-friday-at-pinecrest"><span class="header-section-number">5.7</span> Black Friday at Pinecrest</h2>
+<p>Now we fill the model with data. We take a few orders from Black Friday, 29 November 2024, and follow them through the weekend to Cyber Monday.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters and its customers are not real. The four web shoppers have made-up names and <code>example.com</code> email addresses. We type in these orders by hand so that every row is easy to follow. They mimic a real Black Friday at an online store: shoppers use the day’s promo code, a wholesale shop orders winter stock, one popular size runs out, and the card processor pays out a day or two after we ship. The catalog, prices, wholesale shops and opening stock come from <code>erp_o2c.sample_data</code>. Real ERP data has the same tables and keys, so every join in this chapter works on real data too.</p>
+</div>
+</div>
+<p>First we open Pinecrest with <code>new_pinecrest()</code> from <a href="ch04-setting-up.html" class="quarto-xref"><span>Chapter 4</span></a> and add four web customers.</p>
+<div id="05b4c0e6" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c <span class="im">import</span> Customer, to_frames</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.sample_data <span class="im">import</span> new_pinecrest</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.charts <span class="im">import</span> use_book_style</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.width"</span>, <span class="dv">120</span>)</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.max_columns"</span>, <span class="dv">12</span>)</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>gl, o2c <span class="op">=</span> new_pinecrest()</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>shoppers <span class="op">=</span> [</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    Customer(<span class="st">"CUS-100245"</span>, <span class="st">"Maya Chen"</span>, <span class="st">"web"</span>, <span class="st">"CA"</span>, <span class="st">"Fresno"</span>, email<span class="op">=</span><span class="st">"maya@example.com"</span>),</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    Customer(<span class="st">"CUS-100246"</span>, <span class="st">"Daniel Okafor"</span>, <span class="st">"web"</span>, <span class="st">"CO"</span>, <span class="st">"Golden"</span>, email<span class="op">=</span><span class="st">"daniel@example.com"</span>),</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    Customer(<span class="st">"CUS-100247"</span>, <span class="st">"Priya Raman"</span>, <span class="st">"web"</span>, <span class="st">"NY"</span>, <span class="st">"Albany"</span>, email<span class="op">=</span><span class="st">"priya@example.com"</span>),</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    Customer(<span class="st">"CUS-100248"</span>, <span class="st">"Lucas Meyer"</span>, <span class="st">"web"</span>, <span class="st">"TX"</span>, <span class="st">"Austin"</span>, email<span class="op">=</span><span class="st">"lucas@example.com"</span>),</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> c <span class="kw">in</span> shoppers:</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    o2c.add_customer(c)</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>gl<span class="sc">.</span>company<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span><span class="bu">len</span>(o2c.customers)<span class="sc">}</span><span class="ss"> customers, </span><span class="sc">{</span><span class="bu">len</span>(o2c.products)<span class="sc">}</span><span class="ss"> SKUs"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Pinecrest Outfitters: 10 customers, 42 SKUs</code></pre>
+</div>
+</div>
+<section id="orders-on-black-friday" class="level3" data-number="5.7.1">
+<h3 data-number="5.7.1" class="anchored" data-anchor-id="orders-on-black-friday"><span class="header-section-number">5.7.1</span> Orders on Black Friday</h3>
+<p>Front Range Climbing Co., a wholesale shop in Boulder, wants 80 down jackets in size S for its winter season. Before we place the order, we check how many the Denver fulfillment center can promise.</p>
+<div id="5d469315" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>sku <span class="op">=</span> <span class="st">"DJK-5001-S"</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(o2c.products[sku].name)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Available in DEN:"</span>, o2c.available(sku, <span class="st">"DEN"</span>), <span class="st">"  in RNO:"</span>, o2c.available(sku, <span class="st">"RNO"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Summit 650 down jacket, S
+Available in DEN: 69   in RNO: 46</code></pre>
+</div>
+</div>
+<p>Denver has 69. The shop’s order will run short by 11. An hour later, Daniel in Colorado orders the same jacket. Orders to western states ship from Reno, all others from Denver.</p>
+<div id="359bd051" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>plan <span class="op">=</span> [  <span class="co"># order_id, customer_id, items, promo code, fulfillment center</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"SO-24001101"</span>, <span class="st">"CUS-W003"</span>, {<span class="st">"DJK-5001-S"</span>: <span class="dv">80</span>, <span class="st">"DJK-5001-M"</span>: <span class="dv">40</span>, <span class="st">"HAT-5003"</span>: <span class="dv">60</span>}, <span class="st">""</span>, <span class="st">"DEN"</span>),</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"SO-24001102"</span>, <span class="st">"CUS-100245"</span>, {<span class="st">"TNT-1001"</span>: <span class="dv">1</span>, <span class="st">"SLP-2003"</span>: <span class="dv">1</span>}, <span class="st">"BLACKFRIDAY25"</span>, <span class="st">"RNO"</span>),</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"SO-24001103"</span>, <span class="st">"CUS-100246"</span>, {<span class="st">"DJK-5001-S"</span>: <span class="dv">1</span>, <span class="st">"HAT-5003"</span>: <span class="dv">1</span>}, <span class="st">"BLACKFRIDAY25"</span>, <span class="st">"DEN"</span>),</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"SO-24001104"</span>, <span class="st">"CUS-100247"</span>, {<span class="st">"RJK-4001-M"</span>: <span class="dv">1</span>, <span class="st">"SOK-6002"</span>: <span class="dv">2</span>}, <span class="st">"BLACKFRIDAY25"</span>, <span class="st">"DEN"</span>),</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"SO-24001105"</span>, <span class="st">"CUS-100248"</span>, {<span class="st">"CK-8002"</span>: <span class="dv">2</span>}, <span class="st">""</span>, <span class="st">"DEN"</span>),</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>black_friday <span class="op">=</span> date(<span class="dv">2024</span>, <span class="dv">11</span>, <span class="dv">29</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> order_id, customer_id, items, promo, loc <span class="kw">in</span> plan:</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    order <span class="op">=</span> o2c.new_order(order_id, black_friday, customer_id, items, promo_code<span class="op">=</span>promo)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    o2c.place_order(order, loc)</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    lines <span class="op">=</span> <span class="st">", "</span>.join(<span class="ss">f"</span><span class="sc">{</span>l<span class="sc">.</span>sku<span class="sc">}</span><span class="ss"> </span><span class="sc">{</span>l<span class="sc">.</span>qty_reserved<span class="sc">}</span><span class="ss">/</span><span class="sc">{</span>l<span class="sc">.</span>qty<span class="sc">}</span><span class="ss">"</span> <span class="cf">for</span> l <span class="kw">in</span> order.lines)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>order_id<span class="sc">}</span><span class="ss">  </span><span class="sc">{</span>order<span class="sc">.</span>customer<span class="sc">.</span>name<span class="sc">:&lt;26}</span><span class="ss"> $</span><span class="sc">{</span>order<span class="sc">.</span>merchandise<span class="sc">:&gt;9,}</span><span class="ss">  reserved: </span><span class="sc">{</span>lines<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>SO-24001101  Front Range Climbing Co.   $13,266.00  reserved: DJK-5001-S 69/80, DJK-5001-M 40/40, HAT-5003 60/60
+SO-24001102  Maya Chen                  $   261.00  reserved: TNT-1001 1/1, SLP-2003 1/1
+SO-24001103  Daniel Okafor              $   159.75  reserved: DJK-5001-S 0/1, HAT-5003 1/1
+SO-24001104  Priya Raman                $   107.25  reserved: RJK-4001-M 1/1, SOK-6002 2/2
+SO-24001105  Lucas Meyer                $    15.90  reserved: CK-8002 2/2</code></pre>
+</div>
+</div>
+<p>The shop got 69 of its 80 small jackets. Daniel got none, because the shop’s order took the last ones. Daniel’s beanie is reserved, but the jacket is on backorder. This is the shopper from the start of the chapter. Placing an order posted nothing to the ledger, because no money moved.</p>
+</section>
+<section id="ship-bill-and-collect" class="level3" data-number="5.7.2">
+<h3 data-number="5.7.2" class="anchored" data-anchor-id="ship-bill-and-collect"><span class="header-section-number">5.7.2</span> Ship, bill and collect</h3>
+<p>On Saturday, 30 November, the two fulfillment centers ship three of the shopper orders. Each shipment gets an invoice on the same day. For a web order the card was only held at checkout, so we <strong>capture</strong> it now: we take the money for what we shipped. On Cyber Monday, Denver ships the wholesale order and Lucas’s fuel canisters, and the card processor pays out Saturday’s card payments.</p>
+<div id="9405d48a" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>saturday, cyber_monday <span class="op">=</span> date(<span class="dv">2024</span>, <span class="dv">11</span>, <span class="dv">30</span>), date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">2</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>work <span class="op">=</span> [  <span class="co"># order_id, ship date, fulfillment center, number</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"SO-24001102"</span>, saturday, <span class="st">"RNO"</span>, <span class="dv">310001</span>),</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"SO-24001103"</span>, saturday, <span class="st">"DEN"</span>, <span class="dv">310002</span>),</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"SO-24001104"</span>, saturday, <span class="st">"DEN"</span>, <span class="dv">310003</span>),</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"SO-24001101"</span>, cyber_monday, <span class="st">"DEN"</span>, <span class="dv">310004</span>),</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"SO-24001105"</span>, cyber_monday, <span class="st">"DEN"</span>, <span class="dv">310005</span>),</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> order_id, day, loc, n <span class="kw">in</span> work:</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    shp <span class="op">=</span> o2c.ship(<span class="ss">f"SHP-</span><span class="sc">{</span>n<span class="sc">}</span><span class="ss">"</span>, order_id, day, loc)</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    inv <span class="op">=</span> o2c.invoice(<span class="ss">f"INV-</span><span class="sc">{</span>n <span class="op">+</span> <span class="dv">200000</span><span class="sc">}</span><span class="ss">"</span>, shp.shipment_id)</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> inv.customer.channel <span class="op">==</span> <span class="st">"web"</span>:           <span class="co"># web shoppers pay by card</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>        o2c.receive_payment(<span class="ss">f"PMT-</span><span class="sc">{</span>n <span class="op">+</span> <span class="dv">300000</span><span class="sc">}</span><span class="ss">"</span>, day, inv.invoice_id, method<span class="op">=</span><span class="st">"card"</span>)</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>order_id<span class="sc">}</span><span class="ss"> -&gt; </span><span class="sc">{</span>shp<span class="sc">.</span>shipment_id<span class="sc">}</span><span class="ss"> -&gt; </span><span class="sc">{</span>inv<span class="sc">.</span>invoice_id<span class="sc">}</span><span class="ss">  $</span><span class="sc">{</span>inv<span class="sc">.</span>total<span class="sc">:&gt;9,}</span><span class="ss">  "</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"order </span><span class="sc">{</span>o2c<span class="sc">.</span>orders[order_id]<span class="sc">.</span>status<span class="sc">}</span><span class="ss">, invoice </span><span class="sc">{</span>inv<span class="sc">.</span>status<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>payout <span class="op">=</span> o2c.payout(<span class="st">"PYO-0048"</span>, cyber_monday, captured_through<span class="op">=</span>saturday)</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="sc">{</span>payout<span class="sc">.</span>payout_id<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span><span class="bu">len</span>(payout.payments)<span class="sc">}</span><span class="ss"> payments, gross $</span><span class="sc">{</span>payout<span class="sc">.</span>gross<span class="sc">:,}</span><span class="ss">, "</span></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"fees $</span><span class="sc">{</span>payout<span class="sc">.</span>fees<span class="sc">:,}</span><span class="ss">, net $</span><span class="sc">{</span>payout<span class="sc">.</span>net<span class="sc">:,}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>SO-24001102 -&gt; SHP-310001 -&gt; INV-510001  $   279.92  order shipped, invoice paid
+SO-24001103 -&gt; SHP-310002 -&gt; INV-510002  $    18.52  order partially_shipped, invoice paid
+SO-24001104 -&gt; SHP-310003 -&gt; INV-510003  $   107.25  order shipped, invoice paid
+SO-24001101 -&gt; SHP-310004 -&gt; INV-510004  $12,122.55  order partially_shipped, invoice open
+SO-24001105 -&gt; SHP-310005 -&gt; INV-510005  $    24.84  order shipped, invoice paid
+
+PYO-0048: 3 payments, gross $405.69, fees $12.67, net $393.02</code></pre>
+</div>
+</div>
+<p>Daniel’s order is <code>partially_shipped</code>: the beanie left, the jacket did not. The wholesale order is also <code>partially_shipped</code>, with 11 jackets still to come. Its invoice is <code>open</code>, because Front Range Climbing Co. pays on net 30 terms. <strong>Net 30</strong> means the full amount is due 30 days after the invoice date.</p>
+</section>
+</section>
+<section id="the-tables" class="level2" data-number="5.8">
+<h2 data-number="5.8" class="anchored" data-anchor-id="the-tables"><span class="header-section-number">5.8</span> The tables</h2>
+<p><code>to_frames(o2c)</code> turns every document inside the module into header and line tables, exactly like the boxes in the entity diagram.</p>
+<div id="f5f6103c" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>frames <span class="op">=</span> to_frames(o2c)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>pd.DataFrame({name: df.shape <span class="cf">for</span> name, df <span class="kw">in</span> frames.items()}, index<span class="op">=</span>[<span class="st">"rows"</span>, <span class="st">"columns"</span>]).T</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="5">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">rows</th>
+<th data-quarto-table-cell-role="th">columns</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">authorization</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">gift_card</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">deposit</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">return_header</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">return_line</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">credit_memo</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">refund</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">chargeback</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">write_off</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">customer_log</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">order_log</td>
+<td>10</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">customer</td>
+<td>10</td>
+<td>9</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">product</td>
+<td>42</td>
+<td>12</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">order_header</td>
+<td>5</td>
+<td>11</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">order_line</td>
+<td>10</td>
+<td>12</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">shipment_header</td>
+<td>5</td>
+<td>10</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">shipment_line</td>
+<td>9</td>
+<td>7</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">invoice_header</td>
+<td>5</td>
+<td>16</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">invoice_line</td>
+<td>9</td>
+<td>8</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">payment</td>
+<td>4</td>
+<td>9</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">payout</td>
+<td>1</td>
+<td>8</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The <code>customer</code> table has 10 rows: six wholesale shops and four shoppers. The <code>product</code> table has the 42 SKUs. Five orders have 11 lines. Five shipments have only 10 lines, because Daniel’s jacket did not ship.</p>
+<p>Here are the order tables. Look for the keys: every line table starts with the id of its header.</p>
+<div id="bd9a68da" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(frames[<span class="st">"order_header"</span>][[<span class="st">"order_id"</span>, <span class="st">"order_date"</span>, <span class="st">"customer_id"</span>, <span class="st">"channel"</span>,</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>                              <span class="st">"promo_code"</span>, <span class="st">"merchandise"</span>, <span class="st">"status"</span>]].to_string(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>frames[<span class="st">"order_line"</span>][[<span class="st">"order_id"</span>, <span class="st">"line_no"</span>, <span class="st">"sku"</span>, <span class="st">"qty"</span>, <span class="st">"unit_price"</span>,</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>                      <span class="st">"qty_reserved"</span>, <span class="st">"qty_shipped"</span>, <span class="st">"qty_backordered"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   order_id order_date customer_id   channel    promo_code  merchandise            status
+SO-24001101 2024-11-29    CUS-W003 wholesale                   13266.00 partially_shipped
+SO-24001102 2024-11-29  CUS-100245       web BLACKFRIDAY25       261.00           shipped
+SO-24001103 2024-11-29  CUS-100246       web BLACKFRIDAY25       159.75 partially_shipped
+SO-24001104 2024-11-29  CUS-100247       web BLACKFRIDAY25       107.25           shipped
+SO-24001105 2024-11-29  CUS-100248       web                      15.90           shipped</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="6">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">order_id</th>
+<th data-quarto-table-cell-role="th">line_no</th>
+<th data-quarto-table-cell-role="th">sku</th>
+<th data-quarto-table-cell-role="th">qty</th>
+<th data-quarto-table-cell-role="th">unit_price</th>
+<th data-quarto-table-cell-role="th">qty_reserved</th>
+<th data-quarto-table-cell-role="th">qty_shipped</th>
+<th data-quarto-table-cell-role="th">qty_backordered</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>SO-24001101</td>
+<td>1</td>
+<td>DJK-5001-S</td>
+<td>80</td>
+<td>103.95</td>
+<td>0</td>
+<td>69</td>
+<td>11</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>SO-24001101</td>
+<td>2</td>
+<td>DJK-5001-M</td>
+<td>40</td>
+<td>103.95</td>
+<td>0</td>
+<td>40</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>SO-24001101</td>
+<td>3</td>
+<td>HAT-5003</td>
+<td>60</td>
+<td>13.20</td>
+<td>0</td>
+<td>60</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>SO-24001102</td>
+<td>1</td>
+<td>TNT-1001</td>
+<td>1</td>
+<td>209.25</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>SO-24001102</td>
+<td>2</td>
+<td>SLP-2003</td>
+<td>1</td>
+<td>51.75</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>SO-24001103</td>
+<td>1</td>
+<td>DJK-5001-S</td>
+<td>1</td>
+<td>141.75</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>SO-24001103</td>
+<td>2</td>
+<td>HAT-5003</td>
+<td>1</td>
+<td>18.00</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>SO-24001104</td>
+<td>1</td>
+<td>RJK-4001-M</td>
+<td>1</td>
+<td>74.25</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>SO-24001104</td>
+<td>2</td>
+<td>SOK-6002</td>
+<td>2</td>
+<td>16.50</td>
+<td>0</td>
+<td>2</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">9</td>
+<td>SO-24001105</td>
+<td>1</td>
+<td>CK-8002</td>
+<td>2</td>
+<td>7.95</td>
+<td>0</td>
+<td>2</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The shipment and invoice tables follow the same pattern. Their headers carry an <code>entry_id</code>, the number of the journal entry they posted.</p>
+<div id="a13dee95" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, cols <span class="kw">in</span> [(<span class="st">"shipment_header"</span>, [<span class="st">"shipment_id"</span>, <span class="st">"ship_date"</span>, <span class="st">"order_id"</span>, <span class="st">"location"</span>, <span class="st">"entry_id"</span>]),</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>                   (<span class="st">"shipment_line"</span>, [<span class="st">"shipment_id"</span>, <span class="st">"line_no"</span>, <span class="st">"order_line"</span>, <span class="st">"sku"</span>, <span class="st">"qty"</span>, <span class="st">"unit_cost"</span>]),</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>                   (<span class="st">"invoice_header"</span>, [<span class="st">"invoice_id"</span>, <span class="st">"order_id"</span>, <span class="st">"shipment_id"</span>, <span class="st">"shipping"</span>, <span class="st">"tax"</span>,</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>                                       <span class="st">"total"</span>, <span class="st">"due_date"</span>, <span class="st">"status"</span>, <span class="st">"entry_id"</span>]),</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>                   (<span class="st">"invoice_line"</span>, [<span class="st">"invoice_id"</span>, <span class="st">"line_no"</span>, <span class="st">"order_line"</span>, <span class="st">"sku"</span>, <span class="st">"qty"</span>, <span class="st">"amount"</span>, <span class="st">"tax"</span>])]:</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"--- </span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(frames[name][cols].head(<span class="dv">5</span>).to_string(index<span class="op">=</span><span class="va">False</span>), <span class="st">"</span><span class="ch">\n</span><span class="st">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>--- shipment_header
+shipment_id  ship_date    order_id location  entry_id
+ SHP-310001 2024-11-30 SO-24001102      RNO         2
+ SHP-310002 2024-11-30 SO-24001103      DEN         5
+ SHP-310003 2024-11-30 SO-24001104      DEN         8
+ SHP-310004 2024-12-02 SO-24001101      DEN        11
+ SHP-310005 2024-12-02 SO-24001105      DEN        13 
+
+--- shipment_line
+shipment_id  line_no  order_line        sku  qty  unit_cost
+ SHP-310001        1           1   TNT-1001    1      128.0
+ SHP-310001        2           2   SLP-2003    1       29.0
+ SHP-310002        1           2   HAT-5003    1        6.0
+ SHP-310003        1           1 RJK-4001-M    1       42.0
+ SHP-310003        2           2   SOK-6002    2        7.0 
+
+--- invoice_header
+invoice_id    order_id shipment_id  shipping   tax    total   due_date status  entry_id
+INV-510001 SO-24001102  SHP-310001      0.00 18.92   279.92 2024-11-30   paid         3
+INV-510002 SO-24001103  SHP-310002      0.00  0.52    18.52 2024-11-30   paid         6
+INV-510003 SO-24001104  SHP-310003      0.00  0.00   107.25 2024-11-30   paid         9
+INV-510004 SO-24001101  SHP-310004      0.00  0.00 12122.55 2025-01-01   open        12
+INV-510005 SO-24001105  SHP-310005      7.95  0.99    24.84 2024-12-02   paid        14 
+
+--- invoice_line
+invoice_id  line_no  order_line        sku  qty  amount   tax
+INV-510001        1           1   TNT-1001    1  209.25 15.17
+INV-510001        2           2   SLP-2003    1   51.75  3.75
+INV-510002        1           2   HAT-5003    1   18.00  0.52
+INV-510003        1           1 RJK-4001-M    1   74.25  0.00
+INV-510003        2           2   SOK-6002    2   33.00  0.00 
+</code></pre>
+</div>
+</div>
+<p>Notice <code>order_line</code> in the shipment and invoice lines. It is a foreign key back to the order line, so we always know which line of the order a box or a bill belongs to. Lucas’s invoice has $7.95 shipping, because the order is under the $99 free shipping limit. Priya’s invoice has no tax: New York does not tax clothing under $110, and socks and a rain jacket are clothing. Our tax rates are simplified statewide base rates with no local taxes.</p>
+<p>Last come the payments and the payout.</p>
+<div id="be601459" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(frames[<span class="st">"payment"</span>][[<span class="st">"payment_id"</span>, <span class="st">"payment_date"</span>, <span class="st">"invoice_id"</span>, <span class="st">"amount"</span>, <span class="st">"method"</span>,</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>                         <span class="st">"payout_id"</span>, <span class="st">"entry_id"</span>]].to_string(index<span class="op">=</span><span class="va">False</span>), <span class="st">"</span><span class="ch">\n</span><span class="st">"</span>)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(frames[<span class="st">"payout"</span>].to_string(index<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>payment_id payment_date invoice_id  amount method payout_id  entry_id
+PMT-610001   2024-11-30 INV-510001  279.92   card  PYO-0048         4
+PMT-610002   2024-11-30 INV-510002   18.52   card  PYO-0048         7
+PMT-610003   2024-11-30 INV-510003  107.25   card  PYO-0048        10
+PMT-610005   2024-12-02 INV-510005   24.84   card       NaN        15 
+
+payout_id payout_date  payments  gross  fees  deductions    net  entry_id
+ PYO-0048  2024-12-02         3 405.69 12.67         0.0 393.02        16</code></pre>
+</div>
+</div>
+<p>Lucas’s card payment has no <code>payout_id</code>. It was captured on Monday, so it waits for the next payout. Until then, its money sits in card clearing, an account for card money we have captured but the processor has not yet sent to our bank. Chapter 12 explains payouts and fees.</p>
+<p>The general ledger side is book 1’s journal line table. We read it straight from the ledger.</p>
+<div id="da3cf957" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>journal_line <span class="op">=</span> gl.lines_frame()</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>journal_line.groupby(<span class="st">"source"</span>).agg(entries<span class="op">=</span>(<span class="st">"entry_id"</span>, <span class="st">"nunique"</span>), lines<span class="op">=</span>(<span class="st">"line_no"</span>, <span class="st">"size"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">entries</th>
+<th data-quarto-table-cell-role="th">lines</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">source</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">AR</td>
+<td>10</td>
+<td>25</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">GL</td>
+<td>1</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">OM</td>
+<td>5</td>
+<td>10</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The <code>GL</code> entry is the opening balance. <code>OM</code> (order management) entries are the five shipments. <code>AR</code> (accounts receivable) entries are five invoices, four card payments and one payout.</p>
+<section id="checking-the-rules" class="level3" data-number="5.8.1">
+<h3 data-number="5.8.1" class="anchored" data-anchor-id="checking-the-rules"><span class="header-section-number">5.8.1</span> Checking the rules</h3>
+<p>First, the quantity rule from earlier in the chapter, on every order line.</p>
+<div id="d3d23a83" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>ol <span class="op">=</span> frames[<span class="st">"order_line"</span>]</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>total <span class="op">=</span> ol.qty_reserved <span class="op">+</span> ol.qty_shipped <span class="op">+</span> ol.qty_cancelled <span class="op">+</span> ol.qty_backordered</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Every line adds up:"</span>, <span class="bu">bool</span>((ol.qty <span class="op">==</span> total).<span class="bu">all</span>()))</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(ol[[<span class="st">"qty"</span>, <span class="st">"qty_reserved"</span>, <span class="st">"qty_shipped"</span>, <span class="st">"qty_cancelled"</span>, <span class="st">"qty_backordered"</span>]].<span class="bu">sum</span>().to_string())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Every line adds up: True
+qty                189
+qty_reserved         0
+qty_shipped        177
+qty_cancelled        0
+qty_backordered     12</code></pre>
+</div>
+</div>
+<p>Every unit ordered is in one bucket. Nothing is still reserved, because everything reserved has shipped. Second, the primary keys must be unique.</p>
+<div id="512a451b" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>primary_keys <span class="op">=</span> {<span class="st">"order_header"</span>: [<span class="st">"order_id"</span>], <span class="st">"order_line"</span>: [<span class="st">"order_id"</span>, <span class="st">"line_no"</span>],</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>                <span class="st">"shipment_line"</span>: [<span class="st">"shipment_id"</span>, <span class="st">"line_no"</span>],</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>                <span class="st">"invoice_line"</span>: [<span class="st">"invoice_id"</span>, <span class="st">"line_no"</span>], <span class="st">"payment"</span>: [<span class="st">"payment_id"</span>],</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>                <span class="st">"journal_line"</span>: [<span class="st">"entry_id"</span>, <span class="st">"line_no"</span>]}</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>tables <span class="op">=</span> {<span class="op">**</span>frames, <span class="st">"journal_line"</span>: journal_line}</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, key <span class="kw">in</span> primary_keys.items():</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">:&lt;14}</span><span class="ss"> unique on </span><span class="sc">{</span>key<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span><span class="kw">not</span> tables[name]<span class="sc">.</span>duplicated(key)<span class="sc">.</span><span class="bu">any</span>()<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>order_header   unique on ['order_id']: True
+order_line     unique on ['order_id', 'line_no']: True
+shipment_line  unique on ['shipment_id', 'line_no']: True
+invoice_line   unique on ['invoice_id', 'line_no']: True
+payment        unique on ['payment_id']: True
+journal_line   unique on ['entry_id', 'line_no']: True</code></pre>
+</div>
+</div>
+<p>Third, a count of each status is the quickest health check of an order to cash system.</p>
+<div id="f02dedd3" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(frames[<span class="st">"order_header"</span>][<span class="st">"status"</span>].value_counts().to_string(), <span class="st">"</span><span class="ch">\n</span><span class="st">"</span>)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(frames[<span class="st">"invoice_header"</span>][<span class="st">"status"</span>].value_counts().to_string())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>status
+shipped              3
+partially_shipped    2 
+
+status
+paid    4
+open    1</code></pre>
+</div>
+</div>
+</section>
+</section>
+<section id="following-one-order-the-document-flow" class="level2" data-number="5.9">
+<h2 data-number="5.9" class="anchored" data-anchor-id="following-one-order-the-document-flow"><span class="header-section-number">5.9</span> Following one order: the document flow</h2>
+<p>Large ERPs have a screen called the <strong>document flow</strong>. It shows every document that came from one order, in order, with links. We build the same thing with joins. We start from <code>order_header</code> and add each next document with a <strong>left join</strong>. A left join keeps every row of the left table, even when the right table has no match yet.</p>
+<p>Several tables share column names, such as <code>status</code> and <code>entry_id</code>, so we rename them first.</p>
+<div id="b77dcbb3" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>f <span class="op">=</span> frames</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>oh <span class="op">=</span> f[<span class="st">"order_header"</span>][[<span class="st">"order_id"</span>, <span class="st">"customer_id"</span>, <span class="st">"status"</span>]].rename(columns<span class="op">=</span>{<span class="st">"status"</span>: <span class="st">"order_status"</span>})</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>sh <span class="op">=</span> f[<span class="st">"shipment_header"</span>][[<span class="st">"shipment_id"</span>, <span class="st">"order_id"</span>, <span class="st">"ship_date"</span>, <span class="st">"entry_id"</span>]].rename(</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>    columns<span class="op">=</span>{<span class="st">"entry_id"</span>: <span class="st">"ship_entry"</span>})</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>ih <span class="op">=</span> f[<span class="st">"invoice_header"</span>][[<span class="st">"invoice_id"</span>, <span class="st">"shipment_id"</span>, <span class="st">"total"</span>, <span class="st">"status"</span>, <span class="st">"entry_id"</span>]].rename(</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    columns<span class="op">=</span>{<span class="st">"status"</span>: <span class="st">"invoice_status"</span>, <span class="st">"entry_id"</span>: <span class="st">"invoice_entry"</span>})</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>pm <span class="op">=</span> f[<span class="st">"payment"</span>][[<span class="st">"payment_id"</span>, <span class="st">"invoice_id"</span>, <span class="st">"amount"</span>, <span class="st">"payout_id"</span>, <span class="st">"entry_id"</span>]].rename(</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    columns<span class="op">=</span>{<span class="st">"entry_id"</span>: <span class="st">"payment_entry"</span>})</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>flow <span class="op">=</span> (oh.merge(sh, on<span class="op">=</span><span class="st">"order_id"</span>, how<span class="op">=</span><span class="st">"left"</span>)</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>          .merge(ih, on<span class="op">=</span><span class="st">"shipment_id"</span>, how<span class="op">=</span><span class="st">"left"</span>)</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>          .merge(pm, on<span class="op">=</span><span class="st">"invoice_id"</span>, how<span class="op">=</span><span class="st">"left"</span>))</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>flow[[<span class="st">"order_id"</span>, <span class="st">"order_status"</span>, <span class="st">"shipment_id"</span>, <span class="st">"invoice_id"</span>, <span class="st">"invoice_status"</span>,</span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>      <span class="st">"payment_id"</span>, <span class="st">"payout_id"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">order_id</th>
+<th data-quarto-table-cell-role="th">order_status</th>
+<th data-quarto-table-cell-role="th">shipment_id</th>
+<th data-quarto-table-cell-role="th">invoice_id</th>
+<th data-quarto-table-cell-role="th">invoice_status</th>
+<th data-quarto-table-cell-role="th">payment_id</th>
+<th data-quarto-table-cell-role="th">payout_id</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>SO-24001101</td>
+<td>partially_shipped</td>
+<td>SHP-310004</td>
+<td>INV-510004</td>
+<td>open</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>SO-24001102</td>
+<td>shipped</td>
+<td>SHP-310001</td>
+<td>INV-510001</td>
+<td>paid</td>
+<td>PMT-610001</td>
+<td>PYO-0048</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>SO-24001103</td>
+<td>partially_shipped</td>
+<td>SHP-310002</td>
+<td>INV-510002</td>
+<td>paid</td>
+<td>PMT-610002</td>
+<td>PYO-0048</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>SO-24001104</td>
+<td>shipped</td>
+<td>SHP-310003</td>
+<td>INV-510003</td>
+<td>paid</td>
+<td>PMT-610003</td>
+<td>PYO-0048</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>SO-24001105</td>
+<td>shipped</td>
+<td>SHP-310005</td>
+<td>INV-510005</td>
+<td>paid</td>
+<td>PMT-610005</td>
+<td>NaN</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Every order is here, with the furthest step it has reached. The wholesale order has no payment yet, and Lucas’s payment has no payout. An inner join would have dropped those rows, and they are often the rows you need to chase.</p>
+<p>Now we follow Maya’s order all the way into the ledger. We collect the <code>entry_id</code> of each money step, and the payout’s entry through the payment’s <code>payout_id</code>.</p>
+<div id="5372abd5" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>row <span class="op">=</span> flow.set_index(<span class="st">"order_id"</span>).loc[<span class="st">"SO-24001102"</span>]</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>payout_entry <span class="op">=</span> f[<span class="st">"payout"</span>].set_index(<span class="st">"payout_id"</span>).loc[row.payout_id, <span class="st">"entry_id"</span>]</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>steps <span class="op">=</span> {<span class="st">"shipment"</span>: row.ship_entry, <span class="st">"invoice"</span>: row.invoice_entry,</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>         <span class="st">"payment"</span>: row.payment_entry, <span class="st">"payout"</span>: payout_entry}</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> step, entry_id <span class="kw">in</span> steps.items():</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>step<span class="sc">:&lt;9}</span><span class="ss"> entry </span><span class="sc">{</span><span class="bu">int</span>(entry_id)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>ids <span class="op">=</span> [<span class="bu">int</span>(e) <span class="cf">for</span> e <span class="kw">in</span> steps.values()]</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>(journal_line[journal_line.entry_id.isin(ids)]</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a> [[<span class="st">"entry_id"</span>, <span class="st">"source"</span>, <span class="st">"reference"</span>, <span class="st">"account"</span>, <span class="st">"account_name"</span>, <span class="st">"debit"</span>, <span class="st">"credit"</span>]])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>shipment  entry 2
+invoice   entry 3
+payment   entry 4
+payout    entry 16</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="14">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">entry_id</th>
+<th data-quarto-table-cell-role="th">source</th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">account_name</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>2</td>
+<td>OM</td>
+<td>SHP-310001</td>
+<td>5000</td>
+<td>Cost of Goods Sold</td>
+<td>157.00</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>2</td>
+<td>OM</td>
+<td>SHP-310001</td>
+<td>1300</td>
+<td>Inventory - Merchandise</td>
+<td>0.00</td>
+<td>157.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>3</td>
+<td>AR</td>
+<td>INV-510001</td>
+<td>1100</td>
+<td>Accounts Receivable - Trade</td>
+<td>279.92</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>3</td>
+<td>AR</td>
+<td>INV-510001</td>
+<td>4000</td>
+<td>Product Sales - Web</td>
+<td>0.00</td>
+<td>261.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>3</td>
+<td>AR</td>
+<td>INV-510001</td>
+<td>2200</td>
+<td>Sales Tax Payable</td>
+<td>0.00</td>
+<td>18.92</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">9</td>
+<td>4</td>
+<td>AR</td>
+<td>PMT-610001</td>
+<td>1050</td>
+<td>Card Payments Clearing</td>
+<td>279.92</td>
+<td>0.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">10</td>
+<td>4</td>
+<td>AR</td>
+<td>PMT-610001</td>
+<td>1100</td>
+<td>Accounts Receivable - Trade</td>
+<td>0.00</td>
+<td>279.92</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">36</td>
+<td>16</td>
+<td>AR</td>
+<td>PYO-0048</td>
+<td>1000</td>
+<td>Cash - Operating Bank</td>
+<td>393.02</td>
+<td>0.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">37</td>
+<td>16</td>
+<td>AR</td>
+<td>PYO-0048</td>
+<td>6510</td>
+<td>Card Processing Fees</td>
+<td>12.67</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">38</td>
+<td>16</td>
+<td>AR</td>
+<td>PYO-0048</td>
+<td>1050</td>
+<td>Card Payments Clearing</td>
+<td>0.00</td>
+<td>405.69</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>This is the full story of one order in the books:</p>
+<ul>
+<li>The <strong>shipment</strong> moves the cost of the tent and the pad from inventory to cost of goods sold.</li>
+<li>The <strong>invoice</strong> says Maya owes us the sale plus California sales tax.</li>
+<li>The <strong>payment</strong> clears what Maya owes into card clearing.</li>
+<li>The <strong>payout</strong> moves money from card clearing to the bank, minus the processor’s fee.</li>
+</ul>
+<p>The payout entry covers all three Saturday payments in one deposit, not only Maya’s. That is why the payment table keeps a <code>payout_id</code>.</p>
+</section>
+<section id="answering-daily-questions" class="level2" data-number="5.10">
+<h2 data-number="5.10" class="anchored" data-anchor-id="answering-daily-questions"><span class="header-section-number">5.10</span> Answering daily questions</h2>
+<section id="which-lines-are-on-backorder" class="level3" data-number="5.10.1">
+<h3 data-number="5.10.1" class="anchored" data-anchor-id="which-lines-are-on-backorder"><span class="header-section-number">5.10.1</span> Which lines are on backorder?</h3>
+<p>The warehouse and customer service both need this list every morning. It is one filter on <code>order_line</code>, plus two joins to add the customer.</p>
+<div id="9567f9ce" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>backorders <span class="op">=</span> (f[<span class="st">"order_line"</span>].query(<span class="st">"qty_backordered &gt; 0"</span>)</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>              .merge(f[<span class="st">"order_header"</span>][[<span class="st">"order_id"</span>, <span class="st">"order_date"</span>, <span class="st">"customer_id"</span>]], on<span class="op">=</span><span class="st">"order_id"</span>)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>              .merge(f[<span class="st">"customer"</span>][[<span class="st">"customer_id"</span>, <span class="st">"name"</span>, <span class="st">"channel"</span>]], on<span class="op">=</span><span class="st">"customer_id"</span>))</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>backorders[[<span class="st">"order_id"</span>, <span class="st">"order_date"</span>, <span class="st">"name"</span>, <span class="st">"channel"</span>, <span class="st">"sku"</span>, <span class="st">"qty"</span>, <span class="st">"qty_shipped"</span>, <span class="st">"qty_backordered"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="15">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">order_id</th>
+<th data-quarto-table-cell-role="th">order_date</th>
+<th data-quarto-table-cell-role="th">name</th>
+<th data-quarto-table-cell-role="th">channel</th>
+<th data-quarto-table-cell-role="th">sku</th>
+<th data-quarto-table-cell-role="th">qty</th>
+<th data-quarto-table-cell-role="th">qty_shipped</th>
+<th data-quarto-table-cell-role="th">qty_backordered</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>SO-24001101</td>
+<td>2024-11-29</td>
+<td>Front Range Climbing Co.</td>
+<td>wholesale</td>
+<td>DJK-5001-S</td>
+<td>80</td>
+<td>69</td>
+<td>11</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>SO-24001103</td>
+<td>2024-11-29</td>
+<td>Daniel Okafor</td>
+<td>web</td>
+<td>DJK-5001-S</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Here is the answer for Daniel. His jacket is on backorder, together with 11 jackets for the wholesale shop. Both wait for the next delivery of size S jackets to Denver. Chapter 9 covers who gets the first units.</p>
+</section>
+<section id="which-invoices-are-not-paid" class="level3" data-number="5.10.2">
+<h3 data-number="5.10.2" class="anchored" data-anchor-id="which-invoices-are-not-paid"><span class="header-section-number">5.10.2</span> Which invoices are not paid?</h3>
+<p>The receivables team works from the list of unpaid invoices. The balance of each one is its total minus what has been paid.</p>
+<div id="dad04382" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>unpaid <span class="op">=</span> (f[<span class="st">"invoice_header"</span>].query(<span class="st">"status != 'paid'"</span>)</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>          .assign(balance<span class="op">=</span><span class="kw">lambda</span> d: d.total <span class="op">-</span> d.amount_paid)</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>          .merge(f[<span class="st">"customer"</span>][[<span class="st">"customer_id"</span>, <span class="st">"name"</span>, <span class="st">"terms_days"</span>]], on<span class="op">=</span><span class="st">"customer_id"</span>))</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(unpaid[[<span class="st">"invoice_id"</span>, <span class="st">"name"</span>, <span class="st">"invoice_date"</span>, <span class="st">"due_date"</span>, <span class="st">"total"</span>, <span class="st">"balance"</span>, <span class="st">"status"</span>]]</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>      .to_string(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"</span><span class="ch">\n</span><span class="st">Package report agrees:"</span>, o2c.ar_open_items(cyber_monday).open_amount.<span class="bu">sum</span>() <span class="op">==</span> unpaid.balance.<span class="bu">sum</span>())</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>o2c.reconcile(cyber_monday)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>invoice_id                     name invoice_date   due_date    total  balance status
+INV-510004 Front Range Climbing Co.   2024-12-02 2025-01-01 12122.55 12122.55   open
+
+Package report agrees: True</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<pre><code>{'subledger': Decimal('12122.55'),
+ 'general_ledger': Decimal('12122.55'),
+ 'difference': Decimal('0.00')}</code></pre>
+</div>
+</div>
+<p>One invoice is open: the wholesale order, due on 1 January 2025. The package report <code>ar_open_items()</code> reads the documents directly, and our join agrees with it. Then <code>reconcile()</code> compares the open invoices with account 1100 in the general ledger. The open documents are a <strong>sub-ledger</strong>, the detail behind one ledger account. That account is called a <strong>control account</strong>. The difference is zero, so the documents and the ledger tell the same story.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Mixing grains.</strong> Joining <code>order_header</code> to <code>order_line</code> and then adding up the header’s <code>merchandise</code> counts each order once per line. Add up line amounts, or sum the header before the join.</li>
+<li><strong>Inner joins in a document flow.</strong> An inner join hides orders that never shipped and invoices that were never paid. Start from the earliest document and use left joins.</li>
+<li><strong>Joining on <code>reference</code> alone.</strong> A journal line’s <code>reference</code> is the document number, which is a helpful hint for people. Use <code>entry_id</code> as the key.</li>
+<li><strong>Using today’s list price for an old order.</strong> The order line keeps the price the customer paid. Never look it up again from the price list.</li>
+</ul>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Large ERPs use the same header and line pattern, with more tables. The names differ, the idea does not.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Our table</th>
+<th>SAP</th>
+<th>Oracle E-Business Suite</th>
+<th>PeopleSoft</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>order_header</code></td>
+<td>VBAK (sales order header)</td>
+<td>OE_ORDER_HEADERS_ALL</td>
+<td>ORD_HEADER</td>
+</tr>
+<tr class="even">
+<td><code>order_line</code></td>
+<td>VBAP (sales order item)</td>
+<td>OE_ORDER_LINES_ALL</td>
+<td>ORD_LINE</td>
+</tr>
+<tr class="odd">
+<td><code>shipment_header</code> / <code>shipment_line</code></td>
+<td>LIKP / LIPS (delivery)</td>
+<td>not shown</td>
+<td>not shown</td>
+</tr>
+<tr class="even">
+<td><code>invoice_header</code> / <code>invoice_line</code></td>
+<td>VBRK / VBRP (billing)</td>
+<td>RA_CUSTOMER_TRX_ALL (invoices)</td>
+<td>BI_HDR / BI_LINE</td>
+</tr>
+<tr class="odd">
+<td><code>payment</code></td>
+<td>not shown</td>
+<td>AR_CASH_RECEIPTS_ALL</td>
+<td>not shown</td>
+</tr>
+<tr class="even">
+<td>open receivables</td>
+<td>not shown</td>
+<td>not shown</td>
+<td>PS_ITEM (AR items)</td>
+</tr>
+</tbody>
+</table>
+<p>“Not shown” means we keep this list short. E-commerce platforms such as Shopify, Magento or Salesforce Commerce keep their own order tables for the online store. Many stores send each web order from the platform to the ERP. The ERP then reserves stock, ships, bills and posts to the ledger, just like our model.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="summary" class="level2" data-number="5.11">
+<h2 data-number="5.11" class="anchored" data-anchor-id="summary"><span class="header-section-number">5.11</span> Summary</h2>
+<ul>
+<li><strong>Master data</strong> describes things (customers, products, price lists, promotions, locations, accounts) and changes slowly. <strong>Transaction data</strong> records events and grows every day.</li>
+<li>Sales orders, shipments and invoices are stored as a <strong>header</strong> table and a <strong>line</strong> table. The <strong>grain</strong> answers “one row per what?”.</li>
+<li>A <strong>primary key</strong> names one row of its own table. A <strong>foreign key</strong> points to the primary key of another table. Line tables use a <strong>composite key</strong>.</li>
+<li><strong>Status columns</strong> track the life of a document. State diagrams show the allowed moves of a sales order and an invoice.</li>
+<li>On every order line, ordered = reserved + shipped + cancelled + backordered.</li>
+<li>Shipments, invoices, payments and payouts store the <code>entry_id</code> of their journal entry. Left joins from the order give the <strong>document flow</strong> from checkout to the general ledger.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="5.12">
+<h2 data-number="5.12" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">5.12</span> Try it yourself</h2>
+<ol type="1">
+<li>Twenty size S jackets arrive in Denver on 4 December: <code>o2c.receive_stock("DJK-5001-S", "DEN", 20, on=date(2024, 12, 4))</code>. Daniel’s order already exists, so <code>place_order()</code> will not reserve for it again. Write a few lines that reserve the jacket for Daniel’s line (hint: look at how <code>place_order()</code> updates <code>l.qty_reserved</code> and <code>o2c.reserved</code>). Then ship and invoice it. What is the order status now?</li>
+<li>Front Range Climbing Co.&nbsp;pays its invoice by ACH on 30 December. Record the payment and run the unpaid invoice query and <code>reconcile()</code> again.</li>
+<li>Write an orphan check: every <code>sku</code> in <code>order_line</code> must exist in <code>product</code>. Use a left join with <code>indicator=True</code>.</li>
+<li>Build the document flow for Daniel’s order and list its journal lines. Why does the payment show only the beanie?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="5.13">
+<h2 data-number="5.13" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">5.13</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Data model</td>
+<td>The set of tables and the links between them</td>
+</tr>
+<tr class="even">
+<td>Master data</td>
+<td>Records of things, such as customers and products, that change slowly</td>
+</tr>
+<tr class="odd">
+<td>Transaction data</td>
+<td>Records of events, such as orders and invoices, one row per event</td>
+</tr>
+<tr class="even">
+<td>Header table</td>
+<td>One row per document, with what is true for the whole document</td>
+</tr>
+<tr class="odd">
+<td>Line table</td>
+<td>One row per line of a document</td>
+</tr>
+<tr class="even">
+<td>Grain</td>
+<td>What one row of a table stands for</td>
+</tr>
+<tr class="odd">
+<td>Primary key</td>
+<td>The column or columns that name exactly one row</td>
+</tr>
+<tr class="even">
+<td>Foreign key</td>
+<td>A column that holds the primary key of another table</td>
+</tr>
+<tr class="odd">
+<td>Status column</td>
+<td>A column that says where a document is in its life</td>
+</tr>
+<tr class="even">
+<td>Reservation</td>
+<td>Units on the shelf set aside for one order</td>
+</tr>
+<tr class="odd">
+<td>Backorder</td>
+<td>Units ordered that wait for new stock</td>
+</tr>
+<tr class="even">
+<td>Capture</td>
+<td>Taking the money from a card that was only held at checkout</td>
+</tr>
+<tr class="odd">
+<td>Document flow</td>
+<td>The chain of documents that came from one order</td>
+</tr>
+<tr class="even">
+<td>Control account</td>
+<td>A ledger account, like accounts receivable, whose balance must equal its sub-ledger</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/ecommerce\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part1/ch04-setting-up.html" class="pagination-link" aria-label="Setting up Python and the two packages">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part1/ch06-catalog-prices.html" class="pagination-link" aria-label="The product catalog and prices">
+        <span class="nav-page-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The product catalog and prices</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

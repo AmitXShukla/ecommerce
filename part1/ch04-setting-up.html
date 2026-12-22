@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>4&nbsp; Setting up Python and the two packages – E-commerce from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part1/ch05-data-model.html" rel="next">
+<link href="../part1/ch03-order-to-cash.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-0e35be057da232af0e20742afdc89ea5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-black-friday.html">Part 1: The story and the process</a></li><li class="breadcrumb-item"><a href="../part1/ch04-setting-up.html"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">E-commerce from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/ecommerce" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the process</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-black-friday.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The day the shop sold what it did not have</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-look-sales.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first look at sales data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-order-to-cash.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What is order to cash</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The order to cash data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-catalog-prices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The product catalog and prices</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Selling and collecting</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-customers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Customers and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-cart-checkout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The shopping cart and checkout</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-sales-orders-reservation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Sales orders and stock reservation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-pick-pack-ship.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Pick, pack and ship</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-invoices-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Invoices and revenue recognition</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-card-payments-payouts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Card payments, payouts and fees</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-returns-refunds.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Returns, refunds and credit memos</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-credit-collections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Credit, terms and collections</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-aging-tax-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Receivables aging, sales tax and statements</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Demand and stock</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-weather-holidays-events.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Weather, holidays and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-inventory-online.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Inventory for online selling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-sample-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Sample data: three years of online selling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Analytics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-postgres-sales-questions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Postgres and sales questions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-customer-cohorts-clv.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Customers: cohorts, RFM and lifetime value</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-funnel-abandoned-carts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-promotions-pricing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Promotions and pricing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-dashboards-live-numbers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Sales dashboards and live numbers</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for e-commerce</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch24-forecasting-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Forecasting revenue with weather and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-items-bought-together.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-guided-buying.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Guided buying: product recommendations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-who-will-buy-again.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Who will buy again</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-spotting-fraud.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Spotting fraud orders</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-late-payments-cash-forecast.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Late payments and the cash forecast</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-rest-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">A REST API for the online store</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same module in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#the-week-before-black-friday" id="toc-the-week-before-black-friday" class="nav-link active" data-scroll-target="#the-week-before-black-friday"><span class="header-section-number">4.1</span> The week before Black Friday</a></li>
+  <li><a href="#what-you-need" id="toc-what-you-need" class="nav-link" data-scroll-target="#what-you-need"><span class="header-section-number">4.2</span> What you need</a></li>
+  <li><a href="#get-the-code" id="toc-get-the-code" class="nav-link" data-scroll-target="#get-the-code"><span class="header-section-number">4.3</span> Get the code</a>
+  <ul class="collapse">
+  <li><a href="#tags-one-for-each-chapter" id="toc-tags-one-for-each-chapter" class="nav-link" data-scroll-target="#tags-one-for-each-chapter"><span class="header-section-number">4.3.1</span> Tags: one for each chapter</a></li>
+  </ul></li>
+  <li><a href="#install-in-five-commands" id="toc-install-in-five-commands" class="nav-link" data-scroll-target="#install-in-five-commands"><span class="header-section-number">4.4</span> Install in five commands</a></li>
+  <li><a href="#a-tour-of-the-repository" id="toc-a-tour-of-the-repository" class="nav-link" data-scroll-target="#a-tour-of-the-repository"><span class="header-section-number">4.5</span> A tour of the repository</a>
+  <ul class="collapse">
+  <li><a href="#why-this-repository-carries-its-own-copy-of-erp_gl" id="toc-why-this-repository-carries-its-own-copy-of-erp_gl" class="nav-link" data-scroll-target="#why-this-repository-carries-its-own-copy-of-erp_gl"><span class="header-section-number">4.5.1</span> Why this repository carries its own copy of <code>erp_gl</code></a></li>
+  <li><a href="#the-erp_gl-package-in-a-few-lines" id="toc-the-erp_gl-package-in-a-few-lines" class="nav-link" data-scroll-target="#the-erp_gl-package-in-a-few-lines"><span class="header-section-number">4.5.2</span> The <code>erp_gl</code> package in a few lines</a></li>
+  <li><a href="#the-erp_o2c-package" id="toc-the-erp_o2c-package" class="nav-link" data-scroll-target="#the-erp_o2c-package"><span class="header-section-number">4.5.3</span> The <code>erp_o2c</code> package</a></li>
+  </ul></li>
+  <li><a href="#the-first-program" id="toc-the-first-program" class="nav-link" data-scroll-target="#the-first-program"><span class="header-section-number">4.6</span> The first program</a>
+  <ul class="collapse">
+  <li><a href="#check-your-environment" id="toc-check-your-environment" class="nav-link" data-scroll-target="#check-your-environment"><span class="header-section-number">4.6.1</span> Check your environment</a></li>
+  <li><a href="#the-pinecrest-chart-of-accounts" id="toc-the-pinecrest-chart-of-accounts" class="nav-link" data-scroll-target="#the-pinecrest-chart-of-accounts"><span class="header-section-number">4.6.2</span> The Pinecrest chart of accounts</a></li>
+  <li><a href="#how-ordertocash-extends-the-chart" id="toc-how-ordertocash-extends-the-chart" class="nav-link" data-scroll-target="#how-ordertocash-extends-the-chart"><span class="header-section-number">4.6.3</span> How <code>OrderToCash</code> extends the chart</a></li>
+  <li><a href="#open-the-pinecrest-books" id="toc-open-the-pinecrest-books" class="nav-link" data-scroll-target="#open-the-pinecrest-books"><span class="header-section-number">4.6.4</span> Open the Pinecrest books</a></li>
+  <li><a href="#what-is-on-the-shelf" id="toc-what-is-on-the-shelf" class="nav-link" data-scroll-target="#what-is-on-the-shelf"><span class="header-section-number">4.6.5</span> What is on the shelf</a></li>
+  <li><a href="#a-first-tiny-sale" id="toc-a-first-tiny-sale" class="nav-link" data-scroll-target="#a-first-tiny-sale"><span class="header-section-number">4.6.6</span> A first tiny sale</a></li>
+  <li><a href="#the-trial-balance-still-balances" id="toc-the-trial-balance-still-balances" class="nav-link" data-scroll-target="#the-trial-balance-still-balances"><span class="header-section-number">4.6.7</span> The trial balance still balances</a></li>
+  </ul></li>
+  <li><a href="#run-it-in-jupyter" id="toc-run-it-in-jupyter" class="nav-link" data-scroll-target="#run-it-in-jupyter"><span class="header-section-number">4.7</span> Run it in Jupyter</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">4.8</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">4.9</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">4.10</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-black-friday.html">Part 1: The story and the process</a></li><li class="breadcrumb-item"><a href="../part1/ch04-setting-up.html"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch04" class="quarto-section-identifier"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What you need on your computer to run every example in this book.</li>
+<li>How to get the book’s repository from GitHub and what lives in each folder.</li>
+<li>How to create a virtual environment, install the two packages and run the tests.</li>
+<li>Why this repository carries its own copy of <code>erp_gl</code>, the general ledger from book 1.</li>
+<li>How to write a first program: open the Pinecrest Outfitters books, sell one rain jacket and prove that the books still balance.</li>
+</ul>
+<section id="the-week-before-black-friday" class="level2" data-number="4.1">
+<h2 data-number="4.1" class="anchored" data-anchor-id="the-week-before-black-friday"><span class="header-section-number">4.1</span> The week before Black Friday</h2>
+<p>Picture a new developer on the online team at an outdoor gear store. Black Friday is ten days away. The team wants a report on how fast down jackets leave each warehouse.</p>
+<p>Before the first useful line of code, there is setup. Which version of Python? Where is the code? Why does the import fail? None of these problems is hard, but one missed step can cost an afternoon. This chapter gives you the steps in order. At the end you will have a working setup and a first program. That program opens the books of Pinecrest Outfitters, sells one rain jacket to a web shopper and proves that the books still balance.</p>
+<p>If you followed book 1 (General Ledger from Scratch) or book 2 (Procure to Pay from Scratch), much of this will look familiar. Book 1, chapter 3, covers the same tools in more detail. Here we spend more time on the two packages.</p>
+</section>
+<section id="what-you-need" class="level2" data-number="4.2">
+<h2 data-number="4.2" class="anchored" data-anchor-id="what-you-need"><span class="header-section-number">4.2</span> What you need</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 18%">
+<col style="width: 53%">
+<col style="width: 28%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Tool</th>
+<th>Why you need it</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Python</td>
+<td>Runs all the code in this book</td>
+<td>3.10 or newer</td>
+</tr>
+<tr class="even">
+<td>Git</td>
+<td>Downloads the repository and switches between chapter versions</td>
+<td>Any recent version</td>
+</tr>
+<tr class="odd">
+<td>VS Code</td>
+<td>A code editor, best when you change the package code</td>
+<td>Optional, any recent version</td>
+</tr>
+<tr class="even">
+<td>Quarto</td>
+<td>Builds the book website from the chapter files</td>
+<td>Optional, 1.6 or newer</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Python</strong> is the language. The program that runs Python code is called the <strong>interpreter</strong>. First, check which version you have. Open a <strong>terminal</strong>, a window where you type commands. On Windows, open “Terminal” or “PowerShell”. On macOS, open “Terminal”.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">py</span> <span class="at">--version</span>             <span class="co"># Windows</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">--version</span>        <span class="co"># macOS and Linux</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>If you see <code>Python 3.10</code> or a higher number, you are ready. If not, install Python from python.org. On Windows you can also run <code>winget install Python.Python.3.12</code>. On macOS you can run <code>brew install python@3.12</code>. On Ubuntu or Debian, run <code>sudo apt install python3 python3-venv python3-pip</code>.</p>
+<p><strong>Git</strong> is a version control tool. It saves the full history of every change to a folder. On Windows, install it with <code>winget install Git.Git</code>. On macOS, run <code>xcode-select --install</code> or <code>brew install git</code>. On Ubuntu or Debian, run <code>sudo apt install git</code>.</p>
+<p><strong>VS Code</strong> is a free code editor. Add the Python and Jupyter extensions from Microsoft. You can also skip it and use Jupyter in your browser.</p>
+<p><strong>Quarto</strong> turns the chapter files into the book website. Download it from quarto.org. You can run all the code without it.</p>
+</section>
+<section id="get-the-code" class="level2" data-number="4.3">
+<h2 data-number="4.3" class="anchored" data-anchor-id="get-the-code"><span class="header-section-number">4.3</span> Get the code</h2>
+<p>All the chapters, all the code and all the tests of this book live in one <strong>repository</strong> on GitHub. A repository (or “repo”) is a folder whose full history Git saves. The first step is to <strong>clone</strong> it. Cloning downloads the folder with its full history.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/AmitXShukla/ecommerce.git</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ecommerce</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<section id="tags-one-for-each-chapter" class="level3" data-number="4.3.1">
+<h3 data-number="4.3.1" class="anchored" data-anchor-id="tags-one-for-each-chapter"><span class="header-section-number">4.3.1</span> Tags: one for each chapter</h3>
+<p>Each chapter has a YouTube episode. The code grows as the book goes on, so the repository has a <strong>tag</strong> for each chapter: <code>ch01</code>, <code>ch02</code>, <code>ch03</code> and so on. A tag is a fixed name for one moment in the repository’s history. The latest version lives on the <strong>main branch</strong>. A branch is a separate line of work inside one repository.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> tag                  <span class="co"># list all tags</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> checkout ch04        <span class="co"># see the code as it was at this chapter</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> checkout main        <span class="co"># go back to the latest version</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Git then says you are in “detached HEAD” state. That is normal. Switch back to <code>main</code> before you change any files.</p>
+</section>
+</section>
+<section id="install-in-five-commands" class="level2" data-number="4.4">
+<h2 data-number="4.4" class="anchored" data-anchor-id="install-in-five-commands"><span class="header-section-number">4.4</span> Install in five commands</h2>
+<p>Next, create a <strong>virtual environment</strong>. This is a private folder of Python packages for one project. Without it, every project on your computer shares one set of packages, and one project’s upgrade can break another. Python has a tool for this built in, called <strong>venv</strong>.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" aria-current="page">Windows</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false">macOS and Linux</a></li></ul>
+<div class="tab-content">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">py</span> <span class="at">-m</span> venv .venv</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">.venv\Scripts\activate</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> pip install <span class="at">--upgrade</span> pip</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-e</span> .</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-r</span> requirements.txt</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="ex">pytest</span> <span class="at">-q</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-m</span> venv .venv</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> .venv/bin/activate</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> pip install <span class="at">--upgrade</span> pip</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-e</span> .</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-r</span> requirements.txt</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="ex">pytest</span> <span class="at">-q</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+</div>
+<p>Here is what each line does.</p>
+<ol type="1">
+<li><code>venv .venv</code> creates the environment in a folder called <code>.venv</code>.</li>
+<li><code>activate</code> turns the environment on. Your prompt now starts with <code>(.venv)</code>, and <code>python</code> and <code>pip</code> point to the copies inside <code>.venv</code>. You must activate it again in every new terminal.</li>
+<li><strong>pip</strong> is Python’s package installer. We upgrade it first, because old versions cannot do editable installs from <code>pyproject.toml</code>.</li>
+<li><code>pip install -e .</code> installs our code. The dot means “the package in this folder”. The <code>-e</code> flag means <strong>editable</strong>: pip does not copy the code, it links to the <code>src/</code> folder. When you change a file in <code>src/erp_o2c/</code>, Python uses your change the next time it imports the package. This one command installs <strong>both</strong> <code>erp_gl</code> and <code>erp_o2c</code>, plus pandas, numpy and the other libraries they need.</li>
+<li><code>pip install -r requirements.txt</code> adds the tools for the whole book, such as Jupyter and pytest.</li>
+<li><code>pytest -q</code> runs the tests in <code>tests/</code>. <strong>pytest</strong> is the most common test tool for Python. <code>-q</code> means “quiet”: it prints one dot per test and a short summary. The last line should say how many tests <code>passed</code>, with no failures.</li>
+</ol>
+<p>If you installed Quarto, you can now build the book and read it in your browser. Run this from the <code>ecommerce</code> folder:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">quarto</span> preview book</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Quarto runs every code cell, builds the website and opens it. Press <code>Ctrl+C</code> in the terminal to stop it.</p>
+</section>
+<section id="a-tour-of-the-repository" class="level2" data-number="4.5">
+<h2 data-number="4.5" class="anchored" data-anchor-id="a-tour-of-the-repository"><span class="header-section-number">4.5</span> A tour of the repository</h2>
+<p>Here is what is inside the folder you just cloned.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 28%">
+<col style="width: 71%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Path</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>book/</code></td>
+<td>The chapters you are reading. One Quarto file (<code>.qmd</code>) per chapter: text and Python code in one file.</td>
+</tr>
+<tr class="even">
+<td><code>book/_quarto.yml</code></td>
+<td>The book’s table of contents and settings: title, parts, chapter order, theme.</td>
+</tr>
+<tr class="odd">
+<td><code>book/custom.scss</code></td>
+<td>The colours and fonts of the book website: white pages with coral and plum accents.</td>
+</tr>
+<tr class="even">
+<td><code>src/erp_gl/</code></td>
+<td>The general ledger package from book 1. A copy, unchanged.</td>
+</tr>
+<tr class="odd">
+<td><code>src/erp_o2c/</code></td>
+<td>The order to cash package we build in this book.</td>
+</tr>
+<tr class="even">
+<td><code>tests/</code></td>
+<td>Automatic checks. They prove the code still works after a change.</td>
+</tr>
+<tr class="odd">
+<td><code>pyproject.toml</code></td>
+<td>The package name, the Python version it needs and the libraries it depends on. pip reads this file.</td>
+</tr>
+<tr class="even">
+<td><code>requirements.txt</code></td>
+<td>Extra tools for the whole book: Jupyter, pytest, the Postgres driver, the machine learning libraries and FastAPI.</td>
+</tr>
+<tr class="odd">
+<td><code>.github/workflows/publish-book.yml</code></td>
+<td>A GitHub Actions workflow. On every push to <code>main</code> it installs the packages, runs the tests, builds the book and publishes it.</td>
+</tr>
+</tbody>
+</table>
+<p>A <strong>workflow</strong> is a list of steps that GitHub runs for you on its own computers. Ours does the steps you just did: install, test, build. If the tests fail, the book is not published.</p>
+<section id="why-this-repository-carries-its-own-copy-of-erp_gl" class="level3" data-number="4.5.1">
+<h3 data-number="4.5.1" class="anchored" data-anchor-id="why-this-repository-carries-its-own-copy-of-erp_gl"><span class="header-section-number">4.5.1</span> Why this repository carries its own copy of <code>erp_gl</code></h3>
+<p>You may wonder why <code>src/erp_gl/</code> is here at all. It is book 1’s package. Why not install it from book 1’s repository?</p>
+<p>The answer is the idea behind the whole series. <strong>Every module posts into one general ledger.</strong> A <strong>general ledger</strong> (GL) is the book of accounts of a company. Every money event becomes a <strong>journal entry</strong>: a dated record with two or more lines. Each line <strong>debits</strong> (adds to the left side of) or <strong>credits</strong> (adds to the right side of) one account. Total debits must equal total credits. Book 1 builds all of this from scratch.</p>
+<p>Order to cash keeps no money records of its own. When a jacket ships or a shopper is billed, it writes a journal entry into the GL. Book 2’s procure to pay posts into the same ledger when stock arrives. So we keep a copy of <code>erp_gl</code> next to <code>erp_o2c</code>, for three reasons:</p>
+<ul>
+<li><strong>One clone, one install.</strong> You do not need book 1’s repository.</li>
+<li><strong>The same code as book 1.</strong> Every class you meet here, like <code>Ledger</code> and <code>JournalEntry</code>, works exactly as book 1 describes it.</li>
+<li><strong>No version surprises.</strong> If book 1 changes later, this book keeps working, because it carries the version it was tested with.</li>
+</ul>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-o2c-posts-into-gl" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-o2c-posts-into-gl-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-o2c-posts-into-gl">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    subgraph O2C["erp_o2c (this book)"]
+        SO["Sales order"] --&gt; SHP["Shipment"]
+        SHP --&gt; INV["Invoice"]
+        INV --&gt; PMT["Payment"]
+        PMT --&gt; PYO["Payout"]
+    end
+    subgraph GL["erp_gl (book 1, unchanged)"]
+        JE["Journal entries"] --&gt; LED["Ledger"]
+        LED --&gt; TB["Trial balance"]
+    end
+    SHP -- "Dr COGS, Cr inventory" --&gt; JE
+    INV -- "Dr receivables, Cr sales and tax" --&gt; JE
+    PMT -- "Dr card clearing, Cr receivables" --&gt; JE
+    PYO -- "Dr cash and fees, Cr card clearing" --&gt; JE
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-o2c-posts-into-gl-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4.1: The order to cash package keeps the documents and the stock. Shipments, invoices, payments and payouts move money, and each one posts a journal entry into the general ledger from book 1.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>A sales order does not post anything. It is a promise, not money. We look at each posting in detail in Part 2.</p>
+</section>
+<section id="the-erp_gl-package-in-a-few-lines" class="level3" data-number="4.5.2">
+<h3 data-number="4.5.2" class="anchored" data-anchor-id="the-erp_gl-package-in-a-few-lines"><span class="header-section-number">4.5.2</span> The <code>erp_gl</code> package in a few lines</h3>
+<p>You only need three ideas from book 1 to read this book.</p>
+<ul>
+<li><code>Ledger</code> holds the chart of accounts and every posted entry. Its <code>post()</code> method refuses an entry whose debits and credits differ.</li>
+<li><code>JournalEntry</code> is one dated entry. You add lines with <code>.debit()</code> and <code>.credit()</code>, each with an account number and an amount.</li>
+<li><code>trial_balance()</code> lists every account with its debit or credit balance. If every entry was balanced, the two columns add up to the same total.</li>
+</ul>
+</section>
+<section id="the-erp_o2c-package" class="level3" data-number="4.5.3">
+<h3 data-number="4.5.3" class="anchored" data-anchor-id="the-erp_o2c-package"><span class="header-section-number">4.5.3</span> The <code>erp_o2c</code> package</h3>
+<p>The <code>erp_o2c</code> package is small on purpose. Each file has one job.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 21%">
+<col style="width: 39%">
+<col style="width: 39%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Module</th>
+<th>What it holds</th>
+<th>First used in</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>accounts.py</code></td>
+<td><code>O2C_ACCOUNTS</code>, <code>extend_chart()</code> and <code>PostingRules</code>: which GL account each event uses</td>
+<td>This chapter</td>
+</tr>
+<tr class="even">
+<td><code>catalog.py</code></td>
+<td><code>Product</code>, the <code>WEB</code> and <code>WHOLESALE</code> price lists, <code>Promotion</code> and GTIN barcode check digits</td>
+<td><a href="ch06-catalog-prices.html" class="quarto-xref"><span>Chapter 6</span></a></td>
+</tr>
+<tr class="odd">
+<td><code>documents.py</code></td>
+<td><code>Customer</code>, <code>SalesOrder</code>, <code>Shipment</code>, <code>SalesInvoice</code>, <code>CustomerPayment</code>, <code>Payout</code>, and how each one turns into a journal entry</td>
+<td>Part 2</td>
+</tr>
+<tr class="even">
+<td><code>o2c.py</code></td>
+<td><code>OrderToCash</code>, the one object that keeps the documents and the stock and posts to the GL</td>
+<td>This chapter</td>
+</tr>
+<tr class="odd">
+<td><code>tax.py</code></td>
+<td>Simplified sales tax rates by state</td>
+<td>Chapter 15</td>
+</tr>
+<tr class="even">
+<td><code>tables.py</code></td>
+<td><code>to_frames()</code>: turns the documents into header and line tables as pandas DataFrames</td>
+<td><a href="ch05-data-model.html" class="quarto-xref"><span>Chapter 5</span></a></td>
+</tr>
+<tr class="odd">
+<td><code>statements.py</code></td>
+<td>Income statement and balance sheet for any chart that follows the usual numbering</td>
+<td>Chapter 11</td>
+</tr>
+<tr class="even">
+<td><code>charts.py</code></td>
+<td>The book’s chart colours and matplotlib style</td>
+<td>Every chapter with a chart</td>
+</tr>
+<tr class="odd">
+<td><code>sample_data.py</code></td>
+<td>Pinecrest Outfitters: chart of accounts, locations, catalog, wholesale shops, promo codes and sample orders</td>
+<td>Every chapter</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="the-first-program" class="level2" data-number="4.6">
+<h2 data-number="4.6" class="anchored" data-anchor-id="the-first-program"><span class="header-section-number">4.6</span> The first program</h2>
+<p>Now we write code. Each cell below runs in order.</p>
+<section id="check-your-environment" class="level3" data-number="4.6.1">
+<h3 data-number="4.6.1" class="anchored" data-anchor-id="check-your-environment"><span class="header-section-number">4.6.1</span> Check your environment</h3>
+<p>This cell prints your Python version and checks that the packages load. It also checks that <code>erp_gl</code> and <code>erp_o2c</code> come from the same <code>src</code> folder. If they do not, Python found an old copy of <code>erp_gl</code> somewhere else.</p>
+<div id="1e0adb5d" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> sys</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> platform</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> importlib.metadata <span class="im">import</span> version</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> erp_gl</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> erp_o2c</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Python </span><span class="sc">{</span>platform<span class="sc">.</span>python_version()<span class="sc">}</span><span class="ss"> on </span><span class="sc">{</span>platform<span class="sc">.</span>system()<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Python 3.10 or newer:"</span>, sys.version_info <span class="op">&gt;=</span> (<span class="dv">3</span>, <span class="dv">10</span>))</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> dist <span class="kw">in</span> [<span class="st">"pandas"</span>, <span class="st">"numpy"</span>, <span class="st">"matplotlib"</span>, <span class="st">"erp-o2c"</span>]:</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  </span><span class="sc">{</span>dist<span class="sc">:&lt;11}</span><span class="ss"> version </span><span class="sc">{</span>version(dist)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>gl_src <span class="op">=</span> Path(erp_gl.<span class="va">__file__</span>).parent.parent</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>o2c_src <span class="op">=</span> Path(erp_o2c.<span class="va">__file__</span>).parent.parent</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"erp_gl and erp_o2c in the same folder:"</span>, gl_src <span class="op">==</span> o2c_src)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Python 3.12.16 on Linux
+Python 3.10 or newer: True
+  pandas      version 3.1.2
+  numpy       version 2.5.5
+  matplotlib  version 3.11.2
+  erp-o2c     version 0.1.0
+erp_gl and erp_o2c in the same folder: True</code></pre>
+</div>
+</div>
+<p>If every line prints and the last line says <code>True</code>, your setup works.</p>
+</section>
+<section id="the-pinecrest-chart-of-accounts" class="level3" data-number="4.6.2">
+<h3 data-number="4.6.2" class="anchored" data-anchor-id="the-pinecrest-chart-of-accounts"><span class="header-section-number">4.6.2</span> The Pinecrest chart of accounts</h3>
+<p>Our sample company is Pinecrest Outfitters, an online outdoor gear store with a head office in Denver and two fulfillment centers. A <strong>chart of accounts</strong> is the list of every account a company can post to, each with a number, a name and a type. Here is Pinecrest’s chart, grouped by type.</p>
+<div id="d1d1f35f" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.sample_data <span class="im">import</span> pinecrest_chart</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>chart_df <span class="op">=</span> pd.DataFrame([{<span class="st">"account"</span>: a.number, <span class="st">"name"</span>: a.name, <span class="st">"type"</span>: a.<span class="bu">type</span>.value}</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>                         <span class="cf">for</span> a <span class="kw">in</span> pinecrest_chart().values()])</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>(chart_df.groupby(<span class="st">"type"</span>, sort<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>         .agg(count<span class="op">=</span>(<span class="st">"account"</span>, <span class="st">"count"</span>), first<span class="op">=</span>(<span class="st">"account"</span>, <span class="st">"min"</span>),</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>              last<span class="op">=</span>(<span class="st">"account"</span>, <span class="st">"max"</span>), accounts<span class="op">=</span>(<span class="st">"name"</span>, <span class="st">", "</span>.join)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">count</th>
+<th data-quarto-table-cell-role="th">first</th>
+<th data-quarto-table-cell-role="th">last</th>
+<th data-quarto-table-cell-role="th">accounts</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">type</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">asset</td>
+<td>8</td>
+<td>1000</td>
+<td>1510</td>
+<td>Cash - Operating Bank, Card Payments Clearing,...</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">liability</td>
+<td>8</td>
+<td>2000</td>
+<td>2500</td>
+<td>Accounts Payable, GR/IR Clearing, Accrued Payr...</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">equity</td>
+<td>2</td>
+<td>3000</td>
+<td>3100</td>
+<td>Contributed Capital, Retained Earnings</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">revenue</td>
+<td>6</td>
+<td>4000</td>
+<td>4910</td>
+<td>Product Sales - Web, Product Sales - Wholesale...</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">expense</td>
+<td>14</td>
+<td>5000</td>
+<td>6650</td>
+<td>Cost of Goods Sold, Inventory Shrinkage, Salar...</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The chart follows book 1’s numbering. Accounts starting with 1 are <strong>assets</strong> (what the company owns). 2 means <strong>liabilities</strong> (what it owes). 3 is <strong>equity</strong> (what the owners put in). 4 is <strong>revenue</strong>. 5 is the <strong>cost of goods sold</strong> and 6 is other <strong>expenses</strong>. Both 5 and 6 have the type “expense”.</p>
+</section>
+<section id="how-ordertocash-extends-the-chart" class="level3" data-number="4.6.3">
+<h3 data-number="4.6.3" class="anchored" data-anchor-id="how-ordertocash-extends-the-chart"><span class="header-section-number">4.6.3</span> How <code>OrderToCash</code> extends the chart</h3>
+<p>Book 1’s sample company was a coffee roaster. Its chart had no card clearing account, no sales tax payable and no gift card liability. Order to cash needs them. So <code>erp_o2c</code> carries the list of accounts it needs, <code>O2C_ACCOUNTS</code>, and a function <code>extend_chart()</code> that adds any of them that are missing.</p>
+<div id="9c9effe6" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl <span class="im">import</span> default_chart_of_accounts</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c <span class="im">import</span> O2C_ACCOUNTS, extend_chart</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>coffee <span class="op">=</span> default_chart_of_accounts()               <span class="co"># book 1's chart</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>pinecrest <span class="op">=</span> pinecrest_chart()</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"O2C_ACCOUNTS holds"</span>, <span class="bu">len</span>(O2C_ACCOUNTS), <span class="st">"accounts"</span>)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Book 1 chart:   "</span>, <span class="bu">len</span>(coffee), <span class="st">"accounts, after extend_chart:"</span>,</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>      <span class="bu">len</span>(extend_chart(coffee)))</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Pinecrest chart:"</span>, <span class="bu">len</span>(pinecrest), <span class="st">"accounts, after extend_chart:"</span>,</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>      <span class="bu">len</span>(extend_chart(pinecrest)))</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Added to book 1:"</span>, <span class="bu">sorted</span>(<span class="bu">set</span>(extend_chart(coffee)) <span class="op">-</span> <span class="bu">set</span>(coffee)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>O2C_ACCOUNTS holds 21 accounts
+Book 1 chart:    25 accounts, after extend_chart: 39
+Pinecrest chart: 38 accounts, after extend_chart: 38
+Added to book 1: ['1050', '1190', '2010', '2300', '2310', '2320', '4010', '4900', '4910', '5010', '6510', '6620', '6640', '6650']</code></pre>
+</div>
+</div>
+<p>The coffee roaster’s chart grows by 14 accounts. Pinecrest’s chart does not grow at all, because it already has them. <code>extend_chart()</code> never replaces an account that exists, so it is safe to run twice. When we create an <code>OrderToCash</code> object, it calls <code>extend_chart()</code> on the ledger for us.</p>
+</section>
+<section id="open-the-pinecrest-books" class="level3" data-number="4.6.4">
+<h3 data-number="4.6.4" class="anchored" data-anchor-id="open-the-pinecrest-books"><span class="header-section-number">4.6.4</span> Open the Pinecrest books</h3>
+<p>Most chapters start with one function, <code>new_pinecrest()</code>. It creates the ledger and the <code>OrderToCash</code> object, loads the 42 products, the six wholesale shops and the 2024 promo codes, and puts the opening stock on the shelves. It also posts an <strong>opening balance</strong>: one journal entry that brings the starting balances into the new ledger.</p>
+<div id="5917ec97" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.sample_data <span class="im">import</span> new_pinecrest</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>gl, o2c <span class="op">=</span> new_pinecrest()</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(gl.company, gl.business_unit, gl.currency)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(o2c.products), <span class="st">"products,"</span>, <span class="bu">len</span>(o2c.customers), <span class="st">"customers,"</span>,</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>      <span class="bu">len</span>(o2c.promotions), <span class="st">"promo codes"</span>)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>gl.trial_balance()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Pinecrest Outfitters PCO01 USD
+42 products, 6 customers, 4 promo codes</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="4">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">name</th>
+<th data-quarto-table-cell-role="th">type</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>1000</td>
+<td>Cash - Operating Bank</td>
+<td>asset</td>
+<td>750000.0</td>
+<td>0.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>1300</td>
+<td>Inventory - Merchandise</td>
+<td>asset</td>
+<td>380020.0</td>
+<td>0.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>1500</td>
+<td>Warehouse Equipment</td>
+<td>asset</td>
+<td>400000.0</td>
+<td>0.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>3000</td>
+<td>Contributed Capital</td>
+<td>equity</td>
+<td>0.0</td>
+<td>1530020.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Pinecrest starts 2024 with $750,000 in the bank, $380,020 of goods on the shelves and $400,000 of warehouse equipment. The owners put in the total, $1,530,020, as capital. Debits equal credits.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its customers and its wholesale shops are not real. The catalog follows what a real outdoor store sells, with costs and prices close to typical list prices. The opening stock is about eight weeks of normal sales, split 60% in Denver and 40% in Reno, the way a store with two warehouses would plan it. Real ERP data has the same shape, so everything you learn here works on real data too.</p>
+</div>
+</div>
+</section>
+<section id="what-is-on-the-shelf" class="level3" data-number="4.6.5">
+<h3 data-number="4.6.5" class="anchored" data-anchor-id="what-is-on-the-shelf"><span class="header-section-number">4.6.5</span> What is on the shelf</h3>
+<p><code>inventory_frame()</code> shows the stock for each SKU in each fulfillment center. A <strong>SKU</strong> (stock keeping unit) is one thing you can put in a box and ship, such as “Cascade rain jacket, size M”. <code>on_hand</code> is what sits on the shelf. <code>reserved</code> is what is promised to open orders, and <code>available</code> is on hand minus reserved.</p>
+<div id="a918fed6" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>stock <span class="op">=</span> o2c.inventory_frame()</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(stock), <span class="st">"rows,"</span>, stock.on_hand.<span class="bu">sum</span>(), <span class="st">"units,"</span>,</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"total value </span><span class="sc">{</span>stock<span class="sc">.</span>value<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>stock.head()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>84 rows, 11345 units, total value 380,020.00</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="5">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">sku</th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">on_hand</th>
+<th data-quarto-table-cell-role="th">reserved</th>
+<th data-quarto-table-cell-role="th">available</th>
+<th data-quarto-table-cell-role="th">value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>BOT-6001-10</td>
+<td>DEN</td>
+<td>105</td>
+<td>0</td>
+<td>105</td>
+<td>6090.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>BOT-6001-10</td>
+<td>RNO</td>
+<td>70</td>
+<td>0</td>
+<td>70</td>
+<td>4060.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>BOT-6001-11</td>
+<td>DEN</td>
+<td>72</td>
+<td>0</td>
+<td>72</td>
+<td>4176.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>BOT-6001-11</td>
+<td>RNO</td>
+<td>48</td>
+<td>0</td>
+<td>48</td>
+<td>2784.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>BOT-6001-8</td>
+<td>DEN</td>
+<td>72</td>
+<td>0</td>
+<td>72</td>
+<td>4176.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The total value, 380,020.00, is the same number as account 1300 in the trial balance. The stock list and the ledger agree.</p>
+</section>
+<section id="a-first-tiny-sale" class="level3" data-number="4.6.6">
+<h3 data-number="4.6.6" class="anchored" data-anchor-id="a-first-tiny-sale"><span class="header-section-number">4.6.6</span> A first tiny sale</h3>
+<p>Now the real test. On a calm Monday in January, a shopper in California buys one Cascade rain jacket, size M, on the website. We add the shopper as a web customer and build the order.</p>
+<div id="01a95a02" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c <span class="im">import</span> Customer</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>o2c.add_customer(Customer(<span class="st">"CUS-100245"</span>, <span class="st">"Maya Chen"</span>, <span class="st">"web"</span>, <span class="st">"CA"</span>,</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>                          email<span class="op">=</span><span class="st">"maya@example.com"</span>))</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>order <span class="op">=</span> o2c.new_order(<span class="st">"SO-24000123"</span>, date(<span class="dv">2024</span>, <span class="dv">1</span>, <span class="dv">8</span>), <span class="st">"CUS-100245"</span>,</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>                      {<span class="st">"RJK-4001-M"</span>: <span class="dv">1</span>})</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>o2c.place_order(order, <span class="st">"RNO"</span>)          <span class="co"># California ships from Reno</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>line <span class="op">=</span> order.line(<span class="dv">1</span>)</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(order.order_id, line.sku, <span class="st">"qty"</span>, line.qty, <span class="st">"price"</span>, line.unit_price,</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>      <span class="st">"reserved"</span>, line.qty_reserved)</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Available in Reno now:"</span>, o2c.available(<span class="st">"RJK-4001-M"</span>, <span class="st">"RNO"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>SO-24000123 RJK-4001-M qty 1 price 99.00 reserved 1
+Available in Reno now: 97</code></pre>
+</div>
+</div>
+<p>Placing the order reserves one jacket in Reno. No journal entry yet, because no money has moved. The next day the warehouse ships it. <code>fulfill()</code> does three steps at once: ship, invoice and capture the card payment.</p>
+<div id="c47accd2" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>inv <span class="op">=</span> o2c.fulfill(<span class="st">"SO-24000123"</span>, date(<span class="dv">2024</span>, <span class="dv">1</span>, <span class="dv">9</span>), <span class="st">"RNO"</span>, <span class="dv">510001</span>)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(inv.invoice_id, <span class="st">"merchandise"</span>, inv.merchandise, <span class="st">"shipping"</span>, inv.shipping,</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>      <span class="st">"tax"</span>, inv.tax, <span class="st">"total"</span>, inv.total, <span class="st">"-"</span>, inv.status)</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> gl.lines_frame()</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>lines[lines.source <span class="op">!=</span> <span class="st">"GL"</span>][[<span class="st">"entry_id"</span>, <span class="st">"source"</span>, <span class="st">"reference"</span>, <span class="st">"account"</span>,</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>                             <span class="st">"account_name"</span>, <span class="st">"debit"</span>, <span class="st">"credit"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>INV-510001 merchandise 99.00 shipping 0.00 tax 7.18 total 106.18 - paid</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">entry_id</th>
+<th data-quarto-table-cell-role="th">source</th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">account_name</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>2</td>
+<td>OM</td>
+<td>SHP-510001</td>
+<td>5000</td>
+<td>Cost of Goods Sold</td>
+<td>42.00</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>2</td>
+<td>OM</td>
+<td>SHP-510001</td>
+<td>1300</td>
+<td>Inventory - Merchandise</td>
+<td>0.00</td>
+<td>42.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>3</td>
+<td>AR</td>
+<td>INV-510001</td>
+<td>1100</td>
+<td>Accounts Receivable - Trade</td>
+<td>106.18</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>3</td>
+<td>AR</td>
+<td>INV-510001</td>
+<td>4000</td>
+<td>Product Sales - Web</td>
+<td>0.00</td>
+<td>99.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>3</td>
+<td>AR</td>
+<td>INV-510001</td>
+<td>2200</td>
+<td>Sales Tax Payable</td>
+<td>0.00</td>
+<td>7.18</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">9</td>
+<td>4</td>
+<td>AR</td>
+<td>PMT-510001</td>
+<td>1050</td>
+<td>Card Payments Clearing</td>
+<td>106.18</td>
+<td>0.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">10</td>
+<td>4</td>
+<td>AR</td>
+<td>PMT-510001</td>
+<td>1100</td>
+<td>Accounts Receivable - Trade</td>
+<td>0.00</td>
+<td>106.18</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Three journal entries. The shipment moves the jacket’s cost, $42.00, from inventory to cost of goods sold. The invoice records $99.00 of web sales and $7.18 of California sales tax. Shipping is free, because the order reaches the $99 free shipping line. The payment moves the $106.18 from receivables to card clearing, where it waits for the card processor’s payout.</p>
+<p>All amounts in both packages are Python <code>Decimal</code> values, not floats. A float cannot store 0.10 exactly, so sums of many prices drift by fractions of a cent, while <code>Decimal</code> keeps every cent exact. Book 1 explains this in full.</p>
+</section>
+<section id="the-trial-balance-still-balances" class="level3" data-number="4.6.7">
+<h3 data-number="4.6.7" class="anchored" data-anchor-id="the-trial-balance-still-balances"><span class="header-section-number">4.6.7</span> The trial balance still balances</h3>
+<p>The last check is the one book 1 ends every chapter with.</p>
+<div id="787e9af4" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>tb <span class="op">=</span> gl.trial_balance()</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(tb.to_string(index<span class="op">=</span><span class="va">False</span>, float_format<span class="op">=</span><span class="kw">lambda</span> x: <span class="ss">f"</span><span class="sc">{</span>x<span class="sc">:,.2f}</span><span class="ss">"</span>))</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>total_dr, total_cr <span class="op">=</span> tb.debit.<span class="bu">sum</span>(), tb.credit.<span class="bu">sum</span>()</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">Debits </span><span class="sc">{</span>total_dr<span class="sc">:,.2f}</span><span class="ss">  Credits </span><span class="sc">{</span>total_cr<span class="sc">:,.2f}</span><span class="ss">  "</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"Balanced: </span><span class="sc">{</span><span class="bu">round</span>(total_dr, <span class="dv">2</span>) <span class="op">==</span> <span class="bu">round</span>(total_cr, <span class="dv">2</span>)<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>account                    name      type      debit       credit
+   1000   Cash - Operating Bank     asset 750,000.00         0.00
+   1050  Card Payments Clearing     asset     106.18         0.00
+   1300 Inventory - Merchandise     asset 379,978.00         0.00
+   1500     Warehouse Equipment     asset 400,000.00         0.00
+   2200       Sales Tax Payable liability       0.00         7.18
+   3000     Contributed Capital    equity       0.00 1,530,020.00
+   4000     Product Sales - Web   revenue       0.00        99.00
+   5000      Cost of Goods Sold   expense      42.00         0.00
+
+Debits 1,530,126.18  Credits 1,530,126.18  Balanced: True</code></pre>
+</div>
+</div>
+<p>The books balance. Inventory went down by $42.00. Sales tax payable shows $7.18 that Pinecrest owes the state of California. Accounts receivable does not appear, because the shopper’s card payment cleared it to zero.</p>
+</section>
+</section>
+<section id="run-it-in-jupyter" class="level2" data-number="4.7">
+<h2 data-number="4.7" class="anchored" data-anchor-id="run-it-in-jupyter"><span class="header-section-number">4.7</span> Run it in Jupyter</h2>
+<p><strong>Jupyter</strong> runs Python in your web browser, one small box of code at a time. Each box is a <strong>cell</strong>. To start it, activate the environment and run this in the <code>ecommerce</code> folder:</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="ex">jupyter</span> lab</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Your browser opens. Create a new notebook with the “Python 3” kernel. The <strong>kernel</strong> is the Python program that runs the notebook. Because you started Jupyter from the active environment, the kernel is the Python inside <code>.venv</code>. In the first cell, type:</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.sample_data <span class="im">import</span> new_pinecrest</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>gl, o2c <span class="op">=</span> new_pinecrest()</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>gl.trial_balance()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>If you start Jupyter from somewhere else, register the environment as a named kernel once, and then pick “ecommerce” from the kernel list:</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> ipykernel install <span class="at">--user</span> <span class="at">--name</span> ecommerce</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>In VS Code, open the <code>ecommerce</code> folder, press <code>Ctrl+Shift+P</code> (<code>Cmd+Shift+P</code> on a Mac), choose “Python: Select Interpreter” and pick the one inside <code>.venv</code>. When you open a notebook, pick the same Python as its kernel.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common setup mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common setup mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Wrong Python.</strong> <code>python --version</code> shows 3.9 or older, or you have two Pythons and the wrong one runs. On Windows, use <code>py -3.12 -m venv   .venv</code> to pick a version. On macOS and Linux, use <code>python3.12</code>.</li>
+<li><strong>Virtual environment not active.</strong> The prompt does not start with <code>(.venv)</code>. Then <code>pip</code> installs into the system Python and <code>import   erp_o2c</code> fails in your notebook. Activate it in every new terminal.</li>
+<li><strong>pip not found.</strong> Use <code>python -m pip</code> instead of <code>pip</code>. On Ubuntu or Debian, install <code>python3-pip</code> and <code>python3-venv</code> first.</li>
+<li><strong>Windows blocks the activation script.</strong> PowerShell says that running scripts is disabled. Run <code>Set-ExecutionPolicy -Scope CurrentUser   RemoteSigned</code> once, then <code>.venv\Scripts\Activate.ps1</code>.</li>
+<li><strong>Quarto not on PATH.</strong> The terminal says <code>quarto</code> is not found. Reopen the terminal after you install Quarto. If it still fails, add Quarto’s <code>bin</code> folder to your PATH.</li>
+<li><strong>Wrong folder.</strong> <code>pip install -e .</code>, <code>pytest -q</code> and <code>quarto preview   book</code> must run in the <code>ecommerce</code> folder, the one that holds <code>pyproject.toml</code>.</li>
+<li><strong>An old <code>erp_gl</code>.</strong> You installed book 1’s or book 2’s package into the same environment. Python may load that copy instead. Use a fresh virtual environment for each book. The environment check above prints <code>False</code> when this happens.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="4.8">
+<h2 data-number="4.8" class="anchored" data-anchor-id="summary"><span class="header-section-number">4.8</span> Summary</h2>
+<ul>
+<li>You need Python 3.10 or newer and Git. VS Code is optional, and Quarto is only needed to build the book.</li>
+<li>The repository at <a href="https://github.com/AmitXShukla/ecommerce" class="uri">https://github.com/AmitXShukla/ecommerce</a> holds the chapters, both packages, the tests and the workflow that publishes the book. Tags <code>ch01</code>, <code>ch02</code> and so on match the videos.</li>
+<li>Create a virtual environment, activate it, then run <code>pip install -e .</code>, <code>pip install -r requirements.txt</code> and <code>pytest -q</code>.</li>
+<li>The repository carries an unchanged copy of book 1’s <code>erp_gl</code>, because every module in the series posts into one general ledger.</li>
+<li><code>OrderToCash</code> adds the accounts it needs with <code>extend_chart()</code>. <code>new_pinecrest()</code> opens the books with stock, products and customers.</li>
+<li>In our first program, one rain jacket went through order, shipment, invoice and payment. Three journal entries, and the trial balance still balanced.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="4.9">
+<h2 data-number="4.9" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">4.9</span> Try it yourself</h2>
+<ol type="1">
+<li>Sell one Daytripper 22L daypack, <code>PCK-3002</code>, to a new web customer in Texas. Texas ships from Denver (<code>DEN</code>). The order is under $99, so which new account appears in the trial balance?</li>
+<li>Run <code>o2c.inventory_frame()</code> after the sale in this chapter. Find the row for <code>RJK-4001-M</code> in Reno. Which numbers changed?</li>
+<li>Create a <code>Customer</code> with the channel <code>"store"</code>. Which error do you get, and why does an ERP check this?</li>
+<li>Open <code>src/erp_o2c/o2c.py</code> and change <code>FLAT_SHIPPING</code> to <code>"8.95"</code>. Restart your kernel and run exercise 1 again. Did you need to install again? Undo the change afterwards.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="4.10">
+<h2 data-number="4.10" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">4.10</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Repository (repo)</td>
+<td>A folder whose full history Git saves</td>
+</tr>
+<tr class="even">
+<td>Tag</td>
+<td>A fixed name for one moment in a repository’s history</td>
+</tr>
+<tr class="odd">
+<td>Virtual environment</td>
+<td>A private folder of Python packages for one project</td>
+</tr>
+<tr class="even">
+<td>Editable install</td>
+<td>An install that links to your source folder instead of copying it</td>
+</tr>
+<tr class="odd">
+<td>pytest</td>
+<td>A tool that runs automatic tests</td>
+</tr>
+<tr class="even">
+<td>Workflow</td>
+<td>A list of steps that GitHub runs for you, such as test, build and publish</td>
+</tr>
+<tr class="odd">
+<td>General ledger (GL)</td>
+<td>The book of accounts that every module posts into</td>
+</tr>
+<tr class="even">
+<td>Chart of accounts</td>
+<td>The list of every account a company can post to</td>
+</tr>
+<tr class="odd">
+<td>Opening balance</td>
+<td>A journal entry that brings starting balances into a new ledger</td>
+</tr>
+<tr class="even">
+<td>SKU</td>
+<td>Stock keeping unit: one thing you can put in a box and ship</td>
+</tr>
+<tr class="odd">
+<td>Kernel</td>
+<td>The Python program that runs a notebook</td>
+</tr>
+<tr class="even">
+<td>Trial balance</td>
+<td>A list of all account balances; debits must equal credits</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/ecommerce\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part1/ch03-order-to-cash.html" class="pagination-link" aria-label="What is order to cash">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What is order to cash</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part1/ch05-data-model.html" class="pagination-link" aria-label="The order to cash data model">
+        <span class="nav-page-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The order to cash data model</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

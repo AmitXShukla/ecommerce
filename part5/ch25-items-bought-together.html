@@ -1,0 +1,2574 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>25&nbsp; Items bought together – E-commerce from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part5/ch26-guided-buying.html" rel="next">
+<link href="../part5/ch24-forecasting-revenue.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-0e35be057da232af0e20742afdc89ea5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch24-forecasting-revenue.html">Part 5: ML for e-commerce</a></li><li class="breadcrumb-item"><a href="../part5/ch25-items-bought-together.html"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">E-commerce from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/ecommerce" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the process</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-black-friday.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The day the shop sold what it did not have</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-look-sales.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first look at sales data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-order-to-cash.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What is order to cash</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The order to cash data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-catalog-prices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The product catalog and prices</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Selling and collecting</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-customers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Customers and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-cart-checkout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The shopping cart and checkout</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-sales-orders-reservation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Sales orders and stock reservation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-pick-pack-ship.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Pick, pack and ship</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-invoices-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Invoices and revenue recognition</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-card-payments-payouts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Card payments, payouts and fees</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-returns-refunds.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Returns, refunds and credit memos</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-credit-collections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Credit, terms and collections</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-aging-tax-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Receivables aging, sales tax and statements</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Demand and stock</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-weather-holidays-events.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Weather, holidays and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-inventory-online.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Inventory for online selling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-sample-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Sample data: three years of online selling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Analytics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-postgres-sales-questions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Postgres and sales questions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-customer-cohorts-clv.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Customers: cohorts, RFM and lifetime value</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-funnel-abandoned-carts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-promotions-pricing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Promotions and pricing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-dashboards-live-numbers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Sales dashboards and live numbers</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for e-commerce</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch24-forecasting-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Forecasting revenue with weather and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-items-bought-together.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-guided-buying.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Guided buying: product recommendations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-who-will-buy-again.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Who will buy again</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-spotting-fraud.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Spotting fraud orders</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-late-payments-cash-forecast.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Late payments and the cash forecast</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-rest-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">A REST API for the online store</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same module in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#customers-also-bought" id="toc-customers-also-bought" class="nav-link active" data-scroll-target="#customers-also-bought"><span class="header-section-number">25.1</span> “Customers also bought”</a></li>
+  <li><a href="#support-confidence-and-lift-by-hand" id="toc-support-confidence-and-lift-by-hand" class="nav-link" data-scroll-target="#support-confidence-and-lift-by-hand"><span class="header-section-number">25.2</span> Support, confidence and lift by hand</a></li>
+  <li><a href="#the-real-baskets" id="toc-the-real-baskets" class="nav-link" data-scroll-target="#the-real-baskets"><span class="header-section-number">25.3</span> The real baskets</a></li>
+  <li><a href="#pairs-at-three-levels" id="toc-pairs-at-three-levels" class="nav-link" data-scroll-target="#pairs-at-three-levels"><span class="header-section-number">25.4</span> Pairs at three levels</a></li>
+  <li><a href="#what-the-simulator-put-in" id="toc-what-the-simulator-put-in" class="nav-link" data-scroll-target="#what-the-simulator-put-in"><span class="header-section-number">25.5</span> What the simulator put in</a></li>
+  <li><a href="#expected-counts-what-chance-looks-like" id="toc-expected-counts-what-chance-looks-like" class="nav-link" data-scroll-target="#expected-counts-what-chance-looks-like"><span class="header-section-number">25.6</span> Expected counts: what chance looks like</a></li>
+  <li><a href="#most-lift-was-context" id="toc-most-lift-was-context" class="nav-link" data-scroll-target="#most-lift-was-context"><span class="header-section-number">25.7</span> Most lift was context</a></li>
+  <li><a href="#the-same-check-for-every-sku-pair" id="toc-the-same-check-for-every-sku-pair" class="nav-link" data-scroll-target="#the-same-check-for-every-sku-pair"><span class="header-section-number">25.8</span> The same check for every SKU pair</a></li>
+  <li><a href="#what-real-shop-data-would-show" id="toc-what-real-shop-data-would-show" class="nav-link" data-scroll-target="#what-real-shop-data-would-show"><span class="header-section-number">25.9</span> What real shop data would show</a></li>
+  <li><a href="#a-frequently-bought-together-box" id="toc-a-frequently-bought-together-box" class="nav-link" data-scroll-target="#a-frequently-bought-together-box"><span class="header-section-number">25.10</span> A “frequently bought together” box</a></li>
+  <li><a href="#bundles-and-their-margin" id="toc-bundles-and-their-margin" class="nav-link" data-scroll-target="#bundles-and-their-margin"><span class="header-section-number">25.11</span> Bundles and their margin</a></li>
+  <li><a href="#slotting-put-co-picked-items-close-together" id="toc-slotting-put-co-picked-items-close-together" class="nav-link" data-scroll-target="#slotting-put-co-picked-items-close-together"><span class="header-section-number">25.12</span> Slotting: put co-picked items close together</a></li>
+  <li><a href="#a-bundle-sale-in-the-general-ledger" id="toc-a-bundle-sale-in-the-general-ledger" class="nav-link" data-scroll-target="#a-bundle-sale-in-the-general-ledger"><span class="header-section-number">25.13</span> A bundle sale in the general ledger</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">25.14</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">25.15</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">25.16</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch24-forecasting-revenue.html">Part 5: ML for e-commerce</a></li><li class="breadcrumb-item"><a href="../part5/ch25-items-bought-together.html"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch25" class="quarto-section-identifier"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>The three numbers of <strong>market basket analysis</strong>: support, confidence and lift, first by hand on eight toy baskets, then in plain pandas on three years of orders.</li>
+<li>How to count pairs at three levels: category, style and SKU.</li>
+<li>The most important lesson of the chapter: a lift above 1 can come from a <strong>shared context</strong> (winter baskets hold winter items) and not from a real link between two products. We measure how much.</li>
+<li>How to check a pair against chance with <strong>expected counts</strong> and a chi-square test, and how the same code finds real pairs when they exist.</li>
+<li>Four uses: a “frequently bought together” box, bundles and their margin, warehouse slotting, and a bundle sale posted to the general ledger.</li>
+</ul>
+<section id="customers-also-bought" class="level2" data-number="25.1">
+<h2 data-number="25.1" class="anchored" data-anchor-id="customers-also-bought"><span class="header-section-number">25.1</span> “Customers also bought”</h2>
+<p>It is March 2026 at Pinecrest Outfitters. The web team is redesigning the product page. The product manager wants a new box under the “Add to cart” button:</p>
+<blockquote class="blockquote">
+<p>“Frequently bought together: add these to your order.”</p>
+</blockquote>
+<p>The marketing lead wants to sell <strong>bundles</strong>: a few products sold as one offer at a lower price, such as a camp stove with a fuel canister and a cook pot. The fulfillment manager in Commerce City has a third wish. Pickers walk from aisle 1 to aisle 10 for many orders. Could items that are often picked together sit closer to each other?</p>
+<p>All three wishes need the same answer: which items appear together in the same order more often than you would expect? The study of this question is called <strong>market basket analysis</strong>. A <strong>basket</strong> is one order: the set of products one shopper bought at once. The first edition of this book listed “items bought together” among its machine learning questions and answered it with association rules. This chapter does the same in plain pandas, with no special library.</p>
+<p>It also does something the first edition did not do. It asks whether a pair is really a pair, or whether the two items only share a season. That question matters for every store, and our sample data gives a clear answer, because we can read the code that made it.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-ch25-flow" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch25-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-ch25-flow">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A["order_line (web orders)"] --&gt; B["Baskets: one row per order, one column per item"]
+    B --&gt; C["Pair counts, support, confidence, lift"]
+    C --&gt; D["Context check: expected counts by month, region and weather"]
+    D --&gt; E["Real pairs: frequently bought together box"]
+    D --&gt; F["Bundles: price and margin"]
+    C --&gt; G["Slotting: put co-picked aisles close together"]
+    F --&gt; H["Bundle sale posted to the general ledger"]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch25-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;25.1: From order lines to baskets, pair counts and lift. The context check decides which pairs are real. Each use then reads the result in its own way.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="support-confidence-and-lift-by-hand" class="level2" data-number="25.2">
+<h2 data-number="25.2" class="anchored" data-anchor-id="support-confidence-and-lift-by-hand"><span class="header-section-number">25.2</span> Support, confidence and lift by hand</h2>
+<p>We start with a tiny example, so the formulas hold no surprises later. Here are eight made-up baskets with five products: a tent, tent stakes, a headlamp, a rain jacket and socks.</p>
+<div id="f9ed4710" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> itertools</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> decimal <span class="im">import</span> Decimal</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> networkx <span class="im">as</span> nx</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.stats <span class="im">import</span> chi2</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.simulate <span class="im">import</span> cached_simulation</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.charts <span class="im">import</span> use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.width"</span>, <span class="dv">120</span>)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>toy <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">"basket"</span>: [<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">5</span>, <span class="dv">5</span>, <span class="dv">6</span>, <span class="dv">7</span>, <span class="dv">7</span>, <span class="dv">8</span>, <span class="dv">8</span>],</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">"item"</span>: [<span class="st">"tent"</span>, <span class="st">"stakes"</span>, <span class="st">"headlamp"</span>, <span class="st">"tent"</span>, <span class="st">"stakes"</span>, <span class="st">"tent"</span>, <span class="st">"socks"</span>,</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>             <span class="st">"tent"</span>, <span class="st">"stakes"</span>, <span class="st">"socks"</span>, <span class="st">"headlamp"</span>, <span class="st">"jacket"</span>, <span class="st">"jacket"</span>,</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>             <span class="st">"jacket"</span>, <span class="st">"socks"</span>, <span class="st">"socks"</span>, <span class="st">"headlamp"</span>]})</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>toy_x <span class="op">=</span> pd.crosstab(toy.basket, toy.item)</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>toy_x</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">item</th>
+<th data-quarto-table-cell-role="th">headlamp</th>
+<th data-quarto-table-cell-role="th">jacket</th>
+<th data-quarto-table-cell-role="th">socks</th>
+<th data-quarto-table-cell-role="th">stakes</th>
+<th data-quarto-table-cell-role="th">tent</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">basket</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">1</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">3</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">4</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">5</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">6</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">7</td>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">8</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>This table is a <strong>one-hot basket matrix</strong>: one row per basket, one column per item, 1 if the item is in the basket and 0 if not. <code>pd.crosstab</code> counts the rows for each basket and item, so it builds the matrix in one line. This is a clearly made-up example, not Pinecrest data.</p>
+<p>The <strong>support</strong> of a set of items is the share of baskets that hold all of them:</p>
+<p><span class="math display">\[
+\text{supp}(A) = \frac{n(A)}{N}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(A\)</span> is a set of items, for example {tent} or {tent, stakes}.</li>
+<li><span class="math inline">\(n(A)\)</span> is the number of baskets that hold every item of <span class="math inline">\(A\)</span>.</li>
+<li><span class="math inline">\(N\)</span> is the number of baskets.</li>
+</ul>
+<p>Count by hand. The tent is in baskets 1, 2, 3 and 4, so <span class="math inline">\(\text{supp}(\text{tent}) = 4/8 = 0.5\)</span>. Stakes are in baskets 1, 2 and 4: <span class="math inline">\(3/8 = 0.375\)</span>. The tent and stakes are together in the same three baskets: <span class="math inline">\(\text{supp}(\text{tent}, \text{stakes}) = 3/8\)</span>.</p>
+<p>A <strong>rule</strong> <span class="math inline">\(A \Rightarrow B\)</span> reads “if a basket has <span class="math inline">\(A\)</span>, it also has <span class="math inline">\(B\)</span>”. Its <strong>confidence</strong> is the share of <span class="math inline">\(A\)</span> baskets that also hold <span class="math inline">\(B\)</span>:</p>
+<p><span class="math display">\[
+\text{conf}(A \Rightarrow B) = \frac{\text{supp}(A \cup B)}{\text{supp}(A)}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(A\)</span> is the “if” side and <span class="math inline">\(B\)</span> the “then” side.</li>
+<li><span class="math inline">\(A \cup B\)</span> means all items of both sides together.</li>
+</ul>
+<p>Tent <span class="math inline">\(\Rightarrow\)</span> stakes has confidence <span class="math inline">\(0.375 / 0.5 = 0.75\)</span>. Stakes <span class="math inline">\(\Rightarrow\)</span> tent has confidence <span class="math inline">\(0.375 / 0.375 = 1\)</span>: every basket with stakes has a tent. Confidence has a direction.</p>
+<p>Confidence alone can fool you. Socks are in four of the eight baskets. If socks were in every basket, every rule “<span class="math inline">\(A \Rightarrow\)</span> socks” would have confidence 1, and it would tell us nothing. <strong>Lift</strong> compares the confidence with how common <span class="math inline">\(B\)</span> is anyway:</p>
+<p><span class="math display">\[
+\text{lift}(A, B) = \frac{\text{conf}(A \Rightarrow B)}{\text{supp}(B)}
+= \frac{\text{supp}(A \cup B)}{\text{supp}(A)\,\text{supp}(B)}
+\]</span></p>
+<ul>
+<li>The top is how often <span class="math inline">\(A\)</span> and <span class="math inline">\(B\)</span> really appear together.</li>
+<li>The bottom is how often they would appear together if they had nothing to do with each other (if they were <strong>independent</strong>).</li>
+<li>Lift 1 means no link, above 1 means together more often than chance, below 1 means less often. Lift is the same in both directions.</li>
+</ul>
+<p>The same formulas in Python, on any one-hot DataFrame:</p>
+<div id="97677e37" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> support(x, <span class="op">*</span>items):</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Share of baskets (rows of x) that hold every item in items."""</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> x[<span class="bu">list</span>(items)].<span class="bu">all</span>(axis<span class="op">=</span><span class="dv">1</span>).mean()</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> confidence(x, a, b):</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> support(x, a, b) <span class="op">/</span> support(x, a)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lift(x, a, b):</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> support(x, a, b) <span class="op">/</span> (support(x, a) <span class="op">*</span> support(x, b))</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a, b <span class="kw">in</span> [(<span class="st">"tent"</span>, <span class="st">"stakes"</span>), (<span class="st">"stakes"</span>, <span class="st">"tent"</span>), (<span class="st">"tent"</span>, <span class="st">"socks"</span>), (<span class="st">"jacket"</span>, <span class="st">"headlamp"</span>)]:</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>a<span class="sc">:&gt;8}</span><span class="ss"> -&gt; </span><span class="sc">{</span>b<span class="sc">:&lt;8}</span><span class="ss"> support </span><span class="sc">{</span>support(toy_x, a, b)<span class="sc">:.3f}</span><span class="ss">  "</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"confidence </span><span class="sc">{</span>confidence(toy_x, a, b)<span class="sc">:.2f}</span><span class="ss">  lift </span><span class="sc">{</span>lift(toy_x, a, b)<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    tent -&gt; stakes   support 0.375  confidence 0.75  lift 2.00
+  stakes -&gt; tent     support 0.375  confidence 1.00  lift 2.00
+    tent -&gt; socks    support 0.250  confidence 0.50  lift 1.00
+  jacket -&gt; headlamp support 0.125  confidence 0.33  lift 0.89</code></pre>
+</div>
+</div>
+<p>The code agrees with the hand count. The tent and stakes have lift 2.0: they appear together twice as often as chance would give. The tent and socks have lift 1.0: no link. The jacket and the headlamp have lift 0.89: a little less often together than chance. In a real outdoor store this is what we hope to find, a product and the thing it needs.</p>
+</section>
+<section id="the-real-baskets" class="level2" data-number="25.3">
+<h2 data-number="25.3" class="anchored" data-anchor-id="the-real-baskets"><span class="header-section-number">25.3</span> The real baskets</h2>
+<p>Now the Pinecrest orders. We load the simulation of <a href="../part3/ch18-sample-data.html" class="quarto-xref"><span>Chapter 18</span></a> once.</p>
+<div id="790001db" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>sim <span class="op">=</span> cached_simulation()</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>products <span class="op">=</span> sim[<span class="st">"products"</span>].set_index(<span class="st">"sku"</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>oh, ol <span class="op">=</span> sim[<span class="st">"order_header"</span>], sim[<span class="st">"order_line"</span>]</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>web <span class="op">=</span> oh[(oh.channel <span class="op">==</span> <span class="st">"web"</span>) <span class="op">&amp;</span> <span class="op">~</span>oh.is_fraud.astype(<span class="bu">bool</span>)].copy()</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> ol[ol.order_id.isin(web.order_id)]</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>skus <span class="op">=</span> <span class="bu">list</span>(products.index)</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> pd.crosstab(lines.order_id, lines.sku).reindex(columns<span class="op">=</span>skus, fill_value<span class="op">=</span><span class="dv">0</span>).clip(upper<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>size <span class="op">=</span> X.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(X)<span class="sc">:,}</span><span class="ss"> web orders, </span><span class="sc">{</span><span class="bu">len</span>(lines)<span class="sc">:,}</span><span class="ss"> lines, </span><span class="sc">{</span>X<span class="sc">.</span>shape[<span class="dv">1</span>]<span class="sc">}</span><span class="ss"> SKUs"</span>)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>(size <span class="op">&gt;=</span> <span class="dv">2</span>)<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,}</span><span class="ss"> orders (</span><span class="sc">{</span>(size <span class="op">&gt;=</span> <span class="dv">2</span>)<span class="sc">.</span>mean()<span class="sc">:.0%}</span><span class="ss">) have 2 or more lines"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>112,721 web orders, 201,017 lines, 42 SKUs
+50,991 orders (45%) have 2 or more lines</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its shoppers and every order here are not real. The orders come from the simulator of <a href="../part3/ch18-sample-data.html" class="quarto-xref"><span>Chapter 18</span></a>, which plays out three years of an online outdoor store day by day. The number of lines in an order, the season, the region, the weather of the day and local outdoor events all shape what goes into a basket, as they do in a real store. Real order data has the same tables and the same shape, so every line of code here works on real data too. The simulator differs from a real store in one way that matters a lot for this chapter. We explain it below.</p>
+</div>
+</div>
+<p>We keep web orders only. Wholesale orders (<a href="../part2/ch14-credit-collections.html" class="quarto-xref"><span>Chapter 14</span></a>) are restocking orders of 5 to 12 lines, not one shopper’s choice. We also drop the fraud orders (<a href="ch28-spotting-fraud.html" class="quarto-xref"><span>Chapter 28</span></a> is about finding them): a fraudster fills a basket with expensive items to resell, and that is not a pattern we want to recommend. Cancelled orders stay in, because the basket shows what the shopper wanted.</p>
+<p><code>clip(upper=1)</code> turns quantities into 0 or 1. Two pairs of socks on one line still count as one basket with socks. Only orders with two or more lines can hold a pair, so pair counts come from those orders. Support still divides by all orders, because a one-line basket is a basket without the pair.</p>
+<div id="cell-fig-ch25-sizes" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>counts <span class="op">=</span> size.value_counts().sort_index()</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">6.5</span>, <span class="fl">3.2</span>))</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>ax.bar(counts.index.astype(<span class="bu">str</span>), counts.values, color<span class="op">=</span>[GREY] <span class="op">+</span> [CORAL] <span class="op">*</span> (<span class="bu">len</span>(counts) <span class="op">-</span> <span class="dv">1</span>))</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Lines in the order"</span>)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Web orders"</span>)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Basket sizes, 2023 to 2025"</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, p: <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> x_, v <span class="kw">in</span> <span class="bu">zip</span>(<span class="bu">range</span>(<span class="bu">len</span>(counts)), counts.values):</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    ax.text(x_, v, <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:,}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"bottom"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch25-sizes" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch25-sizes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch25-items-bought-together_files/figure-html/fig-ch25-sizes-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch25-sizes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;25.2: How many lines a web order has. Most orders have one or two lines, which limits how many pairs we can see.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="pairs-at-three-levels" class="level2" data-number="25.4">
+<h2 data-number="25.4" class="anchored" data-anchor-id="pairs-at-three-levels"><span class="header-section-number">25.4</span> Pairs at three levels</h2>
+<p>A product hierarchy gives us three levels to count at:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Level</th>
+<th>Example</th>
+<th>Columns</th>
+<th>Good for</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Category</td>
+<td>Insulation, Snow</td>
+<td>10</td>
+<td>The big picture, slotting by aisle</td>
+</tr>
+<tr class="even">
+<td>Style</td>
+<td>DJK-5001 Summit 650 down jacket (all sizes)</td>
+<td>30</td>
+<td>Recommendations and bundles</td>
+</tr>
+<tr class="odd">
+<td>SKU</td>
+<td>DJK-5001-M, the jacket in size M</td>
+<td>42</td>
+<td>Stock and picking, with a minimum support</td>
+</tr>
+</tbody>
+</table>
+<p>To move up a level, we group the SKU columns and take the maximum: a basket holds a style if it holds any size of it. One function then counts every pair at any level. The matrix product <code>B.T @ B</code> counts, for each two columns, the baskets where both are 1.</p>
+<div id="85e67015" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> basket_matrix(level):</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""One-hot baskets at the level 'sku', 'style_id' or 'category'."""</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> level <span class="op">==</span> <span class="st">"sku"</span>:</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> X</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> X.T.groupby(products[level]).<span class="bu">max</span>().T</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pair_table(B, min_count<span class="op">=</span><span class="dv">1</span>):</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Every pair of columns with count, support, confidence both ways and lift."""</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    A <span class="op">=</span> B.values.astype(np.float32)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    N, both, p <span class="op">=</span> <span class="bu">len</span>(A), A.T <span class="op">@</span> A, A.mean(axis<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    i, j <span class="op">=</span> np.triu_indices(A.shape[<span class="dv">1</span>], <span class="dv">1</span>)</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    t <span class="op">=</span> pd.DataFrame({<span class="st">"a"</span>: B.columns[i], <span class="st">"b"</span>: B.columns[j], <span class="st">"count"</span>: both[i, j].astype(<span class="bu">int</span>)})</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    t[<span class="st">"support"</span>] <span class="op">=</span> t[<span class="st">"count"</span>] <span class="op">/</span> N</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    t[<span class="st">"conf_ab"</span>] <span class="op">=</span> t.support <span class="op">/</span> p[i]</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    t[<span class="st">"conf_ba"</span>] <span class="op">=</span> t.support <span class="op">/</span> p[j]</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>    t[<span class="st">"lift"</span>] <span class="op">=</span> t.support <span class="op">/</span> (p[i] <span class="op">*</span> p[j])</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> t[t[<span class="st">"count"</span>] <span class="op">&gt;=</span> min_count].sort_values(<span class="st">"lift"</span>, ascending<span class="op">=</span><span class="va">False</span>).reset_index(drop<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>cat_pairs <span class="op">=</span> pair_table(basket_matrix(<span class="st">"category"</span>))</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>cat_pairs.head(<span class="dv">6</span>).<span class="bu">round</span>(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="5">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">a</th>
+<th data-quarto-table-cell-role="th">b</th>
+<th data-quarto-table-cell-role="th">count</th>
+<th data-quarto-table-cell-role="th">support</th>
+<th data-quarto-table-cell-role="th">conf_ab</th>
+<th data-quarto-table-cell-role="th">conf_ba</th>
+<th data-quarto-table-cell-role="th">lift</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>Sun and Bug</td>
+<td>Tents</td>
+<td>1202</td>
+<td>0.011</td>
+<td>0.102</td>
+<td>0.107</td>
+<td>1.023</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>Sleeping</td>
+<td>Tents</td>
+<td>1418</td>
+<td>0.013</td>
+<td>0.100</td>
+<td>0.126</td>
+<td>1.001</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>Sleeping</td>
+<td>Sun and Bug</td>
+<td>1488</td>
+<td>0.013</td>
+<td>0.105</td>
+<td>0.126</td>
+<td>1.000</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>Camp Kitchen</td>
+<td>Tents</td>
+<td>2548</td>
+<td>0.023</td>
+<td>0.098</td>
+<td>0.227</td>
+<td>0.987</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>Insulation</td>
+<td>Snow</td>
+<td>2478</td>
+<td>0.022</td>
+<td>0.084</td>
+<td>0.256</td>
+<td>0.975</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>Camp Kitchen</td>
+<td>Sun and Bug</td>
+<td>2557</td>
+<td>0.023</td>
+<td>0.099</td>
+<td>0.217</td>
+<td>0.944</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>At the category level, the top pairs by lift are summer with summer (Tents, Sleeping, Camp Kitchen, Sun and Bug) and winter with winter (Insulation and Snow). But look at the numbers. Even the top pair has a lift of only about 1.02, and most pairs are below 1. We come back to this below. The bottom of the list holds winter with summer:</p>
+<div id="8bda34bd" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>cat_pairs.tail(<span class="dv">4</span>).<span class="bu">round</span>(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="6">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">a</th>
+<th data-quarto-table-cell-role="th">b</th>
+<th data-quarto-table-cell-role="th">count</th>
+<th data-quarto-table-cell-role="th">support</th>
+<th data-quarto-table-cell-role="th">conf_ab</th>
+<th data-quarto-table-cell-role="th">conf_ba</th>
+<th data-quarto-table-cell-role="th">lift</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">41</td>
+<td>Camp Kitchen</td>
+<td>Insulation</td>
+<td>4416</td>
+<td>0.039</td>
+<td>0.171</td>
+<td>0.149</td>
+<td>0.650</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">42</td>
+<td>Snow</td>
+<td>Tents</td>
+<td>613</td>
+<td>0.005</td>
+<td>0.063</td>
+<td>0.055</td>
+<td>0.635</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">43</td>
+<td>Insulation</td>
+<td>Sun and Bug</td>
+<td>1783</td>
+<td>0.016</td>
+<td>0.060</td>
+<td>0.151</td>
+<td>0.576</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">44</td>
+<td>Insulation</td>
+<td>Tents</td>
+<td>1607</td>
+<td>0.014</td>
+<td>0.054</td>
+<td>0.143</td>
+<td>0.545</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Insulation with Tents is the weakest pair. Few people buy a down jacket and a tent in the same order. Now the style level, where two sizes of one jacket become one column:</p>
+<div id="cfae0e51" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>style_name <span class="op">=</span> products.groupby(<span class="st">"style_id"</span>).name.first().<span class="bu">str</span>.split(<span class="st">","</span>).<span class="bu">str</span>[<span class="dv">0</span>]</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>style_pairs <span class="op">=</span> pair_table(basket_matrix(<span class="st">"style_id"</span>), min_count<span class="op">=</span><span class="dv">100</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>show <span class="op">=</span> style_pairs.head(<span class="dv">8</span>).copy()</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>show[<span class="st">"a"</span>], show[<span class="st">"b"</span>] <span class="op">=</span> show.a.<span class="bu">map</span>(style_name), show.b.<span class="bu">map</span>(style_name)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>show[[<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"count"</span>, <span class="st">"conf_ab"</span>, <span class="st">"lift"</span>]].<span class="bu">round</span>(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">a</th>
+<th data-quarto-table-cell-role="th">b</th>
+<th data-quarto-table-cell-role="th">count</th>
+<th data-quarto-table-cell-role="th">conf_ab</th>
+<th data-quarto-table-cell-role="th">lift</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>Titanium cook pot</td>
+<td>Trail tarp shelter</td>
+<td>110</td>
+<td>0.033</td>
+<td>1.293</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>Soft cooler</td>
+<td>Trail tarp shelter</td>
+<td>133</td>
+<td>0.032</td>
+<td>1.264</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>Midweight fleece pullover</td>
+<td>Merino beanie</td>
+<td>715</td>
+<td>0.090</td>
+<td>1.263</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>Midweight fleece pullover</td>
+<td>Insulated gloves</td>
+<td>466</td>
+<td>0.059</td>
+<td>1.253</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>Summit 650 down jacket</td>
+<td>Insulated gloves</td>
+<td>722</td>
+<td>0.058</td>
+<td>1.247</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>Insulated gloves</td>
+<td>Merino beanie</td>
+<td>464</td>
+<td>0.088</td>
+<td>1.240</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>Insulated gloves</td>
+<td>Aluminum snowshoes</td>
+<td>234</td>
+<td>0.044</td>
+<td>1.224</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>Soft cooler</td>
+<td>Self-inflating sleeping pad</td>
+<td>250</td>
+<td>0.060</td>
+<td>1.216</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The <strong>minimum count</strong> (100 baskets here) keeps out pairs seen only a few times. A pair seen in 4 baskets can have a huge lift by luck. At the SKU level we use a <strong>minimum support</strong> of 0.1% of orders, about 113 baskets:</p>
+<div id="6ab88908" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>min_count <span class="op">=</span> <span class="bu">int</span>(np.ceil(<span class="fl">0.001</span> <span class="op">*</span> <span class="bu">len</span>(X)))</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>sku_pairs <span class="op">=</span> pair_table(X, min_count<span class="op">=</span>min_count)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(sku_pairs)<span class="sc">}</span><span class="ss"> SKU pairs reach </span><span class="sc">{</span>min_count<span class="sc">}</span><span class="ss"> baskets; "</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"</span><span class="sc">{</span>(sku_pairs.lift <span class="op">&gt;</span> <span class="dv">1</span>)<span class="sc">.</span>mean()<span class="sc">:.0%}</span><span class="ss"> of them have lift above 1"</span>)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>sku_pairs.head(<span class="dv">6</span>)[[<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"count"</span>, <span class="st">"conf_ab"</span>, <span class="st">"lift"</span>]].<span class="bu">round</span>(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>508 SKU pairs reach 113 baskets; 22% of them have lift above 1</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="8">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">a</th>
+<th data-quarto-table-cell-role="th">b</th>
+<th data-quarto-table-cell-role="th">count</th>
+<th data-quarto-table-cell-role="th">conf_ab</th>
+<th data-quarto-table-cell-role="th">lift</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>DJK-5001-L</td>
+<td>GLV-5004-M</td>
+<td>154</td>
+<td>0.036</td>
+<td>1.484</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>FLC-5002-M</td>
+<td>GLV-5004-M</td>
+<td>149</td>
+<td>0.035</td>
+<td>1.452</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>DJK-5001-M</td>
+<td>DJK-5001-L</td>
+<td>247</td>
+<td>0.054</td>
+<td>1.439</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>FLC-5002-M</td>
+<td>HAT-5003</td>
+<td>399</td>
+<td>0.095</td>
+<td>1.331</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>DJK-5001-L</td>
+<td>DJK-5001-XL</td>
+<td>113</td>
+<td>0.027</td>
+<td>1.324</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>DJK-5001-M</td>
+<td>FLC-5002-L</td>
+<td>206</td>
+<td>0.045</td>
+<td>1.304</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The same story again: jackets with gloves, fleece with beanies, jackets in two sizes. The style table above also shows summer pairs, such as the cook pot or the soft cooler with the trail tarp. A store manager reading this table would say: “Of course. People buy winter clothes together.” That sounds like a real pair. It is not, and the next sections show why.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Why are most lifts below 1?">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Why are most lifts below 1?
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Look at the share of SKU pairs with lift above 1: well under half. In theory, unrelated items have lift 1. Here most have less. The reason is the <strong>basket size</strong>. An order with exactly two lines has one free slot after the first item. A tent in that order “uses up” a slot, so any other given item is less likely to be there than in an average basket. Real data has the same effect. It means the plain lift formula is not a fair measure of chance when baskets have different sizes. The expected counts below fix this.</p>
+</div>
+</div>
+</section>
+<section id="what-the-simulator-put-in" class="level2" data-number="25.5">
+<h2 data-number="25.5" class="anchored" data-anchor-id="what-the-simulator-put-in"><span class="header-section-number">25.5</span> What the simulator put in</h2>
+<p>We read <code>simulate.py</code> to see how a web basket is filled. For each region and day, the simulator gives each of the 42 SKUs a weight:</p>
+<ul>
+<li>its base popularity;</li>
+<li>times the <strong>season</strong> factor for the month (summer gear peaks in July, winter gear in December);</li>
+<li>times the <strong>weather</strong> of that region and day (rain gear after rain, insulation in a cold snap, snowshoes after snow, sunscreen on hot days, camping gear before a dry, mild weekend);</li>
+<li>times 1.6 for the categories of a local event in the region, on the event day and the day before (a ski and snowshoe festival, a camping and music festival).</li>
+</ul>
+<p>Then it draws the number of lines (1 to 5) and picks that many different SKUs with those weights. Each pick ignores what else is in the basket. <strong>The simulator never puts two items together on purpose.</strong> A tent never brings its footprint, a stove never brings fuel. Every “pair” in this data comes from two items sharing the same day, region, season or weather.</p>
+<p>This is the opposite of a toy example made to show off an algorithm. It is a test. If our method reports strong pairs on this data, the method is fooled by context.</p>
+</section>
+<section id="expected-counts-what-chance-looks-like" class="level2" data-number="25.6">
+<h2 data-number="25.6" class="anchored" data-anchor-id="expected-counts-what-chance-looks-like"><span class="header-section-number">25.6</span> Expected counts: what chance looks like</h2>
+<p>To decide whether a pair is more than chance, we need the <strong>expected count</strong>: how many baskets would hold both items if the items were picked independently, given everything else we know about each basket.</p>
+<p><span class="math display">\[
+E(A, B) = \sum_{b} P\big(A \in b \text{ and } B \in b \mid k_b, \text{context}_b\big)
+\]</span></p>
+<ul>
+<li>The sum runs over every basket <span class="math inline">\(b\)</span> with two or more lines.</li>
+<li><span class="math inline">\(k_b\)</span> is the number of lines in basket <span class="math inline">\(b\)</span>, so basket size is taken into account.</li>
+<li><span class="math inline">\(\text{context}_b\)</span> is what we know about the day of the basket, for example its month and region.</li>
+<li><span class="math inline">\(P(\dots)\)</span> is the chance that a basket drawn at random under that context holds both items.</li>
+</ul>
+<p>The <strong>lift against chance</strong> is then the observed count divided by the expected count, <span class="math inline">\(O / E\)</span>. It reads like lift: 1 means “as often as chance”.</p>
+<p>There is no short formula for <span class="math inline">\(P\)</span> when items are drawn without repeats. So we let the computer play the same game many times. For every real basket, keep its number of lines and its context, and draw that many different SKUs at random with the SKU shares of that context. Count the pairs. Repeat 30 times and average. This is a <strong>Monte Carlo</strong> estimate: an answer found by repeating a random experiment.</p>
+<div id="1165c317" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> draw_baskets(weights, sizes, rng):</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Draw sizes[i] different items for basket i, with chances weights[i].</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co">    Same result as rng.choice(n, sizes[i], replace=False, p=weights[i]) per basket,</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co">    but for every basket at once (the 'Gumbel top-k' trick)."""</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    keys <span class="op">=</span> np.log(weights) <span class="op">-</span> np.log(<span class="op">-</span>np.log(rng.random(weights.shape)))</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    rank <span class="op">=</span> (<span class="op">-</span>keys).argsort(axis<span class="op">=</span><span class="dv">1</span>).argsort(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (rank <span class="op">&lt;</span> sizes[:, <span class="va">None</span>]).astype(np.float32)</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>cats <span class="op">=</span> <span class="bu">sorted</span>(products.category.unique())</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>to_cat <span class="op">=</span> pd.crosstab(products.index, products.category).reindex(index<span class="op">=</span>skus, columns<span class="op">=</span>cats).values</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>multi <span class="op">=</span> (size <span class="op">&gt;=</span> <span class="dv">2</span>).values</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>k_multi <span class="op">=</span> size.values[multi]</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>hdr <span class="op">=</span> web.set_index(<span class="st">"order_id"</span>).loc[X.index]</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>multi<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,}</span><span class="ss"> baskets with 2+ lines, sizes </span><span class="sc">{</span>k_multi<span class="sc">.</span><span class="bu">min</span>()<span class="sc">}</span><span class="ss"> to </span><span class="sc">{</span>k_multi<span class="sc">.</span><span class="bu">max</span>()<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>50,991 baskets with 2+ lines, sizes 2 to 5</code></pre>
+</div>
+</div>
+<p>The “Gumbel top-k” trick adds random noise to the log of each weight and keeps the <span class="math inline">\(k\)</span> largest. It gives exactly the same kind of draw as picking one item at a time without repeats, but numpy does it for 51,000 baskets in one step. <code>to_cat</code> maps each SKU to its category, so one draw gives us category pairs too.</p>
+<p>Now the function that computes the expected counts for one choice of context. The context is a label per order, such as “7|West” for July orders in the West region. Each SKU’s weight in a context is its share of the baskets in that context.</p>
+<div id="aa9c6ce2" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> expected_pairs(context, B<span class="op">=</span>X, R<span class="op">=</span><span class="dv">30</span>, seed<span class="op">=</span><span class="dv">25</span>):</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Expected pair counts (SKU and category) if items were drawn</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="co">    independently within each context label."""</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    shares <span class="op">=</span> B.groupby(context.values).<span class="bu">sum</span>()</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    shares <span class="op">=</span> shares.div(shares.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>), axis<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    w <span class="op">=</span> shares.loc[context.values[multi]].values <span class="op">+</span> <span class="fl">1e-12</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    rng <span class="op">=</span> np.random.default_rng(seed)</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    e_sku, e_cat <span class="op">=</span> <span class="dv">0</span>, <span class="dv">0</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(R):</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>        A <span class="op">=</span> draw_baskets(w, k_multi, rng)</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>        C <span class="op">=</span> (A <span class="op">@</span> to_cat <span class="op">&gt;</span> <span class="dv">0</span>).astype(np.float32)</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>        e_sku, e_cat <span class="op">=</span> e_sku <span class="op">+</span> A.T <span class="op">@</span> A, e_cat <span class="op">+</span> C.T <span class="op">@</span> C</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> e_sku <span class="op">/</span> R, e_cat <span class="op">/</span> R</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>We try three contexts, from none to rich:</p>
+<ol type="1">
+<li><strong>No context</strong>: one product mix for all three years.</li>
+<li><strong>Month and region</strong>: the season and the climate of the region.</li>
+<li><strong>Month, region and weather</strong>: also whether it rained or snowed in that region on the order day (from the weather table of <a href="../part3/ch16-weather-holidays-events.html" class="quarto-xref"><span>Chapter 16</span></a>).</li>
+</ol>
+<div id="3f787b75" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>hdr[<span class="st">"month"</span>] <span class="op">=</span> pd.to_datetime(hdr.order_date).dt.month</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>weather <span class="op">=</span> sim[<span class="st">"weather"</span>].rename(columns<span class="op">=</span>{<span class="st">"date"</span>: <span class="st">"order_date"</span>})</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>wx <span class="op">=</span> hdr[[<span class="st">"order_date"</span>, <span class="st">"region"</span>]].reset_index().merge(weather, on<span class="op">=</span>[<span class="st">"order_date"</span>, <span class="st">"region"</span>], how<span class="op">=</span><span class="st">"left"</span>)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>wet <span class="op">=</span> np.where(wx.snow, <span class="st">"snow"</span>, np.where(wx.rain, <span class="st">"rain"</span>, <span class="st">"dry"</span>))</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>contexts <span class="op">=</span> {</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"no context"</span>: pd.Series(<span class="st">"all"</span>, index<span class="op">=</span>X.index),</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"month and region"</span>: hdr.month.astype(<span class="bu">str</span>) <span class="op">+</span> <span class="st">"|"</span> <span class="op">+</span> hdr.region,</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"month, region, weather"</span>: hdr.month.astype(<span class="bu">str</span>) <span class="op">+</span> <span class="st">"|"</span> <span class="op">+</span> hdr.region <span class="op">+</span> <span class="st">"|"</span> <span class="op">+</span> wet,</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>expected <span class="op">=</span> {name: expected_pairs(c) <span class="cf">for</span> name, c <span class="kw">in</span> contexts.items()}</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>wx<span class="sc">.</span>rain<span class="sc">.</span>mean()<span class="sc">:.0%}</span><span class="ss"> of orders on a rainy day, </span><span class="sc">{</span>wx<span class="sc">.</span>snow<span class="sc">.</span>mean()<span class="sc">:.0%}</span><span class="ss"> on a snowy day"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>28% of orders on a rainy day, 3% on a snowy day</code></pre>
+</div>
+</div>
+</section>
+<section id="most-lift-was-context" class="level2" data-number="25.7">
+<h2 data-number="25.7" class="anchored" data-anchor-id="most-lift-was-context"><span class="header-section-number">25.7</span> Most lift was context</h2>
+<p>We compare the observed category pairs with the expected counts of each context. The check for “more than chance” is the <strong>chi-square</strong> statistic of a count:</p>
+<p><span class="math display">\[
+\chi^2 = \frac{(O - E)^2}{E}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(O\)</span> is the observed number of baskets with the pair.</li>
+<li><span class="math inline">\(E\)</span> is the expected number from the Monte Carlo draws.</li>
+<li>A large <span class="math inline">\(\chi^2\)</span> means the count is far from chance. With one degree of freedom, <span class="math inline">\(\chi^2 &gt; 3.84\)</span> happens by luck 5% of the time.</li>
+</ul>
+<p>We test many pairs at once, and 5% of them would pass by luck alone. So we use the <strong>Bonferroni correction</strong>: divide 5% by the number of pairs tested. For 45 category pairs the bar becomes <span class="math inline">\(0.05 / 45\)</span>, about 0.1%.</p>
+<div id="76cc9263" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>A_cat <span class="op">=</span> (X.values[multi] <span class="op">@</span> to_cat <span class="op">&gt;</span> <span class="dv">0</span>).astype(np.float32)</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>obs_cat <span class="op">=</span> A_cat.T <span class="op">@</span> A_cat</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>i, j <span class="op">=</span> np.triu_indices(<span class="bu">len</span>(cats), <span class="dv">1</span>)</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>ctx <span class="op">=</span> pd.DataFrame({<span class="st">"a"</span>: np.array(cats)[i], <span class="st">"b"</span>: np.array(cats)[j], <span class="st">"count"</span>: obs_cat[i, j].astype(<span class="bu">int</span>)})</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>bar <span class="op">=</span> <span class="fl">0.05</span> <span class="op">/</span> <span class="bu">len</span>(ctx)</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, (_, e_cat) <span class="kw">in</span> expected.items():</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>    E <span class="op">=</span> e_cat[i, j]</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>    ctx[name] <span class="op">=</span> ctx[<span class="st">"count"</span>] <span class="op">/</span> E</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>    ctx[<span class="st">"p "</span> <span class="op">+</span> name] <span class="op">=</span> chi2.sf((ctx[<span class="st">"count"</span>] <span class="op">-</span> E) <span class="op">**</span> <span class="dv">2</span> <span class="op">/</span> E, df<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>order <span class="op">=</span> ctx.sort_values(<span class="st">"no context"</span>, ascending<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>order[[<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"count"</span>, <span class="op">*</span>contexts]].head(<span class="dv">8</span>).<span class="bu">round</span>(<span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">a</th>
+<th data-quarto-table-cell-role="th">b</th>
+<th data-quarto-table-cell-role="th">count</th>
+<th data-quarto-table-cell-role="th">no context</th>
+<th data-quarto-table-cell-role="th">month and region</th>
+<th data-quarto-table-cell-role="th">month, region, weather</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">44</td>
+<td>Sun and Bug</td>
+<td>Tents</td>
+<td>1202</td>
+<td>1.22</td>
+<td>0.96</td>
+<td>0.96</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">40</td>
+<td>Sleeping</td>
+<td>Sun and Bug</td>
+<td>1488</td>
+<td>1.20</td>
+<td>1.02</td>
+<td>1.02</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">41</td>
+<td>Sleeping</td>
+<td>Tents</td>
+<td>1418</td>
+<td>1.19</td>
+<td>1.01</td>
+<td>1.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">8</td>
+<td>Camp Kitchen</td>
+<td>Tents</td>
+<td>2548</td>
+<td>1.19</td>
+<td>1.03</td>
+<td>1.03</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">7</td>
+<td>Camp Kitchen</td>
+<td>Sun and Bug</td>
+<td>2557</td>
+<td>1.14</td>
+<td>1.00</td>
+<td>0.99</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">21</td>
+<td>Insulation</td>
+<td>Snow</td>
+<td>2478</td>
+<td>1.13</td>
+<td>0.98</td>
+<td>0.98</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">28</td>
+<td>Lights and Safety</td>
+<td>Sun and Bug</td>
+<td>1546</td>
+<td>1.12</td>
+<td>1.09</td>
+<td>1.08</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>Camp Kitchen</td>
+<td>Sleeping</td>
+<td>3006</td>
+<td>1.12</td>
+<td>1.01</td>
+<td>1.00</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Read the table row by row. Against a single product mix (<strong>no context</strong>), Tents with Sun and Bug appear together about 20% more often than chance, and Insulation with Snow about 13% more. Once we compare within the same month and region, both fall to about 1. The pairs were real counts, but the reason was the season: summer baskets hold summer items, winter baskets hold winter items.</p>
+<div id="5ddbf100" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>summary <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>    name: {<span class="st">"pairs above 1.05"</span>: <span class="bu">int</span>((ctx[name] <span class="op">&gt;</span> <span class="fl">1.05</span>).<span class="bu">sum</span>()),</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>           <span class="st">"pairs below 0.95"</span>: <span class="bu">int</span>((ctx[name] <span class="op">&lt;</span> <span class="fl">0.95</span>).<span class="bu">sum</span>()),</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>           <span class="st">"more than chance (Bonferroni)"</span>: <span class="bu">int</span>(((ctx[<span class="st">"p "</span> <span class="op">+</span> name] <span class="op">&lt;</span> bar) <span class="op">&amp;</span> (ctx[name] <span class="op">&gt;</span> <span class="dv">1</span>)).<span class="bu">sum</span>())}</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name <span class="kw">in</span> contexts})</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>summary</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">no context</th>
+<th data-quarto-table-cell-role="th">month and region</th>
+<th data-quarto-table-cell-role="th">month, region, weather</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">pairs above 1.05</td>
+<td>8</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">pairs below 0.95</td>
+<td>18</td>
+<td>7</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">more than chance (Bonferroni)</td>
+<td>8</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>With no context, many category pairs are far from 1 in both directions, and several pass the Bonferroni bar. Adding month and region removes most of it, and no pair passes the Bonferroni bar any more. What is left below 0.95 is mostly Rain Gear with other categories. Rain gear is bought on rainy days, so a rain gear basket holds fewer other items than an average basket of the same month. Adding the day’s weather takes most of that away too. One pair stays above 1.05 (Lights and Safety with Sun and Bug, about 1.08), but it does not pass the test.</p>
+<p>A picture makes the change clear. Each line joins two categories whose lift against chance is above 1.05. The thicker the line, the stronger the pair.</p>
+<div id="cell-fig-ch25-network" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>season_of <span class="op">=</span> products.groupby(<span class="st">"category"</span>).season.agg(<span class="kw">lambda</span> s: s.mode()[<span class="dv">0</span>])</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>colour <span class="op">=</span> {<span class="st">"summer"</span>: GOLD, <span class="st">"winter"</span>: SKY, <span class="st">"rain"</span>: SAGE, <span class="st">"all"</span>: GREY}</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">4.6</span>))</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, name <span class="kw">in</span> <span class="bu">zip</span>(axes, [<span class="st">"no context"</span>, <span class="st">"month and region"</span>]):</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>    G <span class="op">=</span> nx.Graph()</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>    G.add_nodes_from(cats)</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _, r <span class="kw">in</span> ctx[ctx[name] <span class="op">&gt;</span> <span class="fl">1.05</span>].iterrows():</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>        G.add_edge(r[<span class="st">"a"</span>], r[<span class="st">"b"</span>], weight<span class="op">=</span>r[name])</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>    pos <span class="op">=</span> nx.circular_layout(<span class="bu">sorted</span>(cats))</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>    widths <span class="op">=</span> [<span class="dv">1</span> <span class="op">+</span> <span class="dv">40</span> <span class="op">*</span> (G[u][v][<span class="st">"weight"</span>] <span class="op">-</span> <span class="dv">1</span>) <span class="cf">for</span> u, v <span class="kw">in</span> G.edges]</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>    nx.draw_networkx_edges(G, pos, ax<span class="op">=</span>ax, width<span class="op">=</span>widths, edge_color<span class="op">=</span>PLUM, alpha<span class="op">=</span><span class="fl">0.7</span>)</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>    nx.draw_networkx_nodes(G, pos, ax<span class="op">=</span>ax, node_size<span class="op">=</span><span class="dv">900</span>, node_color<span class="op">=</span>[colour[season_of[c]] <span class="cf">for</span> c <span class="kw">in</span> G.nodes])</span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>    nx.draw_networkx_labels(G, pos, ax<span class="op">=</span>ax, labels<span class="op">=</span>{c: c.replace(<span class="st">" and "</span>, <span class="st">"</span><span class="ch">\n</span><span class="st">and "</span>) <span class="cf">for</span> c <span class="kw">in</span> G.nodes}, font_size<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"Lift against chance, </span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>    ax.axis(<span class="st">"off"</span>)</span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch25-network" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch25-network-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch25-items-bought-together_files/figure-html/fig-ch25-network-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch25-network-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;25.3: Category pairs with lift above 1.05. Left: against one product mix, summer and winter groups appear. Right: against the mix of the same month and region, almost nothing is left.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The left graph looks like a discovery: a summer camping group (gold) and a winter group (blue). The right graph shows that the discovery was the calendar. Nodes are coloured by the season of the category in the product master.</p>
+</section>
+<section id="the-same-check-for-every-sku-pair" class="level2" data-number="25.8">
+<h2 data-number="25.8" class="anchored" data-anchor-id="the-same-check-for-every-sku-pair"><span class="header-section-number">25.8</span> The same check for every SKU pair</h2>
+<p>Categories are coarse. We repeat the check for the 861 SKU pairs.</p>
+<div id="1dbc4532" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>X_multi <span class="op">=</span> X.values[multi].astype(np.float32)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>obs_sku <span class="op">=</span> X_multi.T <span class="op">@</span> X_multi</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>i, j <span class="op">=</span> np.triu_indices(<span class="bu">len</span>(skus), <span class="dv">1</span>)</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>sku_ctx <span class="op">=</span> pd.DataFrame({<span class="st">"a"</span>: np.array(skus)[i], <span class="st">"b"</span>: np.array(skus)[j], <span class="st">"count"</span>: obs_sku[i, j]})</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>bar_sku <span class="op">=</span> <span class="fl">0.05</span> <span class="op">/</span> <span class="bu">len</span>(sku_ctx)</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> {}</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, (e_sku, _) <span class="kw">in</span> expected.items():</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>    E <span class="op">=</span> e_sku[i, j]</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>    sku_ctx[name] <span class="op">=</span> sku_ctx[<span class="st">"count"</span>] <span class="op">/</span> E</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>    sku_ctx[<span class="st">"p "</span> <span class="op">+</span> name] <span class="op">=</span> p <span class="op">=</span> chi2.sf((sku_ctx[<span class="st">"count"</span>] <span class="op">-</span> E) <span class="op">**</span> <span class="dv">2</span> <span class="op">/</span> E, df<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>    rows[name] <span class="op">=</span> {<span class="st">"median lift"</span>: sku_ctx[name].median().<span class="bu">round</span>(<span class="dv">3</span>),</span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>                  <span class="st">"middle 80</span><span class="sc">% f</span><span class="st">rom"</span>: sku_ctx[name].quantile(<span class="fl">0.1</span>).<span class="bu">round</span>(<span class="dv">2</span>),</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>                  <span class="st">"middle 80% to"</span>: sku_ctx[name].quantile(<span class="fl">0.9</span>).<span class="bu">round</span>(<span class="dv">2</span>),</span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>                  <span class="st">"more than chance"</span>: <span class="bu">int</span>(((p <span class="op">&lt;</span> bar_sku) <span class="op">&amp;</span> (sku_ctx[name] <span class="op">&gt;</span> <span class="dv">1</span>)).<span class="bu">sum</span>())}</span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(rows)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="15">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">no context</th>
+<th data-quarto-table-cell-role="th">month and region</th>
+<th data-quarto-table-cell-role="th">month, region, weather</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">median lift</td>
+<td>0.984</td>
+<td>0.993</td>
+<td>0.995</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">middle 80% from</td>
+<td>0.670</td>
+<td>0.870</td>
+<td>0.880</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">middle 80% to</td>
+<td>1.310</td>
+<td>1.110</td>
+<td>1.100</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">more than chance</td>
+<td>72.000</td>
+<td>2.000</td>
+<td>0.000</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Against one product mix, 72 SKU pairs look “more than chance”. Within the month and region, only two do. Here they are:</p>
+<div id="5d5607ce" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>left <span class="op">=</span> sku_ctx[(sku_ctx[<span class="st">"p month and region"</span>] <span class="op">&lt;</span> bar_sku) <span class="op">&amp;</span> (sku_ctx[<span class="st">"month and region"</span>] <span class="op">&gt;</span> <span class="dv">1</span>)]</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>left.assign(a<span class="op">=</span>left.a.<span class="bu">map</span>(products.name), b<span class="op">=</span>left.b.<span class="bu">map</span>(products.name))[[<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"count"</span>, <span class="op">*</span>contexts]].<span class="bu">round</span>(<span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">a</th>
+<th data-quarto-table-cell-role="th">b</th>
+<th data-quarto-table-cell-role="th">count</th>
+<th data-quarto-table-cell-role="th">no context</th>
+<th data-quarto-table-cell-role="th">month and region</th>
+<th data-quarto-table-cell-role="th">month, region, weather</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">369</td>
+<td>Cascade rain jacket, L</td>
+<td>Trekking umbrella</td>
+<td>355.0</td>
+<td>1.39</td>
+<td>1.26</td>
+<td>1.15</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">428</td>
+<td>Packable rain poncho</td>
+<td>Trekking umbrella</td>
+<td>614.0</td>
+<td>1.33</td>
+<td>1.20</td>
+<td>1.10</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Both are rain gear pairs: two rain items bought on the same rainy day. With the day’s weather in the context, no SKU pair passes. The spread of lift also shrinks a lot. The middle 80% of pairs goes from a range of about 0.67 to 1.31 down to about 0.88 to 1.10:</p>
+<div id="cell-fig-ch25-lift-spread" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>seen <span class="op">=</span> sku_ctx[sku_ctx[<span class="st">"count"</span>] <span class="op">&gt;=</span> <span class="dv">50</span>]</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.6</span>))</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>bins <span class="op">=</span> np.linspace(<span class="fl">0.4</span>, <span class="fl">2.0</span>, <span class="dv">49</span>)</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, c <span class="kw">in</span> <span class="bu">zip</span>(contexts, [CORAL, PLUM, SAGE]):</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>    ax.hist(seen[name], bins<span class="op">=</span>bins, histtype<span class="op">=</span><span class="st">"step"</span>, linewidth<span class="op">=</span><span class="dv">2</span>, color<span class="op">=</span>c, label<span class="op">=</span>name)</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="dv">1</span>, color<span class="op">=</span>GREY, linestyle<span class="op">=</span><span class="st">"--"</span>, linewidth<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Observed count / expected count"</span>)</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"SKU pairs"</span>)</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(seen)<span class="sc">}</span><span class="ss"> SKU pairs against three kinds of chance"</span>)</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>ax.legend(frameon<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch25-lift-spread" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch25-lift-spread-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch25-items-bought-together_files/figure-html/fig-ch25-lift-spread-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch25-lift-spread-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;25.4: Lift against chance for SKU pairs seen in at least 50 baskets. With more context the lifts gather around 1.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Some pairs still sit at 1.2 or 0.8 under the richest context. They are pairs with small counts, and the chi-square test says they are within luck. The simulator also uses the day before’s weather, the temperature and local events, which our three contexts leave out.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="The lesson for any store">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+The lesson for any store
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A lift above 1 says “these two items appear together more often than in a random basket”. It does not say why. Two items can share a reason to be bought (season, region, weather, a holiday, a promotion, a big shopping day) without having anything to do with each other. Before you call a pair a pair, compare it with baskets of the same kind of day and place. Then test it against chance.</p>
+</div>
+</div>
+</section>
+<section id="what-real-shop-data-would-show" class="level2" data-number="25.9">
+<h2 data-number="25.9" class="anchored" data-anchor-id="what-real-shop-data-would-show"><span class="header-section-number">25.9</span> What real shop data would show</h2>
+<p>In a real outdoor store, many pairs are real. A tent sells with tent stakes and a footprint. A camp stove sells with fuel. Hiking boots sell with socks. These pairs survive the context check, because in July a basket with a stove holds fuel far more often than other July baskets do.</p>
+<p>Our code does not care whether the data is real or simulated. To show that it finds real pairs, we add one to a copy of the data. In half the baskets that hold the compact camp stove (CK-8001) and no fuel, we add a fuel canister (CK-8002). This is a <strong>planted pair</strong>: a pattern we put in on purpose to test a method.</p>
+<div id="10848d09" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">7</span>)</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>X_plant <span class="op">=</span> X.copy()</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>stove_only <span class="op">=</span> (X_plant[<span class="st">"CK-8001"</span>] <span class="op">==</span> <span class="dv">1</span>) <span class="op">&amp;</span> (X_plant[<span class="st">"CK-8002"</span>] <span class="op">==</span> <span class="dv">0</span>)</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>add <span class="op">=</span> stove_only <span class="op">&amp;</span> (rng.random(<span class="bu">len</span>(X_plant)) <span class="op">&lt;</span> <span class="fl">0.5</span>)</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>X_plant.loc[add, <span class="st">"CK-8002"</span>] <span class="op">=</span> <span class="dv">1</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Added fuel to </span><span class="sc">{</span>add<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,}</span><span class="ss"> of </span><span class="sc">{</span>stove_only<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,}</span><span class="ss"> stove baskets"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Added fuel to 2,315 of 4,683 stove baskets</code></pre>
+</div>
+</div>
+<p>Adding a line can turn a one-line basket into a two-line one, so we recompute the sizes. Then we run the same check, within month and region. The helper uses the module-level <code>multi</code> and <code>k_multi</code>, so we swap them for this run and put them back afterwards.</p>
+<div id="46012d30" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>size_p <span class="op">=</span> X_plant.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>multi_real, k_real <span class="op">=</span> multi, k_multi</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>multi, k_multi <span class="op">=</span> (size_p <span class="op">&gt;=</span> <span class="dv">2</span>).values, size_p.values[size_p.values <span class="op">&gt;=</span> <span class="dv">2</span>]</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>e_plant, _ <span class="op">=</span> expected_pairs(contexts[<span class="st">"month and region"</span>], B<span class="op">=</span>X_plant)</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>A_plant <span class="op">=</span> X_plant.values[multi].astype(np.float32)</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>obs_plant <span class="op">=</span> A_plant.T <span class="op">@</span> A_plant</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>multi, k_multi <span class="op">=</span> multi_real, k_real</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>s, f <span class="op">=</span> skus.index(<span class="st">"CK-8001"</span>), skus.index(<span class="st">"CK-8002"</span>)</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>O, E <span class="op">=</span> obs_plant[s, f], e_plant[s, f]</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Stove and fuel: observed </span><span class="sc">{</span>O<span class="sc">:,.0f}</span><span class="ss">, expected </span><span class="sc">{</span>E<span class="sc">:,.0f}</span><span class="ss">, lift against chance </span><span class="sc">{</span>O <span class="op">/</span> E<span class="sc">:.2f}</span><span class="ss">, "</span></span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"chi-square </span><span class="sc">{</span>(O <span class="op">-</span> E) <span class="op">**</span> <span class="dv">2</span> <span class="op">/</span> E<span class="sc">:,.0f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Stove and fuel: observed 2,622, expected 411, lift against chance 6.39, chi-square 11,910</code></pre>
+</div>
+</div>
+<p>The planted pair stands out far above chance, even after the month and region are taken into account. A real store would see the same for its real pairs. The two-step check (plain lift, then lift against chance in context) separates “bought together because they belong together” from “bought together because it is winter”.</p>
+</section>
+<section id="a-frequently-bought-together-box" class="level2" data-number="25.10">
+<h2 data-number="25.10" class="anchored" data-anchor-id="a-frequently-bought-together-box"><span class="header-section-number">25.10</span> A “frequently bought together” box</h2>
+<p>The product page needs a short list of items to show with one product. A simple, common rule:</p>
+<ol type="1">
+<li>Take the pairs with the product that reach a minimum count.</li>
+<li>Keep those whose lift against chance (month and region) is clearly above 1 (here at least 1.1) and that pass the chi-square test with the Bonferroni bar.</li>
+<li>Sort by confidence: the share of the product’s baskets that hold the other item.</li>
+</ol>
+<p>When no pair passes, the box shows the most popular items in the shopper’s region this month instead. That is honest: it is then a “popular now” box, not a “goes with” box.</p>
+<div id="07330eaa" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> bought_with(sku, B, e_sku, min_count<span class="op">=</span><span class="dv">30</span>, min_lift<span class="op">=</span><span class="fl">1.1</span>, top<span class="op">=</span><span class="dv">4</span>):</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>    A <span class="op">=</span> B.values[(B.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>) <span class="op">&gt;=</span> <span class="dv">2</span>).values].astype(np.float32)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> skus.index(sku)</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>    both, alone <span class="op">=</span> A.T <span class="op">@</span> A[:, s], A[:, s].<span class="bu">sum</span>()</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>    E <span class="op">=</span> e_sku[:, s]</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>    t <span class="op">=</span> pd.DataFrame({<span class="st">"sku"</span>: skus, <span class="st">"count"</span>: both, <span class="st">"confidence"</span>: both <span class="op">/</span> alone,</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>                      <span class="st">"lift vs chance"</span>: both <span class="op">/</span> E, <span class="st">"p"</span>: chi2.sf((both <span class="op">-</span> E) <span class="op">**</span> <span class="dv">2</span> <span class="op">/</span> E, df<span class="op">=</span><span class="dv">1</span>)})</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>    t <span class="op">=</span> t[(t.sku <span class="op">!=</span> sku) <span class="op">&amp;</span> (t[<span class="st">"count"</span>] <span class="op">&gt;=</span> min_count) <span class="op">&amp;</span> (t[<span class="st">"lift vs chance"</span>] <span class="op">&gt;=</span> min_lift)</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>          <span class="op">&amp;</span> (t.p <span class="op">&lt;</span> <span class="fl">0.05</span> <span class="op">/</span> <span class="bu">len</span>(sku_ctx))]</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>    t[<span class="st">"name"</span>] <span class="op">=</span> t.sku.<span class="bu">map</span>(products.name)</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> t.drop(columns<span class="op">=</span><span class="st">"p"</span>).sort_values(<span class="st">"confidence"</span>, ascending<span class="op">=</span><span class="va">False</span>).head(top).<span class="bu">round</span>(<span class="dv">3</span>)</span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a>e_month_region <span class="op">=</span> expected[<span class="st">"month and region"</span>][<span class="dv">0</span>]</span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Real data, Ridgeline tent:"</span>, <span class="bu">len</span>(bought_with(<span class="st">"TNT-1001"</span>, X, e_month_region)), <span class="st">"items pass"</span>)</span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a>bought_with(<span class="st">"CK-8001"</span>, X_plant, e_plant)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Real data, Ridgeline tent: 0 items pass</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="20">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">sku</th>
+<th data-quarto-table-cell-role="th">count</th>
+<th data-quarto-table-cell-role="th">confidence</th>
+<th data-quarto-table-cell-role="th">lift vs chance</th>
+<th data-quarto-table-cell-role="th">name</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">33</td>
+<td>CK-8002</td>
+<td>2622.0</td>
+<td>0.621</td>
+<td>6.386</td>
+<td>Fuel canister, 230 g</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>On the real sample data, no item passes for the tent, so the page would show “popular in your region this month”. On the planted copy, the box for the stove shows the fuel canister first. Chapter 26 builds on this idea with recommendations that use weather, events and promotions on purpose.</p>
+</section>
+<section id="bundles-and-their-margin" class="level2" data-number="25.11">
+<h2 data-number="25.11" class="anchored" data-anchor-id="bundles-and-their-margin"><span class="header-section-number">25.11</span> Bundles and their margin</h2>
+<p>A bundle is a fixed set of items at one lower price. A bundle only makes sense when the items really go together, which in a real store the check above would tell us. Here we price three bundles at 10% off the sum of their list prices and look at the <strong>gross margin</strong>: the price minus the cost of the goods, as a share of the price (<a href="../part4/ch22-promotions-pricing.html" class="quarto-xref"><span>Chapter 22</span></a>).</p>
+<p><span class="math display">\[
+\text{margin \%} = \frac{(1 - d)\sum_i p_i - \sum_i c_i}{(1 - d)\sum_i p_i}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(p_i\)</span> is the list price and <span class="math inline">\(c_i\)</span> the unit cost of item <span class="math inline">\(i\)</span> in the bundle.</li>
+<li><span class="math inline">\(d\)</span> is the bundle discount, here <span class="math inline">\(0.10\)</span>.</li>
+</ul>
+<div id="99d92365" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>bundles <span class="op">=</span> {<span class="st">"Camp kitchen kit"</span>: [<span class="st">"CK-8001"</span>, <span class="st">"CK-8002"</span>, <span class="st">"CK-8003"</span>],</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>           <span class="st">"Backpacking sleep kit"</span>: [<span class="st">"TNT-1001"</span>, <span class="st">"SLP-2003"</span>, <span class="st">"SLP-2002"</span>],</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>           <span class="st">"Winter warmth kit"</span>: [<span class="st">"DJK-5001-M"</span>, <span class="st">"HAT-5003"</span>, <span class="st">"GLV-5004-M"</span>]}</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>d <span class="op">=</span> <span class="fl">0.10</span></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, items <span class="kw">in</span> bundles.items():</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>    price, cost <span class="op">=</span> products.loc[items, <span class="st">"list_price"</span>].<span class="bu">sum</span>(), products.loc[items, <span class="st">"unit_cost"</span>].<span class="bu">sum</span>()</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>    sale <span class="op">=</span> <span class="bu">round</span>(price <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> d), <span class="dv">2</span>)</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>    rows.append({<span class="st">"bundle"</span>: name, <span class="st">"list"</span>: price, <span class="st">"bundle price"</span>: sale, <span class="st">"cost"</span>: cost,</span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"margin at list"</span>: (price <span class="op">-</span> cost) <span class="op">/</span> price, <span class="st">"margin at 10</span><span class="sc">% o</span><span class="st">ff"</span>: (sale <span class="op">-</span> cost) <span class="op">/</span> sale,</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"extra units to break even"</span>: (price <span class="op">-</span> cost) <span class="op">/</span> (sale <span class="op">-</span> cost) <span class="op">-</span> <span class="dv">1</span>})</span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(rows).<span class="bu">round</span>(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="21">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">bundle</th>
+<th data-quarto-table-cell-role="th">list</th>
+<th data-quarto-table-cell-role="th">bundle price</th>
+<th data-quarto-table-cell-role="th">cost</th>
+<th data-quarto-table-cell-role="th">margin at list</th>
+<th data-quarto-table-cell-role="th">margin at 10% off</th>
+<th data-quarto-table-cell-role="th">extra units to break even</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>Camp kitchen kit</td>
+<td>105.95</td>
+<td>95.36</td>
+<td>40.1</td>
+<td>0.622</td>
+<td>0.579</td>
+<td>0.192</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>Backpacking sleep kit</td>
+<td>427.00</td>
+<td>384.30</td>
+<td>191.0</td>
+<td>0.553</td>
+<td>0.503</td>
+<td>0.221</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>Winter warmth kit</td>
+<td>247.00</td>
+<td>222.30</td>
+<td>91.0</td>
+<td>0.632</td>
+<td>0.591</td>
+<td>0.188</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The camp kitchen kit sells for $95.36 instead of $105.95. Its margin drops by a few points, from about 62% to about 58%. The last column comes from the break-even idea of <a href="../part4/ch22-promotions-pricing.html" class="quarto-xref"><span>Chapter 22</span></a>: each bundle earns less gross profit than the same items at list price, so the store must sell that many more units (as a share) to earn the same total. A bundle pays when it brings extra sales, for example a stove buyer who would not have bought the pot.</p>
+</section>
+<section id="slotting-put-co-picked-items-close-together" class="level2" data-number="25.12">
+<h2 data-number="25.12" class="anchored" data-anchor-id="slotting-put-co-picked-items-close-together"><span class="header-section-number">25.12</span> Slotting: put co-picked items close together</h2>
+<p><strong>Slotting</strong> means choosing the bin where each item lives in a fulfillment center. In <a href="../part2/ch10-pick-pack-ship.html" class="quarto-xref"><span>Chapter 10</span></a>, <code>bin_of</code> names a bin like <code>A03-S50-M</code>: aisle 3, shelf 50, size M. The aisle comes from the category in alphabetical order, so Camp Kitchen is aisle 1 and Tents is aisle 10. That order is easy to remember, but it puts Insulation (aisle 3) far from Snow (aisle 8).</p>
+<p>For slotting, the reason behind a pair does not matter. If pickers in December pick down jackets and snowshoes for the same order, they walk between the two aisles, season or not. So here we use plain counts, not lift against chance. We measure each order’s <strong>aisle span</strong>: the distance from the first aisle it needs to the last one.</p>
+<div id="591bdfcf" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.sample_data <span class="im">import</span> new_pinecrest</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>gl, o2c <span class="op">=</span> new_pinecrest()</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>aisle_now <span class="op">=</span> {c: o2c.bin_of(products.index[products.category <span class="op">==</span> c][<span class="dv">0</span>])[:<span class="dv">3</span>] <span class="cf">for</span> c <span class="kw">in</span> cats}</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(aisle_now)</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mean_span(layout):</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Average aisle span of multi-line orders for an aisle order (a list of categories)."""</span></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>    pos <span class="op">=</span> np.array([layout.index(c) <span class="cf">for</span> c <span class="kw">in</span> cats])</span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>    hi <span class="op">=</span> np.where(A_cat <span class="op">&gt;</span> <span class="dv">0</span>, pos, <span class="op">-</span><span class="dv">1</span>).<span class="bu">max</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>    lo <span class="op">=</span> np.where(A_cat <span class="op">&gt;</span> <span class="dv">0</span>, pos, <span class="dv">99</span>).<span class="bu">min</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (hi <span class="op">-</span> lo).mean()</span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Today, alphabetical: </span><span class="sc">{</span>mean_span(cats)<span class="sc">:.2f}</span><span class="ss"> aisles per order"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{'Camp Kitchen': 'A01', 'Footwear': 'A02', 'Insulation': 'A03', 'Lights and Safety': 'A04', 'Packs': 'A05', 'Rain Gear': 'A06', 'Sleeping': 'A07', 'Snow': 'A08', 'Sun and Bug': 'A09', 'Tents': 'A10'}
+Today, alphabetical: 3.99 aisles per order</code></pre>
+</div>
+</div>
+<p>To find a better order, we use a simple search. Try swapping every two aisles. Keep a swap when it cuts the average span. Repeat until no swap helps.</p>
+<div id="f505465a" class="cell" data-execution_count="23">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>layout, best <span class="op">=</span> <span class="bu">list</span>(cats), mean_span(cats)</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>improved <span class="op">=</span> <span class="va">True</span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> improved:</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>    improved <span class="op">=</span> <span class="va">False</span></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> a, b <span class="kw">in</span> itertools.combinations(<span class="bu">range</span>(<span class="bu">len</span>(cats)), <span class="dv">2</span>):</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>        trial <span class="op">=</span> layout.copy()</span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>        trial[a], trial[b] <span class="op">=</span> trial[b], trial[a]</span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (s <span class="op">:=</span> mean_span(trial)) <span class="op">&lt;</span> best <span class="op">-</span> <span class="fl">1e-9</span>:</span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>            layout, best, improved <span class="op">=</span> trial, s, <span class="va">True</span></span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"New layout: </span><span class="sc">{</span>best<span class="sc">:.2f}</span><span class="ss"> aisles per order "</span></span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"(</span><span class="sc">{</span><span class="dv">1</span> <span class="op">-</span> best <span class="op">/</span> mean_span(cats)<span class="sc">:.0%}</span><span class="ss"> less walking along the aisles)"</span>)</span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a>pd.Series(layout, index<span class="op">=</span>[<span class="ss">f"A</span><span class="sc">{</span>n<span class="sc">:02d}</span><span class="ss">"</span> <span class="cf">for</span> n <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">11</span>)], name<span class="op">=</span><span class="st">"category"</span>).to_frame().T</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>New layout: 3.35 aisles per order (16% less walking along the aisles)</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="23">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">A01</th>
+<th data-quarto-table-cell-role="th">A02</th>
+<th data-quarto-table-cell-role="th">A03</th>
+<th data-quarto-table-cell-role="th">A04</th>
+<th data-quarto-table-cell-role="th">A05</th>
+<th data-quarto-table-cell-role="th">A06</th>
+<th data-quarto-table-cell-role="th">A07</th>
+<th data-quarto-table-cell-role="th">A08</th>
+<th data-quarto-table-cell-role="th">A09</th>
+<th data-quarto-table-cell-role="th">A10</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">category</td>
+<td>Snow</td>
+<td>Packs</td>
+<td>Footwear</td>
+<td>Insulation</td>
+<td>Rain Gear</td>
+<td>Camp Kitchen</td>
+<td>Lights and Safety</td>
+<td>Sleeping</td>
+<td>Sun and Bug</td>
+<td>Tents</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div id="cell-fig-ch25-slotting" class="cell" data-execution_count="24">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>both <span class="op">=</span> A_cat.T <span class="op">@</span> A_cat</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>np.fill_diagonal(both, <span class="dv">0</span>)</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>co <span class="op">=</span> pd.DataFrame(both, index<span class="op">=</span>cats, columns<span class="op">=</span>cats)</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="fl">10.5</span>, <span class="fl">4.4</span>))</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, lay, title <span class="kw">in</span> <span class="bu">zip</span>(axes, [cats, layout], [<span class="st">"Alphabetical aisles"</span>, <span class="st">"New layout"</span>]):</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>    m <span class="op">=</span> co.loc[lay, lay]</span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>    ax.imshow(m.values, cmap<span class="op">=</span><span class="st">"Purples"</span>)</span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>    ax.set_xticks(<span class="bu">range</span>(<span class="dv">10</span>), [<span class="ss">f"A</span><span class="sc">{</span>n<span class="sc">:02d}</span><span class="ss">"</span> <span class="cf">for</span> n <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">11</span>)], fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>    ax.set_yticks(<span class="bu">range</span>(<span class="dv">10</span>), [<span class="ss">f"A</span><span class="sc">{</span>n<span class="sc">:02d}</span><span class="ss"> </span><span class="sc">{</span>c<span class="sc">}</span><span class="ss">"</span> <span class="cf">for</span> n, c <span class="kw">in</span> <span class="bu">enumerate</span>(lay, <span class="dv">1</span>)], fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a>    ax.set_title(title)</span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a>    ax.grid(<span class="va">False</span>)</span>
+<span id="cb34-12"><a href="#cb34-12" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch25-slotting" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch25-slotting-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch25-items-bought-together_files/figure-html/fig-ch25-slotting-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch25-slotting-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;25.5: Orders that need both categories (multi-line web orders). Left: aisles in alphabetical order. Right: the new layout. Busy pairs move next to each other, close to the diagonal.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The search puts the busiest categories (Rain Gear, Insulation, Camp Kitchen) near the middle, where every walk passes anyway, and moves pairs that are often picked together next to each other: the summer camping categories (Sleeping, Sun and Bug, Tents) end up side by side. The average span falls from about 4.0 to about 3.4 aisles. In a real fulfillment center, a move costs labour, so teams re-slot a few times a year, for example before winter. The <code>bin_of</code> function would then read the aisle from a slotting table instead of the alphabet. The pick list of <a href="../part2/ch10-pick-pack-ship.html" class="quarto-xref"><span>Chapter 10</span></a> already sorts by bin, so it follows the new layout with no other change.</p>
+</section>
+<section id="a-bundle-sale-in-the-general-ledger" class="level2" data-number="25.13">
+<h2 data-number="25.13" class="anchored" data-anchor-id="a-bundle-sale-in-the-general-ledger"><span class="header-section-number">25.13</span> A bundle sale in the general ledger</h2>
+<p>Every module in this series posts to the general ledger of book 1. How does a bundle discount land there? We sell the camp kitchen kit to a made-up shopper in Boulder, through the <code>erp_o2c</code> API. The package has no bundle object. We use a promotion code for Camp Kitchen items, and we give the code only when the whole kit is in the cart.</p>
+<div id="9a6fa471" class="cell" data-execution_count="25">
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl <span class="im">import</span> JournalEntry</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c <span class="im">import</span> Customer, Promotion</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>o2c.add_customer(Customer(<span class="st">"CUS-100512"</span>, <span class="st">"Jordan Reyes"</span>, <span class="st">"web"</span>, <span class="st">"CO"</span>, city<span class="op">=</span><span class="st">"Boulder"</span>,</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>                          email<span class="op">=</span><span class="st">"jordan.reyes@example.com"</span>))</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>o2c.add_promotion(Promotion(<span class="st">"CAMPKIT10"</span>, Decimal(<span class="st">"0.10"</span>), date(<span class="dv">2024</span>, <span class="dv">6</span>, <span class="dv">1</span>), date(<span class="dv">2024</span>, <span class="dv">8</span>, <span class="dv">31</span>),</span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>                            categories<span class="op">=</span>(<span class="st">"Camp Kitchen"</span>,)))</span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>kit <span class="op">=</span> {<span class="st">"CK-8001"</span>: <span class="dv">1</span>, <span class="st">"CK-8002"</span>: <span class="dv">1</span>, <span class="st">"CK-8003"</span>: <span class="dv">1</span>}</span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> bundle_code(items, bundle, code):</span>
+<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Give the bundle's promo code only if every bundle item is in the cart."""</span></span>
+<span id="cb35-12"><a href="#cb35-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> code <span class="cf">if</span> <span class="bu">all</span>(items.get(sku, <span class="dv">0</span>) <span class="op">&gt;=</span> q <span class="cf">for</span> sku, q <span class="kw">in</span> bundle.items()) <span class="cf">else</span> <span class="st">""</span></span>
+<span id="cb35-13"><a href="#cb35-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-14"><a href="#cb35-14" aria-hidden="true" tabindex="-1"></a>order <span class="op">=</span> o2c.new_order(<span class="st">"SO-24250512"</span>, date(<span class="dv">2024</span>, <span class="dv">6</span>, <span class="dv">14</span>), <span class="st">"CUS-100512"</span>, kit,</span>
+<span id="cb35-15"><a href="#cb35-15" aria-hidden="true" tabindex="-1"></a>                      promo_code<span class="op">=</span>bundle_code(kit, kit, <span class="st">"CAMPKIT10"</span>))</span>
+<span id="cb35-16"><a href="#cb35-16" aria-hidden="true" tabindex="-1"></a>o2c.place_order(order, <span class="st">"DEN"</span>)</span>
+<span id="cb35-17"><a href="#cb35-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Merchandise </span><span class="sc">{</span>order<span class="sc">.</span>merchandise<span class="sc">}</span><span class="ss">, discount </span><span class="sc">{</span>order<span class="sc">.</span>discount<span class="sc">}</span><span class="ss">, promo </span><span class="sc">{</span>order<span class="sc">.</span>promo_code<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Merchandise 95.36, discount 10.59, promo CAMPKIT10</code></pre>
+</div>
+</div>
+<p>The order lines carry the discount: each line’s unit price is the list price less 10%. A sales order posts nothing (<a href="../part2/ch09-sales-orders-reservation.html" class="quarto-xref"><span>Chapter 9</span></a>). The money moves when we ship, invoice and capture the card. <code>fulfill</code> does all three on one day (<a href="../part2/ch11-invoices-revenue.html" class="quarto-xref"><span>Chapter 11</span></a>).</p>
+<div id="c210f9bf" class="cell" data-execution_count="26">
+<div class="sourceCode cell-code" id="cb37"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>seen <span class="op">=</span> <span class="bu">len</span>(gl.lines_frame())</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>inv <span class="op">=</span> o2c.fulfill(<span class="st">"SO-24250512"</span>, date(<span class="dv">2024</span>, <span class="dv">6</span>, <span class="dv">14</span>), n<span class="op">=</span><span class="dv">250512</span>)</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>COLS <span class="op">=</span> [<span class="st">"source"</span>, <span class="st">"reference"</span>, <span class="st">"account"</span>, <span class="st">"account_name"</span>, <span class="st">"debit"</span>, <span class="st">"credit"</span>]</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>gl.lines_frame().iloc[seen:][COLS].reset_index(drop<span class="op">=</span><span class="va">True</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="26">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">source</th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">account_name</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>OM</td>
+<td>SHP-250512</td>
+<td>5000</td>
+<td>Cost of Goods Sold</td>
+<td>40.10</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>OM</td>
+<td>SHP-250512</td>
+<td>1300</td>
+<td>Inventory - Merchandise</td>
+<td>0.00</td>
+<td>40.10</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>AR</td>
+<td>INV-250512</td>
+<td>1100</td>
+<td>Accounts Receivable - Trade</td>
+<td>106.08</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>AR</td>
+<td>INV-250512</td>
+<td>4000</td>
+<td>Product Sales - Web</td>
+<td>0.00</td>
+<td>95.36</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>AR</td>
+<td>INV-250512</td>
+<td>4100</td>
+<td>Shipping Income</td>
+<td>0.00</td>
+<td>7.95</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>AR</td>
+<td>INV-250512</td>
+<td>2200</td>
+<td>Sales Tax Payable</td>
+<td>0.00</td>
+<td>2.77</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>AR</td>
+<td>PMT-250512</td>
+<td>1050</td>
+<td>Card Payments Clearing</td>
+<td>106.08</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>AR</td>
+<td>PMT-250512</td>
+<td>1100</td>
+<td>Accounts Receivable - Trade</td>
+<td>0.00</td>
+<td>106.08</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Read the invoice entry (source AR). Product Sales - Web (4000) is credited with $95.36, the price after the bundle discount. There is no line for the $10.59 discount. This is how <code>erp_o2c</code> posts promotions: the <strong>net method</strong>, where revenue is booked at the price the shopper pays. Account 4910 Sales Discounts exists in the chart, but the package uses it only for the early payment discount of wholesale shops (<a href="../part2/ch14-credit-collections.html" class="quarto-xref"><span>Chapter 14</span></a>). The discount is still in the data: it sits on the order lines, where the reports of <a href="../part4/ch22-promotions-pricing.html" class="quarto-xref"><span>Chapter 22</span></a> read it.</p>
+<p>Two more facts show in the entry. Shipping is $7.95: the discount took the merchandise below the $99 free-shipping line. A bundle discount can cost more than its 10%. And the shipment entry (source OM) moves the three items out of inventory at their average cost, so the gross margin of the kit is visible in the ledger: sales of $95.36 against cost of goods sold.</p>
+<p>Some finance teams want to see discounts in the ledger as well, so the income statement shows sales at list price and the discount on its own line. They post a <strong>reclassification entry</strong>, which moves an amount from one account to another without changing the total. Here is what that entry would look like for this order. The package does not post it. It is a choice of the finance team.</p>
+<div id="a372157b" class="cell" data-execution_count="27">
+<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>je <span class="op">=</span> (JournalEntry(date(<span class="dv">2024</span>, <span class="dv">6</span>, <span class="dv">30</span>), <span class="st">"Show bundle discount gross (CAMPKIT10)"</span>,</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>                   source<span class="op">=</span><span class="st">"GL"</span>, reference<span class="op">=</span><span class="st">"SO-24250512"</span>)</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>      .debit(<span class="st">"4910"</span>, order.discount, department<span class="op">=</span><span class="st">"D100"</span>)</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>      .credit(<span class="st">"4000"</span>, order.discount, department<span class="op">=</span><span class="st">"D100"</span>))</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>gl.post(je)</span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>sales, discounts <span class="op">=</span> gl.balance(<span class="st">"4000"</span>), gl.balance(<span class="st">"4910"</span>)   <span class="co"># 4910 holds a debit: shown as negative</span></span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"4000 sales </span><span class="sc">{</span>sales<span class="sc">}</span><span class="ss">, 4910 discounts </span><span class="sc">{</span><span class="op">-</span>discounts<span class="sc">}</span><span class="ss"> (debit), net sales </span><span class="sc">{</span>sales <span class="op">+</span> discounts<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>4000 sales 105.95, 4910 discounts 10.59 (debit), net sales 95.36</code></pre>
+</div>
+</div>
+<p>After the reclass, 4000 shows the list price ($105.95) and 4910 shows the discount ($10.59). Net sales stay $95.36. <code>balance</code> shows each account on its normal side, and a revenue account’s normal side is the credit. A debit on 4910 therefore shows as a negative number, and we add the two balances to get net sales. In a large ERP this is a setting on the pricing engine. In Oracle and SAP, a price adjustment or condition type can post to its own discount account.</p>
+</section>
+<section id="summary" class="level2" data-number="25.14">
+<h2 data-number="25.14" class="anchored" data-anchor-id="summary"><span class="header-section-number">25.14</span> Summary</h2>
+<ul>
+<li>Market basket analysis counts how often items appear in the same order. <strong>Support</strong> is the share of baskets with a set of items, <strong>confidence</strong> is the share of <span class="math inline">\(A\)</span> baskets that also hold <span class="math inline">\(B\)</span>, and <strong>lift</strong> compares the pair with what independence would give.</li>
+<li>About 45% of Pinecrest web orders have two or more lines. Only they can hold a pair. We counted pairs at the category, style and SKU levels, with a minimum count to avoid lucky pairs.</li>
+<li>The simulator picks the items of a basket independently, weighted by season, region, weather and events. It never puts two items together on purpose. Yet plain lift shows clear “winter” and “summer” pairs.</li>
+<li><strong>Expected counts</strong> from Monte Carlo draws, with the same basket sizes and the same month and region, show that almost all of that lift is shared context. A chi-square test with a Bonferroni correction finds no SKU pair above chance once the day’s weather is included.</li>
+<li>A planted pair (stove and fuel) stands far above chance with the same code. Real pairs in real data would do the same.</li>
+<li>A “frequently bought together” box should rank by confidence among pairs whose lift against chance is clearly above 1. Bundles need a margin check: 10% off the camp kitchen kit cuts its margin from about 62% to about 58%.</li>
+<li>For <strong>slotting</strong>, the reason does not matter: plain co-pick counts give a layout with less walking.</li>
+<li><code>erp_o2c</code> posts a promotion discount by the net method: account 4000 gets the price after discount. A reclass entry to 4910 Sales Discounts shows the discount on its own line when finance wants it.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="25.15">
+<h2 data-number="25.15" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">25.15</span> Try it yourself</h2>
+<ol type="1">
+<li>Change the minimum support for SKU pairs from 0.1% to 0.5%. How many pairs are left, and are the top pairs by lift still winter pairs?</li>
+<li>Plant a second pair: add socks (SOK-6002) to 40% of the baskets that hold boots in size 10 (BOT-6001-10). Run <code>expected_pairs</code> with the “month and region” context and check the pair’s lift against chance and its chi-square.</li>
+<li>Build a winter layout and a summer layout: run the aisle swap search on December to February orders only, then on June to August orders. Which aisles move?</li>
+<li>Price the winter warmth kit at 15% off. How many extra units (as a share) must it sell to keep the same gross profit? Sell one through <code>erp_o2c</code> to a shopper in Minnesota (clothing is tax-free there) and read the invoice entry.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="25.16">
+<h2 data-number="25.16" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">25.16</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Market basket analysis</td>
+<td>Finding items that appear together in the same orders</td>
+</tr>
+<tr class="even">
+<td>Basket</td>
+<td>One order: the set of items one shopper bought at once</td>
+</tr>
+<tr class="odd">
+<td>One-hot basket matrix</td>
+<td>A table with one row per basket, one column per item, 1 if present</td>
+</tr>
+<tr class="even">
+<td>Support</td>
+<td>The share of baskets that hold a set of items</td>
+</tr>
+<tr class="odd">
+<td>Confidence</td>
+<td>The share of baskets with <span class="math inline">\(A\)</span> that also hold <span class="math inline">\(B\)</span></td>
+</tr>
+<tr class="even">
+<td>Lift</td>
+<td>How much more often two items appear together than independence would give</td>
+</tr>
+<tr class="odd">
+<td>Minimum support</td>
+<td>The smallest share of baskets a pair must reach to be reported</td>
+</tr>
+<tr class="even">
+<td>Shared context</td>
+<td>A common reason, such as season or weather, that makes two items sell on the same days</td>
+</tr>
+<tr class="odd">
+<td>Expected count</td>
+<td>How many baskets would hold a pair by chance, given what we know about each basket</td>
+</tr>
+<tr class="even">
+<td>Monte Carlo</td>
+<td>Finding an answer by repeating a random experiment many times</td>
+</tr>
+<tr class="odd">
+<td>Chi-square test</td>
+<td>A check of how far an observed count is from its expected count</td>
+</tr>
+<tr class="even">
+<td>Bonferroni correction</td>
+<td>Dividing the 5% bar by the number of tests, to avoid lucky results</td>
+</tr>
+<tr class="odd">
+<td>Planted pair</td>
+<td>A pattern added on purpose to test whether a method finds it</td>
+</tr>
+<tr class="even">
+<td>Bundle</td>
+<td>A fixed set of items sold together at one lower price</td>
+</tr>
+<tr class="odd">
+<td>Slotting</td>
+<td>Choosing the bin where each item lives in a warehouse</td>
+</tr>
+<tr class="even">
+<td>Aisle span</td>
+<td>The distance from the first aisle an order needs to the last</td>
+</tr>
+<tr class="odd">
+<td>Net method</td>
+<td>Booking revenue at the price after discount</td>
+</tr>
+<tr class="even">
+<td>Reclassification entry</td>
+<td>A journal entry that moves an amount between accounts, total unchanged</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/ecommerce\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part5/ch24-forecasting-revenue.html" class="pagination-link" aria-label="Forecasting revenue with weather and events">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Forecasting revenue with weather and events</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part5/ch26-guided-buying.html" class="pagination-link" aria-label="Guided buying: product recommendations">
+        <span class="nav-page-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Guided buying: product recommendations</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

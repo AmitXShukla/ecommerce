@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>3&nbsp; What is order to cash – E-commerce from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part1/ch04-setting-up.html" rel="next">
+<link href="../part1/ch02-first-look-sales.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-0e35be057da232af0e20742afdc89ea5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-black-friday.html">Part 1: The story and the process</a></li><li class="breadcrumb-item"><a href="../part1/ch03-order-to-cash.html"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What is order to cash</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">E-commerce from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/ecommerce" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the process</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-black-friday.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The day the shop sold what it did not have</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-look-sales.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first look at sales data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-order-to-cash.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What is order to cash</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The order to cash data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-catalog-prices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The product catalog and prices</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Selling and collecting</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-customers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Customers and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-cart-checkout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The shopping cart and checkout</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-sales-orders-reservation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Sales orders and stock reservation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-pick-pack-ship.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Pick, pack and ship</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-invoices-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Invoices and revenue recognition</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-card-payments-payouts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Card payments, payouts and fees</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-returns-refunds.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Returns, refunds and credit memos</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-credit-collections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Credit, terms and collections</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-aging-tax-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Receivables aging, sales tax and statements</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Demand and stock</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-weather-holidays-events.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Weather, holidays and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-inventory-online.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Inventory for online selling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-sample-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Sample data: three years of online selling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Analytics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-postgres-sales-questions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Postgres and sales questions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-customer-cohorts-clv.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Customers: cohorts, RFM and lifetime value</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-funnel-abandoned-carts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-promotions-pricing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Promotions and pricing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-dashboards-live-numbers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Sales dashboards and live numbers</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for e-commerce</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch24-forecasting-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Forecasting revenue with weather and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-items-bought-together.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-guided-buying.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Guided buying: product recommendations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-who-will-buy-again.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Who will buy again</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-spotting-fraud.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Spotting fraud orders</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-late-payments-cash-forecast.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Late payments and the cash forecast</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-rest-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">A REST API for the online store</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same module in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#one-order-on-black-friday" id="toc-one-order-on-black-friday" class="nav-link active" data-scroll-target="#one-order-on-black-friday"><span class="header-section-number">3.1</span> One order on Black Friday</a></li>
+  <li><a href="#what-the-name-means" id="toc-what-the-name-means" class="nav-link" data-scroll-target="#what-the-name-means"><span class="header-section-number">3.2</span> What the name means</a></li>
+  <li><a href="#the-steps" id="toc-the-steps" class="nav-link" data-scroll-target="#the-steps"><span class="header-section-number">3.3</span> The steps</a></li>
+  <li><a href="#who-talks-to-whom" id="toc-who-talks-to-whom" class="nav-link" data-scroll-target="#who-talks-to-whom"><span class="header-section-number">3.4</span> Who talks to whom</a></li>
+  <li><a href="#web-and-wholesale-side-by-side" id="toc-web-and-wholesale-side-by-side" class="nav-link" data-scroll-target="#web-and-wholesale-side-by-side"><span class="header-section-number">3.5</span> Web and wholesale side by side</a></li>
+  <li><a href="#where-the-money-moves" id="toc-where-the-money-moves" class="nav-link" data-scroll-target="#where-the-money-moves"><span class="header-section-number">3.6</span> Where the money moves</a>
+  <ul class="collapse">
+  <li><a href="#why-the-order-posts-nothing" id="toc-why-the-order-posts-nothing" class="nav-link" data-scroll-target="#why-the-order-posts-nothing"><span class="header-section-number">3.6.1</span> Why the order posts nothing</a></li>
+  <li><a href="#why-card-money-sits-in-a-clearing-account" id="toc-why-card-money-sits-in-a-clearing-account" class="nav-link" data-scroll-target="#why-card-money-sits-in-a-clearing-account"><span class="header-section-number">3.6.2</span> Why card money sits in a clearing account</a></li>
+  <li><a href="#why-sales-tax-is-a-liability-not-revenue" id="toc-why-sales-tax-is-a-liability-not-revenue" class="nav-link" data-scroll-target="#why-sales-tax-is-a-liability-not-revenue"><span class="header-section-number">3.6.3</span> Why sales tax is a liability, not revenue</a></li>
+  </ul></li>
+  <li><a href="#the-mirror-procure-to-pay" id="toc-the-mirror-procure-to-pay" class="nav-link" data-scroll-target="#the-mirror-procure-to-pay"><span class="header-section-number">3.7</span> The mirror: procure to pay</a></li>
+  <li><a href="#who-does-what-and-with-which-system" id="toc-who-does-what-and-with-which-system" class="nav-link" data-scroll-target="#who-does-what-and-with-which-system"><span class="header-section-number">3.8</span> Who does what, and with which system</a></li>
+  <li><a href="#jordans-order-in-python" id="toc-jordans-order-in-python" class="nav-link" data-scroll-target="#jordans-order-in-python"><span class="header-section-number">3.9</span> Jordan’s order in Python</a>
+  <ul class="collapse">
+  <li><a href="#the-customer-and-the-cart" id="toc-the-customer-and-the-cart" class="nav-link" data-scroll-target="#the-customer-and-the-cart"><span class="header-section-number">3.9.1</span> The customer and the cart</a></li>
+  <li><a href="#placing-the-order-and-reserving-stock" id="toc-placing-the-order-and-reserving-stock" class="nav-link" data-scroll-target="#placing-the-order-and-reserving-stock"><span class="header-section-number">3.9.2</span> Placing the order and reserving stock</a></li>
+  <li><a href="#shipping" id="toc-shipping" class="nav-link" data-scroll-target="#shipping"><span class="header-section-number">3.9.3</span> Shipping</a></li>
+  <li><a href="#the-invoice" id="toc-the-invoice" class="nav-link" data-scroll-target="#the-invoice"><span class="header-section-number">3.9.4</span> The invoice</a></li>
+  <li><a href="#capturing-the-card" id="toc-capturing-the-card" class="nav-link" data-scroll-target="#capturing-the-card"><span class="header-section-number">3.9.5</span> Capturing the card</a></li>
+  <li><a href="#the-payout" id="toc-the-payout" class="nav-link" data-scroll-target="#the-payout"><span class="header-section-number">3.9.6</span> The payout</a></li>
+  </ul></li>
+  <li><a href="#a-wholesale-order-in-python" id="toc-a-wholesale-order-in-python" class="nav-link" data-scroll-target="#a-wholesale-order-in-python"><span class="header-section-number">3.10</span> A wholesale order in Python</a>
+  <ul class="collapse">
+  <li><a href="#credit-check" id="toc-credit-check" class="nav-link" data-scroll-target="#credit-check"><span class="header-section-number">3.10.1</span> Credit check</a></li>
+  <li><a href="#ship-and-invoice" id="toc-ship-and-invoice" class="nav-link" data-scroll-target="#ship-and-invoice"><span class="header-section-number">3.10.2</span> Ship and invoice</a></li>
+  <li><a href="#open-items" id="toc-open-items" class="nav-link" data-scroll-target="#open-items"><span class="header-section-number">3.10.3</span> Open items</a></li>
+  <li><a href="#paying-by-ach-with-the-discount" id="toc-paying-by-ach-with-the-discount" class="nav-link" data-scroll-target="#paying-by-ach-with-the-discount"><span class="header-section-number">3.10.4</span> Paying by ACH with the discount</a></li>
+  </ul></li>
+  <li><a href="#the-trial-balance" id="toc-the-trial-balance" class="nav-link" data-scroll-target="#the-trial-balance"><span class="header-section-number">3.11</span> The trial balance</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">3.12</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">3.13</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">3.14</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-black-friday.html">Part 1: The story and the process</a></li><li class="breadcrumb-item"><a href="../part1/ch03-order-to-cash.html"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What is order to cash</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch03" class="quarto-section-identifier"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What is order to cash</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>The steps of order to cash, from a shopper’s cart to cash in the bank.</li>
+<li>How selling on the website differs from selling to shops on credit.</li>
+<li>The steps that touch the general ledger, and why the order itself does not.</li>
+<li>Who does each step, and which systems they use.</li>
+<li>One web order and one wholesale order in Python, with the ledger after every step.</li>
+</ul>
+<section id="one-order-on-black-friday" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="one-order-on-black-friday"><span class="header-section-number">3.1</span> One order on Black Friday</h2>
+<p>It is 9:40 in the evening on Black Friday, 29 November 2024. Jordan Rivera, a shopper in Boulder, Colorado, opens the Pinecrest Outfitters website. Jordan wants a warm hat and a headlamp for early morning hikes. Two clicks put a merino beanie ($24.00) and a rechargeable headlamp ($34.00) in the cart. Jordan types a card number and presses “Place order”. A confirmation email arrives a few seconds later.</p>
+<p>For Jordan, the purchase is done. For Pinecrest, a chain of people and systems starts to work:</p>
+<ol type="1">
+<li>The card processor checks the card and puts a hold on $67.64.</li>
+<li>The online store creates a sales order and sets one beanie and one headlamp aside in the Denver fulfillment center.</li>
+<li>The next day, a warehouse worker picks the two items from the shelves, packs them in a box and prints a shipping label.</li>
+<li>A carrier truck takes the box away. Now the store bills the order and takes the money from the card.</li>
+<li>Two business days later, the card processor sends the money to Pinecrest’s bank, minus its fee.</li>
+</ol>
+<p>Five systems. Several documents. Four journal entries. One small box on a doorstep in Boulder. This chain is called <strong>order to cash</strong>, and it is the subject of this book.</p>
+<p>In <a href="ch01-black-friday.html" class="quarto-xref"><span>Chapter 1</span></a> we saw what happens when a store sells what it does not have. In <a href="ch02-first-look-sales.html" class="quarto-xref"><span>Chapter 2</span></a> we looked at a year of sales data. Now we slow down and look at the process that creates all that data, one step at a time.</p>
+</section>
+<section id="what-the-name-means" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="what-the-name-means"><span class="header-section-number">3.2</span> What the name means</h2>
+<p><strong>Order to cash</strong> (often written <strong>O2C</strong>, sometimes OTC) is the business process that starts when a customer orders and ends when the money is in our bank account. It covers everything in between: stock, shipping, billing, payment and returns. For business sales that start with a price offer, many companies use the wider name <strong>quote to cash</strong>, which adds the quote and the contract before the order.</p>
+<p>In this book we say “order to cash” for both kinds of customers. Pinecrest sells in two ways, called <strong>channels</strong>:</p>
+<ul>
+<li><strong>Web</strong> (also called <strong>B2C</strong>, business to consumer): shoppers buy on the website and pay by card at checkout.</li>
+<li><strong>Wholesale</strong> (also called <strong>B2B</strong>, business to business): six independent outdoor shops buy in larger amounts, get an invoice and pay later.</li>
+</ul>
+<p>Most steps are the same for both. A few steps exist only for business customers. We look at the shared steps first.</p>
+</section>
+<section id="the-steps" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="the-steps"><span class="header-section-number">3.3</span> The steps</h2>
+<p>Here are the steps of order to cash for an online store. A web order uses the first ten.</p>
+<ol type="1">
+<li><strong>Browse and add to cart.</strong> The shopper looks at products and puts some in a <strong>cart</strong>, a list of items the shopper plans to buy. A cart is not an order. Many carts are never bought (chapter 21).</li>
+<li><strong>Checkout.</strong> The shopper gives a ship-to address and a card. The store asks the card processor to <strong>authorize</strong> the card. An <strong>authorization</strong> checks that the card is real and has enough credit, and puts a hold on the amount. The card is <strong>not charged</strong> yet. No money moves.</li>
+<li><strong>Sales order.</strong> The store turns the cart into a <strong>sales order</strong>: a record of what the customer ordered, at which price, to which address. It is our promise to deliver.</li>
+<li><strong>Stock reservation.</strong> The system sets the ordered units aside in one fulfillment center, so no other order can take them. This is a <strong>reservation</strong>. Units on the shelf that are not reserved are <strong>available</strong>. If too few units are available, the rest of the line waits as a <strong>backorder</strong>. Chapter 9 covers this step in detail.</li>
+<li><strong>Pick.</strong> A worker in the <strong>fulfillment center</strong> (the warehouse that ships online orders) walks to the shelves and takes the items. This is <strong>picking</strong>.</li>
+<li><strong>Pack and ship.</strong> The worker puts the items in a box, adds a packing slip and a shipping label, and hands the box to a carrier such as UPS. The system records a <strong>shipment</strong>. The goods are no longer ours. Chapter 10 builds this step.</li>
+<li><strong>Invoice.</strong> The store bills the customer for what was shipped. An <strong>invoice</strong> lists the items, prices, shipping charge and sales tax. For a web order, the invoice is often just the “Your order has shipped” email with a receipt. Chapter 11 covers invoices.</li>
+<li><strong>Capture the card.</strong> Now the store asks the processor to <strong>capture</strong> the authorized amount. A <strong>capture</strong> turns the hold into a real charge. Stores capture when they ship, because an authorization expires after some days.</li>
+<li><strong>Payout.</strong> The <strong>payment processor</strong> (a company like Stripe, Adyen or PayPal that handles card payments for the store) collects all of the day’s captures and sends one bank transfer to the store, minus its fees. This transfer is a <strong>payout</strong>. Chapter 12 covers cards, payouts and fees.</li>
+<li><strong>Returns and refunds.</strong> Some customers send items back. The store checks the item and <strong>refunds</strong> the money to the card. Chapter 13 covers returns.</li>
+</ol>
+<p>A wholesale order follows the same middle steps (sales order, reservation, pick, pack and ship, invoice). It changes the start and the end:</p>
+<ul>
+<li><strong>Credit check.</strong> Before we accept the order, we check that the shop can pay. Each shop has a <strong>credit limit</strong>: the most it may owe us at one time. If the open invoices plus the new order are above the limit, the order waits for a person to decide.</li>
+<li><strong>Invoice on terms.</strong> The shop does not pay at checkout. The invoice has <strong>payment terms</strong>, such as <strong>net 30</strong>: pay within 30 days of the invoice date. Some terms add a discount for paying early. <strong>2/10 net 30</strong> means 2% off if paid within 10 days, and the full amount within 30 days.</li>
+<li><strong>Collections.</strong> If a shop pays late, someone reminds it by email or phone. This is <strong>collections</strong>. Chapter 14 covers credit and collections.</li>
+<li><strong>Cash application.</strong> When money arrives in the bank, someone must find which invoices it pays. This matching is <strong>cash application</strong>. A shop may pay three invoices with one bank transfer, so this is not always easy.</li>
+</ul>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-o2c-steps" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-o2c-steps-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-o2c-steps">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A["Browse and add to cart"] --&gt; B["Checkout: card authorized, not charged"]
+    W1["Shop sends a purchase order"] --&gt; W2["Credit check"]
+    B --&gt; C["Sales order"]
+    W2 --&gt; C
+    C --&gt; D["Stock reservation"]
+    D --&gt; E["Pick"]
+    E --&gt; F["Pack and ship"]
+    F --&gt; G["Invoice"]
+    G --&gt; H{"Web or wholesale?"}
+    H --&gt;|web| I["Capture the card"]
+    I --&gt; J["Processor payout to the bank"]
+    H --&gt;|wholesale| K["Invoice on terms: net 30"]
+    K --&gt; L["Collections, if late"]
+    K --&gt; M["Bank transfer arrives"]
+    L --&gt; M
+    M --&gt; N["Cash application"]
+    J --&gt; R["Returns and refunds"]
+    N --&gt; R
+    classDef money fill:#fbe3de,stroke:#e8604c,color:#5b2a6e
+    class F,G,I,J,N money
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-o2c-steps-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3.1: The steps of order to cash for web and wholesale customers. The coloured steps post a journal entry to the general ledger.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="who-talks-to-whom" class="level2" data-number="3.4">
+<h2 data-number="3.4" class="anchored" data-anchor-id="who-talks-to-whom"><span class="header-section-number">3.4</span> Who talks to whom</h2>
+<p>A process diagram shows the steps. A <strong>sequence diagram</strong> shows the parties and the messages they send each other, in time order, from top to bottom. Here is Jordan’s order.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-o2c-sequence" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-o2c-sequence-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-o2c-sequence">sequenceDiagram
+    participant S as Shopper
+    participant W as Online store
+    participant P as Payment processor
+    participant F as Fulfillment center
+    participant G as ERP (general ledger)
+    S-&gt;&gt;W: Cart with beanie and headlamp, Place order
+    W-&gt;&gt;P: Authorize 67.64 on the card
+    P--&gt;&gt;W: Approved, amount on hold
+    W--&gt;&gt;S: Order confirmation email
+    W-&gt;&gt;G: Sales order, reserve stock (no journal entry)
+    G-&gt;&gt;F: Release the order for picking
+    F-&gt;&gt;F: Pick, pack and label the box
+    F-&gt;&gt;S: Box goes out with the carrier
+    F-&gt;&gt;G: Shipment confirmed (Dr 5000, Cr 1300)
+    G-&gt;&gt;G: Invoice (Dr 1100, Cr 4000, 4100, 2200)
+    G-&gt;&gt;W: Order shipped, ready to charge
+    W-&gt;&gt;P: Capture 67.64
+    W--&gt;&gt;S: Your order has shipped email
+    W-&gt;&gt;G: Card payment (Dr 1050, Cr 1100)
+    P-&gt;&gt;G: Payout two days later (Dr 1000 and 6510, Cr 1050)
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-o2c-sequence-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3.2: Who talks to whom for one web order, from checkout to payout.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The shopper talks only to the online store, but every other party must do its part, or the order fails.</p>
+</section>
+<section id="web-and-wholesale-side-by-side" class="level2" data-number="3.5">
+<h2 data-number="3.5" class="anchored" data-anchor-id="web-and-wholesale-side-by-side"><span class="header-section-number">3.5</span> Web and wholesale side by side</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 26%">
+<col style="width: 28%">
+<col style="width: 44%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Question</th>
+<th>Web (B2C)</th>
+<th>Wholesale (B2B)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Who pays?</td>
+<td>A person, with a card</td>
+<td>A business, by bank transfer (ACH) or check</td>
+</tr>
+<tr class="even">
+<td>When?</td>
+<td>Authorized at checkout, captured when we ship</td>
+<td>30 or 45 days after the invoice</td>
+</tr>
+<tr class="odd">
+<td>Sales tax?</td>
+<td>Yes, at the rate of the ship-to state</td>
+<td>No.&nbsp;The shop resells the goods and gives us a <strong>resale certificate</strong></td>
+</tr>
+<tr class="even">
+<td>Prices?</td>
+<td>The web price list (100% of list price), less any promo code</td>
+<td>The wholesale price list (55% of list price)</td>
+</tr>
+<tr class="odd">
+<td>Shipping charge?</td>
+<td>$7.95, free from $99 of merchandise</td>
+<td>None. Wholesale prices include delivery</td>
+</tr>
+<tr class="even">
+<td>Order size?</td>
+<td>One to five items</td>
+<td>Dozens of units</td>
+</tr>
+<tr class="odd">
+<td>Main risk?</td>
+<td><strong>Fraud</strong>: a stolen card, and a <strong>chargeback</strong> when the real card owner disputes the charge</td>
+<td><strong>Credit risk</strong>: the shop pays late or never pays</td>
+</tr>
+<tr class="even">
+<td>Who checks the risk?</td>
+<td>The processor’s fraud tools, and chapter 28</td>
+<td>Our credit team, with the credit limit</td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>ACH</strong> network is the US system for bank-to-bank transfers. Most business payments in the United States use it.</p>
+</section>
+<section id="where-the-money-moves" class="level2" data-number="3.6">
+<h2 data-number="3.6" class="anchored" data-anchor-id="where-the-money-moves"><span class="header-section-number">3.6</span> Where the money moves</h2>
+<p>A <strong>journal entry</strong> is a record in the general ledger with equal debits and credits (book 1, chapter 4 tells the full story). A quick reminder: a <strong>debit</strong> raises an asset (like cash) or an expense, and lowers a liability or revenue. A <strong>credit</strong> does the opposite.</p>
+<p>Only some steps of order to cash post a journal entry. The accounts come from <code>erp_o2c.accounts.PostingRules</code>, which keeps every account number in one place.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 23%">
+<col style="width: 26%">
+<col style="width: 30%">
+<col style="width: 19%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Step</th>
+<th>Debit</th>
+<th>Credit</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Cart, checkout, sales order, reservation</td>
+<td>none</td>
+<td>none</td>
+<td>Nothing has moved yet. A promise is not money.</td>
+</tr>
+<tr class="even">
+<td>Shipment</td>
+<td>5000 Cost of Goods Sold</td>
+<td>1300 Inventory - Merchandise</td>
+<td>The goods left our shelf. Their cost becomes an expense.</td>
+</tr>
+<tr class="odd">
+<td>Invoice</td>
+<td>1100 Accounts Receivable</td>
+<td>4000 Product Sales - Web (or 4010 Wholesale), 4100 Shipping Income, 2200 Sales Tax Payable</td>
+<td>The customer now owes us. We earned the sale and collected tax for the state.</td>
+</tr>
+<tr class="even">
+<td>Card payment (capture)</td>
+<td>1050 Card Payments Clearing</td>
+<td>1100 Accounts Receivable</td>
+<td>The customer paid by card. The processor holds the money for us.</td>
+</tr>
+<tr class="odd">
+<td>Payout</td>
+<td>1000 Cash - Operating Bank, 6510 Card Processing Fees</td>
+<td>1050 Card Payments Clearing</td>
+<td>The processor sent the money, minus its fee.</td>
+</tr>
+<tr class="even">
+<td>ACH payment (wholesale)</td>
+<td>1000 Cash - Operating Bank</td>
+<td>1100 Accounts Receivable</td>
+<td>The shop paid straight into our bank.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Accounts receivable</strong> (AR) is money that customers owe us. It is an asset, because we will collect it.</p>
+<section id="why-the-order-posts-nothing" class="level3" data-number="3.6.1">
+<h3 data-number="3.6.1" class="anchored" data-anchor-id="why-the-order-posts-nothing"><span class="header-section-number">3.6.1</span> Why the order posts nothing</h3>
+<p>A sales order is a promise: “We will send you these items at this price.” Nothing has left our shelf. No customer owes us anything yet, because we have not delivered. The card authorization is only a hold at the shopper’s bank. Our own bank account has not changed.</p>
+<p>So there is nothing to record in the books. If the shopper cancels an hour later, we release the reservation and the hold, and the ledger never knew about the order. The ledger records what has happened, not what we hope will happen. The order data lives in the order tables, which chapter 5 shows.</p>
+</section>
+<section id="why-card-money-sits-in-a-clearing-account" class="level3" data-number="3.6.2">
+<h3 data-number="3.6.2" class="anchored" data-anchor-id="why-card-money-sits-in-a-clearing-account"><span class="header-section-number">3.6.2</span> Why card money sits in a clearing account</h3>
+<p>When we capture the card, the customer has paid. But the money is not in our bank yet. The processor holds it and pays it out a day or two later, in one transfer for hundreds of orders, minus its fees.</p>
+<p>So where do we put the money in between? In a <strong>clearing account</strong>: an account that holds an amount for a short time and should go back to zero when the process completes. Account 1050 Card Payments Clearing says “the processor owes us this”. Every capture adds to it. Every payout takes it away again.</p>
+<p>The clearing account is also a check. If 1050 is not zero after the payout, some captures were never paid out, or a fee was wrong. Chapter 12 shows how to check it against the processor’s report.</p>
+</section>
+<section id="why-sales-tax-is-a-liability-not-revenue" class="level3" data-number="3.6.3">
+<h3 data-number="3.6.3" class="anchored" data-anchor-id="why-sales-tax-is-a-liability-not-revenue"><span class="header-section-number">3.6.3</span> Why sales tax is a liability, not revenue</h3>
+<p>Jordan pays $1.69 of Colorado sales tax. That money is not ours. We collect it for the state of Colorado and must pay it over, usually every month. Money we hold and must pay to someone else is a <strong>liability</strong>: a debt. So the tax goes to 2200 Sales Tax Payable, not to a revenue account.</p>
+<p>If we booked tax as revenue, our sales would look bigger than they are. Keeping tax in a liability account means the balance of 2200 always shows how much we owe the states right now.</p>
+</section>
+</section>
+<section id="the-mirror-procure-to-pay" class="level2" data-number="3.7">
+<h2 data-number="3.7" class="anchored" data-anchor-id="the-mirror-procure-to-pay"><span class="header-section-number">3.7</span> The mirror: procure to pay</h2>
+<p>Every sale has two sides. When Wasatch Trail Supply buys rain jackets from Pinecrest, Wasatch runs <strong>procure to pay</strong>: ask for goods, order them, receive them, check the bill and pay it. Book 2 of this series builds that side. Pinecrest also runs procure to pay itself when it buys tents from its own suppliers.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 47%">
+<col style="width: 52%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Procure to pay (book 2, the buyer)</th>
+<th>Order to cash (this book, the seller)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Requisition: an internal request to buy</td>
+<td>Cart: the shopper’s list before ordering</td>
+</tr>
+<tr class="even">
+<td>Purchase order sent to the supplier</td>
+<td>Sales order received from the customer</td>
+</tr>
+<tr class="odd">
+<td>Goods receipt (Dr inventory)</td>
+<td>Shipment (Cr inventory)</td>
+</tr>
+<tr class="even">
+<td>Supplier invoice, accounts payable (we owe)</td>
+<td>Customer invoice, accounts receivable (they owe us)</td>
+</tr>
+<tr class="odd">
+<td>Payment to the supplier</td>
+<td>Cash receipt from the customer</td>
+</tr>
+<tr class="even">
+<td>GR/IR clearing: goods in, bill not yet in</td>
+<td>Card clearing: customer paid, processor not yet paid out</td>
+</tr>
+</tbody>
+</table>
+<p>Each document on the left has a twin on the right. The buyer’s accounts payable is the seller’s accounts receivable. If you know one side, the other is easy to learn.</p>
+</section>
+<section id="who-does-what-and-with-which-system" class="level2" data-number="3.8">
+<h2 data-number="3.8" class="anchored" data-anchor-id="who-does-what-and-with-which-system"><span class="header-section-number">3.8</span> Who does what, and with which system</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 19%">
+<col style="width: 35%">
+<col style="width: 45%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Role</th>
+<th>Department</th>
+<th>What they do</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Shopper or shop buyer</td>
+<td>(customer)</td>
+<td>Places the order</td>
+</tr>
+<tr class="even">
+<td>E-commerce manager</td>
+<td>D100 Online Store</td>
+<td>Runs the website, prices and promo codes</td>
+</tr>
+<tr class="odd">
+<td>Wholesale account manager</td>
+<td>D200 Wholesale</td>
+<td>Takes orders from the six shops</td>
+</tr>
+<tr class="even">
+<td>Warehouse associate</td>
+<td>D300 Fulfillment</td>
+<td>Picks, packs and ships</td>
+</tr>
+<tr class="odd">
+<td>Customer service agent</td>
+<td>D400 Customer Service</td>
+<td>Answers “where is my order”, handles returns</td>
+</tr>
+<tr class="even">
+<td>Credit and collections analyst</td>
+<td>D900 Administration</td>
+<td>Sets credit limits, chases late payments</td>
+</tr>
+<tr class="odd">
+<td>AR accountant</td>
+<td>D900 Administration</td>
+<td>Applies cash, reconciles card clearing and AR</td>
+</tr>
+</tbody>
+</table>
+<p>As in book 2, no single person should do every step of a money process. This rule is called <strong>segregation of duties</strong>. The person who issues refunds should not also be the person who reconciles the card clearing account. Otherwise a fake refund to a friend’s card could stay hidden.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 31%">
+<col style="width: 54%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>System</th>
+<th>Example products</th>
+<th>What it does in order to cash</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Shop platform</td>
+<td>Shopify, Adobe Commerce (Magento), Salesforce Commerce Cloud</td>
+<td>Catalog, cart, checkout, order confirmation</td>
+</tr>
+<tr class="even">
+<td>Payment processor</td>
+<td>Stripe, Adyen, PayPal</td>
+<td>Authorize, capture, refund, payout, fraud checks</td>
+</tr>
+<tr class="odd">
+<td>Warehouse system (WMS)</td>
+<td>Manhattan, Blue Yonder, the ERP’s own module</td>
+<td>Pick lists, packing, labels</td>
+</tr>
+<tr class="even">
+<td>ERP</td>
+<td>Oracle, SAP, PeopleSoft, NetSuite, and our <code>erp_o2c</code></td>
+<td>Sales orders, stock, invoices, AR, general ledger</td>
+</tr>
+<tr class="odd">
+<td>Tax service</td>
+<td>Avalara, Vertex</td>
+<td>Finds the right tax rate for each address</td>
+</tr>
+<tr class="even">
+<td>Carrier</td>
+<td>UPS, FedEx, USPS</td>
+<td>Moves the box, sends tracking updates</td>
+</tr>
+</tbody>
+</table>
+<p>A <strong>WMS</strong> (warehouse management system) runs the work inside a warehouse. In our code, one Python object, <code>OrderToCash</code>, plays the shop platform, the warehouse system and the ERP, and posts into the general ledger from book 1.</p>
+</section>
+<section id="jordans-order-in-python" class="level2" data-number="3.9">
+<h2 data-number="3.9" class="anchored" data-anchor-id="jordans-order-in-python"><span class="header-section-number">3.9</span> Jordan’s order in Python</h2>
+<p>Now we follow Jordan’s order through the code. <code>new_pinecrest()</code> builds a fresh ledger with opening balances and an <code>OrderToCash</code> object with the catalog, the six wholesale shops and the opening stock already loaded. Chapter 4 explains how to set up the packages.</p>
+<div id="60d3dedc" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c <span class="im">import</span> Customer</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.sample_data <span class="im">import</span> new_pinecrest</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.charts <span class="im">import</span> use_book_style, CORAL, PLUM, money_axis</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>gl, o2c <span class="op">=</span> new_pinecrest()</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(gl.company, gl.business_unit, <span class="st">"|"</span>, <span class="bu">len</span>(o2c.products), <span class="st">"SKUs,"</span>,</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>      <span class="bu">len</span>(o2c.customers), <span class="st">"customers |"</span>, <span class="bu">len</span>(gl.lines_frame()), <span class="st">"ledger lines"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Pinecrest Outfitters PCO01 | 42 SKUs, 6 customers | 4 ledger lines</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, Jordan Rivera and Wasatch Trail Supply are not real. The products, prices and opening stock come from <code>erp_o2c.sample_data</code>. They are built to look like a real online outdoor store: list prices like those of mid-range outdoor brands, wholesale at 55% of list, a flat $7.95 shipping charge with free shipping from $99, a card fee of 2.9% plus 30 cents (a common published rate for online card payments), and 2/10 net 30 terms, which are common in US wholesale. Real ERP data has the same shape: one order, one shipment, one invoice, one payment, each with its own number. So everything you learn here works on real data too.</p>
+</div>
+</div>
+<p>The ledger has one opening entry with four lines: cash, inventory, equipment and the owners’ capital. To see what each step adds, we write a small helper. <code>new_lines</code> returns only the ledger lines posted since the last time we called it. We also keep a list, <code>history</code>, with two balances after each step, for a chart at the end.</p>
+<div id="e8993edd" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>COLS <span class="op">=</span> [<span class="st">"entry_id"</span>, <span class="st">"source"</span>, <span class="st">"reference"</span>, <span class="st">"account"</span>, <span class="st">"account_name"</span>,</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>        <span class="st">"department"</span>, <span class="st">"location"</span>, <span class="st">"debit"</span>, <span class="st">"credit"</span>]</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>seen <span class="op">=</span> <span class="bu">len</span>(gl.lines_frame())</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>history <span class="op">=</span> []</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> new_lines():</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">global</span> seen</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    lines <span class="op">=</span> gl.lines_frame()</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    out <span class="op">=</span> lines.iloc[seen:][COLS]</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    seen <span class="op">=</span> <span class="bu">len</span>(lines)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> out</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> snapshot(step):</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    history.append({<span class="st">"step"</span>: step,</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"Accounts receivable (1100)"</span>: <span class="bu">float</span>(gl.balance(<span class="st">"1100"</span>)),</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"Card clearing (1050)"</span>: <span class="bu">float</span>(gl.balance(<span class="st">"1050"</span>))})</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>snapshot(<span class="st">"Start"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<section id="the-customer-and-the-cart" class="level3" data-number="3.9.1">
+<h3 data-number="3.9.1" class="anchored" data-anchor-id="the-customer-and-the-cart"><span class="header-section-number">3.9.1</span> The customer and the cart</h3>
+<p>First, Jordan becomes a customer. A web customer has no payment terms (<code>terms_days=0</code>), so the order is paid by card. The name is made up, and the email uses <code>example.com</code>, a domain kept for examples.</p>
+<div id="7220112c" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>jordan <span class="op">=</span> o2c.add_customer(Customer(</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"CUS-100245"</span>, <span class="st">"Jordan Rivera"</span>, <span class="st">"web"</span>, <span class="st">"CO"</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    city<span class="op">=</span><span class="st">"Boulder"</span>, email<span class="op">=</span><span class="st">"jordan.rivera@example.com"</span>))</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>order <span class="op">=</span> o2c.new_order(<span class="st">"SO-24112937"</span>, date(<span class="dv">2024</span>, <span class="dv">11</span>, <span class="dv">29</span>), <span class="st">"CUS-100245"</span>,</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>                      {<span class="st">"HAT-5003"</span>: <span class="dv">1</span>, <span class="st">"LGT-9001"</span>: <span class="dv">1</span>})</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> line <span class="kw">in</span> order.lines:</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(line.line_no, line.sku, o2c.products[line.sku].name,</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>          line.qty, line.unit_price)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Merchandise:"</span>, order.merchandise, <span class="st">"| shipping:"</span>, o2c.shipping_charge(order))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>1 HAT-5003 Merino beanie 1 24.00
+2 LGT-9001 Rechargeable headlamp 1 34.00
+Merchandise: 58.00 | shipping: 7.95</code></pre>
+</div>
+</div>
+<p><code>new_order</code> builds the order with prices from the web price list. The merchandise is $58.00, under the $99 free shipping line, so the order will pay $7.95 for shipping. At checkout, the card is authorized for the total with tax. Our module does not model the authorization itself, because it posts nothing. Chapter 8 builds the checkout.</p>
+</section>
+<section id="placing-the-order-and-reserving-stock" class="level3" data-number="3.9.2">
+<h3 data-number="3.9.2" class="anchored" data-anchor-id="placing-the-order-and-reserving-stock"><span class="header-section-number">3.9.2</span> Placing the order and reserving stock</h3>
+<p>Colorado is not a western state in our routing rule, so the order ships from DEN, the Denver Fulfillment Center. We look at the available stock of both items before and after <code>place_order</code>.</p>
+<div id="0d09d75c" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stock(skus, location<span class="op">=</span><span class="st">"DEN"</span>):</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pd.DataFrame([{<span class="st">"sku"</span>: s, <span class="st">"on_hand"</span>: o2c.on_hand(s, location),</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>                          <span class="st">"available"</span>: o2c.available(s, location)} <span class="cf">for</span> s <span class="kw">in</span> skus])</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>skus <span class="op">=</span> [<span class="st">"HAT-5003"</span>, <span class="st">"LGT-9001"</span>]</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>before <span class="op">=</span> stock(skus)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>o2c.place_order(order, <span class="st">"DEN"</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>after <span class="op">=</span> stock(skus)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>snapshot(<span class="st">"Order"</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>before.merge(after, on<span class="op">=</span><span class="st">"sku"</span>, suffixes<span class="op">=</span>(<span class="st">"_before"</span>, <span class="st">"_after"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="4">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">sku</th>
+<th data-quarto-table-cell-role="th">on_hand_before</th>
+<th data-quarto-table-cell-role="th">available_before</th>
+<th data-quarto-table-cell-role="th">on_hand_after</th>
+<th data-quarto-table-cell-role="th">available_after</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>HAT-5003</td>
+<td>252</td>
+<td>252</td>
+<td>252</td>
+<td>251</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>LGT-9001</td>
+<td>300</td>
+<td>300</td>
+<td>300</td>
+<td>299</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>On hand did not change: both items are still on the shelf. But available went down by one each, because those units are now promised to Jordan. This is the difference between on hand and available that <a href="ch01-black-friday.html" class="quarto-xref"><span>Chapter 1</span></a> was about.</p>
+<p>And the ledger?</p>
+<div id="3e043910" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>new_lines()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="5">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">entry_id</th>
+<th data-quarto-table-cell-role="th">source</th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">account_name</th>
+<th data-quarto-table-cell-role="th">department</th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Nothing. The table is empty. A sales order is a promise, not money.</p>
+</section>
+<section id="shipping" class="level3" data-number="3.9.3">
+<h3 data-number="3.9.3" class="anchored" data-anchor-id="shipping"><span class="header-section-number">3.9.3</span> Shipping</h3>
+<p>On Saturday, 30 November, the Denver team picks and packs the order. Like many online stores, Pinecrest runs its warehouse on weekends in the holiday season. The box leaves with UPS.</p>
+<div id="86cc259d" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>shp <span class="op">=</span> o2c.ship(<span class="st">"SHP-310001"</span>, <span class="st">"SO-24112937"</span>, date(<span class="dv">2024</span>, <span class="dv">11</span>, <span class="dv">30</span>), <span class="st">"DEN"</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>snapshot(<span class="st">"Shipment"</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(shp.shipment_id, order.status, <span class="st">"| cost of goods:"</span>, shp.cost)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"On hand now:"</span>, o2c.on_hand(<span class="st">"HAT-5003"</span>, <span class="st">"DEN"</span>), <span class="st">"beanies,"</span>,</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>      o2c.on_hand(<span class="st">"LGT-9001"</span>, <span class="st">"DEN"</span>), <span class="st">"headlamps"</span>)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>new_lines()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>SHP-310001 shipped | cost of goods: 17.00
+On hand now: 251 beanies, 299 headlamps</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="6">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">entry_id</th>
+<th data-quarto-table-cell-role="th">source</th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">account_name</th>
+<th data-quarto-table-cell-role="th">department</th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>2</td>
+<td>OM</td>
+<td>SHP-310001</td>
+<td>5000</td>
+<td>Cost of Goods Sold</td>
+<td>D100</td>
+<td>DEN</td>
+<td>17.0</td>
+<td>0.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>2</td>
+<td>OM</td>
+<td>SHP-310001</td>
+<td>1300</td>
+<td>Inventory - Merchandise</td>
+<td>NaN</td>
+<td>DEN</td>
+<td>0.0</td>
+<td>17.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The first journal entry. Cost of goods sold goes up by $17.00 (the beanie cost $6.00 and the headlamp $11.00) and inventory goes down by the same amount. The lines carry location DEN, and the expense carries department D100 Online Store, so later reports can show the cost by warehouse and by channel. The source <code>OM</code> means order management.</p>
+</section>
+<section id="the-invoice" class="level3" data-number="3.9.4">
+<h3 data-number="3.9.4" class="anchored" data-anchor-id="the-invoice"><span class="header-section-number">3.9.4</span> The invoice</h3>
+<p>The invoice bills what was shipped. Here sales tax appears for the first time.</p>
+<div id="fe6bd82b" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>inv <span class="op">=</span> o2c.invoice(<span class="st">"INV-510001"</span>, <span class="st">"SHP-310001"</span>)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>snapshot(<span class="st">"Invoice"</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> l <span class="kw">in</span> inv.lines:</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(l.sku, l.amount, <span class="st">"tax"</span>, l.tax)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Merchandise"</span>, inv.merchandise, <span class="st">"+ shipping"</span>, inv.shipping,</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>      <span class="st">"+ tax"</span>, inv.tax, <span class="st">"= total"</span>, inv.total)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>new_lines()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>HAT-5003 24.00 tax 0.70
+LGT-9001 34.00 tax 0.99
+Merchandise 58.00 + shipping 7.95 + tax 1.69 = total 67.64</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">entry_id</th>
+<th data-quarto-table-cell-role="th">source</th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">account_name</th>
+<th data-quarto-table-cell-role="th">department</th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>3</td>
+<td>AR</td>
+<td>INV-510001</td>
+<td>1100</td>
+<td>Accounts Receivable - Trade</td>
+<td>D100</td>
+<td>NaN</td>
+<td>67.64</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>3</td>
+<td>AR</td>
+<td>INV-510001</td>
+<td>4000</td>
+<td>Product Sales - Web</td>
+<td>D100</td>
+<td>NaN</td>
+<td>0.00</td>
+<td>58.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>3</td>
+<td>AR</td>
+<td>INV-510001</td>
+<td>4100</td>
+<td>Shipping Income</td>
+<td>D100</td>
+<td>NaN</td>
+<td>0.00</td>
+<td>7.95</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">9</td>
+<td>3</td>
+<td>AR</td>
+<td>INV-510001</td>
+<td>2200</td>
+<td>Sales Tax Payable</td>
+<td>NaN</td>
+<td>NaN</td>
+<td>0.00</td>
+<td>1.69</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The tax uses Colorado’s rate of 2.9%. This is a <strong>simplified</strong> rate: the statewide base rate only. In real life, Colorado cities, counties and special districts add their own rates on top, and a real store uses a tax service to find them. Our module rounds the tax on each line and does not tax shipping. Chapter 15 covers sales tax.</p>
+<p>The entry debits accounts receivable by the full $67.64. Revenue is split in two: $58.00 of product sales (4000) and $7.95 of shipping income (4100). The $1.69 of tax goes to the liability 2200.</p>
+</section>
+<section id="capturing-the-card" class="level3" data-number="3.9.5">
+<h3 data-number="3.9.5" class="anchored" data-anchor-id="capturing-the-card"><span class="header-section-number">3.9.5</span> Capturing the card</h3>
+<p>The same day, the store captures the card. In the module, <code>receive_payment</code> with <code>method="card"</code> records the capture.</p>
+<div id="0d049718" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>pmt <span class="op">=</span> o2c.receive_payment(<span class="st">"PMT-610001"</span>, date(<span class="dv">2024</span>, <span class="dv">11</span>, <span class="dv">30</span>), <span class="st">"INV-510001"</span>,</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>                          method<span class="op">=</span><span class="st">"card"</span>)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>snapshot(<span class="st">"Card capture"</span>)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(pmt.payment_id, pmt.method, pmt.amount, <span class="st">"| invoice"</span>, inv.status)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>new_lines()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>PMT-610001 card 67.64 | invoice paid</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="8">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">entry_id</th>
+<th data-quarto-table-cell-role="th">source</th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">account_name</th>
+<th data-quarto-table-cell-role="th">department</th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">10</td>
+<td>4</td>
+<td>AR</td>
+<td>PMT-610001</td>
+<td>1050</td>
+<td>Card Payments Clearing</td>
+<td>NaN</td>
+<td>NaN</td>
+<td>67.64</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">11</td>
+<td>4</td>
+<td>AR</td>
+<td>PMT-610001</td>
+<td>1100</td>
+<td>Accounts Receivable - Trade</td>
+<td>NaN</td>
+<td>NaN</td>
+<td>0.00</td>
+<td>67.64</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Accounts receivable is back to zero for this invoice. The money now sits in 1050 Card Payments Clearing, waiting for the processor.</p>
+</section>
+<section id="the-payout" class="level3" data-number="3.9.6">
+<h3 data-number="3.9.6" class="anchored" data-anchor-id="the-payout"><span class="header-section-number">3.9.6</span> The payout</h3>
+<p>The processor pays out on Tuesday, 3 December, two business days later. It sends one bank transfer for all captures, minus its fee of 2.9% plus 30 cents per payment.</p>
+<div id="d691af90" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>po <span class="op">=</span> o2c.payout(<span class="st">"PYO-241203"</span>, date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">3</span>))</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>snapshot(<span class="st">"Payout"</span>)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Gross"</span>, po.gross, <span class="st">"- fees"</span>, po.fees, <span class="st">"= net"</span>, po.net)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Card clearing balance:"</span>, gl.balance(<span class="st">"1050"</span>))</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>new_lines()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Gross 67.64 - fees 2.26 = net 65.38
+Card clearing balance: 0.00</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">entry_id</th>
+<th data-quarto-table-cell-role="th">source</th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">account_name</th>
+<th data-quarto-table-cell-role="th">department</th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">12</td>
+<td>5</td>
+<td>AR</td>
+<td>PYO-241203</td>
+<td>1000</td>
+<td>Cash - Operating Bank</td>
+<td>NaN</td>
+<td>NaN</td>
+<td>65.38</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">13</td>
+<td>5</td>
+<td>AR</td>
+<td>PYO-241203</td>
+<td>6510</td>
+<td>Card Processing Fees</td>
+<td>D100</td>
+<td>NaN</td>
+<td>2.26</td>
+<td>0.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">14</td>
+<td>5</td>
+<td>AR</td>
+<td>PYO-241203</td>
+<td>1050</td>
+<td>Card Payments Clearing</td>
+<td>NaN</td>
+<td>NaN</td>
+<td>0.00</td>
+<td>67.64</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The bank receives $65.38. The $2.26 fee is an expense in 6510. Card clearing is zero again. Jordan’s order is complete, with four journal entries: shipment, invoice, capture and payout.</p>
+<p>Let’s see accounts receivable and card clearing rise and fall over the steps.</p>
+<div id="cell-fig-o2c-balances" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>h <span class="op">=</span> pd.DataFrame(history).set_index(<span class="st">"step"</span>)</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">4</span>))</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> <span class="bu">range</span>(<span class="bu">len</span>(h))</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>ax.bar([i <span class="op">-</span> <span class="fl">0.2</span> <span class="cf">for</span> i <span class="kw">in</span> x], h[<span class="st">"Accounts receivable (1100)"</span>], width<span class="op">=</span><span class="fl">0.4</span>,</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>       color<span class="op">=</span>CORAL, label<span class="op">=</span><span class="st">"Accounts receivable (1100)"</span>)</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>ax.bar([i <span class="op">+</span> <span class="fl">0.2</span> <span class="cf">for</span> i <span class="kw">in</span> x], h[<span class="st">"Card clearing (1050)"</span>], width<span class="op">=</span><span class="fl">0.4</span>,</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>       color<span class="op">=</span>PLUM, label<span class="op">=</span><span class="st">"Card clearing (1050)"</span>)</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">list</span>(x))</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>ax.set_xticklabels(h.index, rotation<span class="op">=</span><span class="dv">20</span>, ha<span class="op">=</span><span class="st">"right"</span>)</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Debit balance"</span>)</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"One web order: AR fills, then card clearing, then both empty"</span>)</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>money_axis(ax)</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-o2c-balances" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-o2c-balances-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch03-order-to-cash_files/figure-html/fig-o2c-balances-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-o2c-balances-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3.3: Accounts receivable and card clearing after each step of Jordan’s order. Each account fills up and then empties.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The order step shows nothing. The invoice fills accounts receivable, the capture moves the amount into card clearing, and the payout empties it into the bank. On Black Friday, Pinecrest runs this cycle for thousands of orders at once.</p>
+</section>
+</section>
+<section id="a-wholesale-order-in-python" class="level2" data-number="3.10">
+<h2 data-number="3.10" class="anchored" data-anchor-id="a-wholesale-order-in-python"><span class="header-section-number">3.10</span> A wholesale order in Python</h2>
+<p>On Cyber Monday, 2 December, Wasatch Trail Supply in Salt Lake City orders winter stock: 12 Cascade rain jackets in size M and 6 Summit 650 down jackets in size L. Wasatch has terms of 2/10 net 30 and a credit limit of $60,000.</p>
+<section id="credit-check" class="level3" data-number="3.10.1">
+<h3 data-number="3.10.1" class="anchored" data-anchor-id="credit-check"><span class="header-section-number">3.10.1</span> Credit check</h3>
+<p>Before we accept the order, we check the credit limit. The module does not do this inside <code>place_order</code> (chapter 14 adds it), so we write the check here. We add the shop’s open invoices to the new order and compare the sum with the limit.</p>
+<div id="d1a140c5" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>wasatch <span class="op">=</span> o2c.customers[<span class="st">"CUS-W002"</span>]</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>w_order <span class="op">=</span> o2c.new_order(<span class="st">"SO-24120214"</span>, date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">2</span>), <span class="st">"CUS-W002"</span>,</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>                        {<span class="st">"RJK-4001-M"</span>: <span class="dv">12</span>, <span class="st">"DJK-5001-L"</span>: <span class="dv">6</span>})</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>open_items <span class="op">=</span> o2c.ar_open_items(date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">2</span>))</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>owed <span class="op">=</span> open_items.loc[open_items.customer_id <span class="op">==</span> <span class="st">"CUS-W002"</span>, <span class="st">"open_amount"</span>].<span class="bu">sum</span>()</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>exposure <span class="op">=</span> owed <span class="op">+</span> <span class="bu">float</span>(w_order.merchandise)</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Open invoices </span><span class="sc">{</span>owed<span class="sc">:,.2f}</span><span class="ss"> + new order </span><span class="sc">{</span>w_order<span class="sc">.</span>merchandise<span class="sc">:,.2f}</span><span class="ss">"</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f" = </span><span class="sc">{</span>exposure<span class="sc">:,.2f}</span><span class="ss"> | limit </span><span class="sc">{</span>wasatch<span class="sc">.</span>credit_limit<span class="sc">:,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Credit check:"</span>, <span class="st">"pass"</span> <span class="cf">if</span> exposure <span class="op">&lt;=</span> wasatch.credit_limit <span class="cf">else</span> <span class="st">"hold"</span>)</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> line <span class="kw">in</span> w_order.lines:</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(line.sku, line.qty, <span class="st">"x"</span>, line.unit_price, <span class="st">"="</span>, line.amount)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Open invoices 0.00 + new order 1,277.10 = 1,277.10 | limit 60,000.00
+Credit check: pass
+RJK-4001-M 12 x 54.45 = 653.40
+DJK-5001-L 6 x 103.95 = 623.70</code></pre>
+</div>
+</div>
+<p>The prices are 55% of list. The rain jacket lists at $99.00 on the website, but Wasatch pays $54.45 and sells it in its own shop at about the full list price.</p>
+</section>
+<section id="ship-and-invoice" class="level3" data-number="3.10.2">
+<h3 data-number="3.10.2" class="anchored" data-anchor-id="ship-and-invoice"><span class="header-section-number">3.10.2</span> Ship and invoice</h3>
+<p>Utah is not in our western group, so this order also ships from Denver. It ships on 3 December, and the invoice goes out the same day.</p>
+<div id="a079f26e" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>o2c.place_order(w_order, <span class="st">"DEN"</span>)</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>w_shp <span class="op">=</span> o2c.ship(<span class="st">"SHP-310002"</span>, <span class="st">"SO-24120214"</span>, date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">3</span>), <span class="st">"DEN"</span>)</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>w_inv <span class="op">=</span> o2c.invoice(<span class="st">"INV-510002"</span>, <span class="st">"SHP-310002"</span>)</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(w_inv.invoice_id, <span class="st">"total"</span>, w_inv.total, <span class="st">"| tax"</span>, w_inv.tax,</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>      <span class="st">"| shipping"</span>, w_inv.shipping, <span class="st">"| due"</span>, w_inv.due_date)</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>new_lines()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>INV-510002 total 1277.10 | tax 0.00 | shipping 0.00 | due 2025-01-02</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">entry_id</th>
+<th data-quarto-table-cell-role="th">source</th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">account_name</th>
+<th data-quarto-table-cell-role="th">department</th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">15</td>
+<td>6</td>
+<td>OM</td>
+<td>SHP-310002</td>
+<td>5000</td>
+<td>Cost of Goods Sold</td>
+<td>D200</td>
+<td>DEN</td>
+<td>948.0</td>
+<td>0.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">16</td>
+<td>6</td>
+<td>OM</td>
+<td>SHP-310002</td>
+<td>1300</td>
+<td>Inventory - Merchandise</td>
+<td>NaN</td>
+<td>DEN</td>
+<td>0.0</td>
+<td>948.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">17</td>
+<td>7</td>
+<td>AR</td>
+<td>INV-510002</td>
+<td>1100</td>
+<td>Accounts Receivable - Trade</td>
+<td>D200</td>
+<td>NaN</td>
+<td>1277.1</td>
+<td>0.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">18</td>
+<td>7</td>
+<td>AR</td>
+<td>INV-510002</td>
+<td>4010</td>
+<td>Product Sales - Wholesale</td>
+<td>D200</td>
+<td>NaN</td>
+<td>0.0</td>
+<td>1277.1</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Two entries this time: the shipment and the invoice. The invoice has no shipping line and no tax line. Wasatch is tax exempt, because it resells the goods, and wholesale prices include delivery. The sale goes to 4010 Product Sales - Wholesale with department D200, so we can always tell the two channels apart.</p>
+</section>
+<section id="open-items" class="level3" data-number="3.10.3">
+<h3 data-number="3.10.3" class="anchored" data-anchor-id="open-items"><span class="header-section-number">3.10.3</span> Open items</h3>
+<p>The invoice is now an <strong>open item</strong>: an invoice that is not fully paid. The list of open items is the <strong>AR sub-ledger</strong>, the detail behind the one AR number in the general ledger.</p>
+<div id="c034ce57" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>o2c.ar_open_items(date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">6</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">invoice_id</th>
+<th data-quarto-table-cell-role="th">customer_id</th>
+<th data-quarto-table-cell-role="th">customer</th>
+<th data-quarto-table-cell-role="th">channel</th>
+<th data-quarto-table-cell-role="th">invoice_date</th>
+<th data-quarto-table-cell-role="th">due_date</th>
+<th data-quarto-table-cell-role="th">open_amount</th>
+<th data-quarto-table-cell-role="th">days_overdue</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>INV-510002</td>
+<td>CUS-W002</td>
+<td>Wasatch Trail Supply</td>
+<td>wholesale</td>
+<td>2024-12-03</td>
+<td>2025-01-02</td>
+<td>1277.1</td>
+<td>-27</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>On 6 December the invoice is open, and <code>days_overdue</code> is negative: it is not due for another 27 days. Chapter 15 turns this table into an aging report.</p>
+</section>
+<section id="paying-by-ach-with-the-discount" class="level3" data-number="3.10.4">
+<h3 data-number="3.10.4" class="anchored" data-anchor-id="paying-by-ach-with-the-discount"><span class="header-section-number">3.10.4</span> Paying by ACH with the discount</h3>
+<p>Wasatch pays on 12 December, nine days after the invoice date. That is inside the 10-day window, so it takes the 2% discount. The money arrives by ACH, straight into our bank account.</p>
+<div id="09718b37" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>w_pmt <span class="op">=</span> o2c.receive_payment(<span class="st">"PMT-610002"</span>, date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">12</span>), <span class="st">"INV-510002"</span>,</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>                            method<span class="op">=</span><span class="st">"ach"</span>)</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(w_pmt.payment_id, w_pmt.method, <span class="st">"paid"</span>, w_pmt.amount,</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>      <span class="st">"| discount"</span>, w_pmt.discount, <span class="st">"| invoice"</span>, w_inv.status)</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>new_lines()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>PMT-610002 ach paid 1251.56 | discount 25.54 | invoice paid</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="14">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">entry_id</th>
+<th data-quarto-table-cell-role="th">source</th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">account_name</th>
+<th data-quarto-table-cell-role="th">department</th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">19</td>
+<td>8</td>
+<td>AR</td>
+<td>PMT-610002</td>
+<td>1000</td>
+<td>Cash - Operating Bank</td>
+<td>NaN</td>
+<td>NaN</td>
+<td>1251.56</td>
+<td>0.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">20</td>
+<td>8</td>
+<td>AR</td>
+<td>PMT-610002</td>
+<td>4910</td>
+<td>Sales Discounts</td>
+<td>D200</td>
+<td>NaN</td>
+<td>25.54</td>
+<td>0.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">21</td>
+<td>8</td>
+<td>AR</td>
+<td>PMT-610002</td>
+<td>1100</td>
+<td>Accounts Receivable - Trade</td>
+<td>NaN</td>
+<td>NaN</td>
+<td>0.00</td>
+<td>1277.1</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The bank gets $1,251.56. The $25.54 discount goes to 4910 Sales Discounts, an account that reduces revenue. Accounts receivable goes down by the full $1,277.10, because the invoice is fully settled. No clearing account and no processor fee this time. The shop paid us directly.</p>
+<p>We told the module which invoice the money was for. In real life, the bank statement shows only the shop’s name and $1,251.56. Someone must find the invoice and see that 2% was taken. That is cash application.</p>
+</section>
+</section>
+<section id="the-trial-balance" class="level2" data-number="3.11">
+<h2 data-number="3.11" class="anchored" data-anchor-id="the-trial-balance"><span class="header-section-number">3.11</span> The trial balance</h2>
+<p>The <strong>trial balance</strong> lists every account with its total debit or credit. If the books are right, the two columns are equal.</p>
+<div id="7ec2b229" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>tb <span class="op">=</span> gl.trial_balance()</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Debits:"</span>, <span class="ss">f"</span><span class="sc">{</span>tb<span class="sc">.</span>debit<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.2f}</span><span class="ss">"</span>, <span class="st">"| Credits:"</span>, <span class="ss">f"</span><span class="sc">{</span>tb<span class="sc">.</span>credit<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>tb</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Debits: 1,531,364.74 | Credits: 1,531,364.74</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="15">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">name</th>
+<th data-quarto-table-cell-role="th">type</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>1000</td>
+<td>Cash - Operating Bank</td>
+<td>asset</td>
+<td>751316.94</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>1300</td>
+<td>Inventory - Merchandise</td>
+<td>asset</td>
+<td>379055.00</td>
+<td>0.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>1500</td>
+<td>Warehouse Equipment</td>
+<td>asset</td>
+<td>400000.00</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>2200</td>
+<td>Sales Tax Payable</td>
+<td>liability</td>
+<td>0.00</td>
+<td>1.69</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>3000</td>
+<td>Contributed Capital</td>
+<td>equity</td>
+<td>0.00</td>
+<td>1530020.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>4000</td>
+<td>Product Sales - Web</td>
+<td>revenue</td>
+<td>0.00</td>
+<td>58.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>4010</td>
+<td>Product Sales - Wholesale</td>
+<td>revenue</td>
+<td>0.00</td>
+<td>1277.10</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>4100</td>
+<td>Shipping Income</td>
+<td>revenue</td>
+<td>0.00</td>
+<td>7.95</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>4910</td>
+<td>Sales Discounts</td>
+<td>revenue</td>
+<td>25.54</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">9</td>
+<td>5000</td>
+<td>Cost of Goods Sold</td>
+<td>expense</td>
+<td>965.00</td>
+<td>0.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">10</td>
+<td>6510</td>
+<td>Card Processing Fees</td>
+<td>expense</td>
+<td>2.26</td>
+<td>0.00</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Debits equal credits. Accounts receivable (1100) and card clearing (1050) do not appear, because their balances are zero. Revenue sits in web sales, wholesale sales and shipping income, less the sales discount. The $1.69 of tax waits in 2200 until we pay Colorado.</p>
+<p>Last, we check that the AR sub-ledger agrees with the AR account in the general ledger. This <strong>reconciliation</strong> is one of the most important checks in order to cash.</p>
+<div id="0ae6bbe3" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>o2c.reconcile(date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">31</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<pre><code>{'subledger': Decimal('0.00'),
+ 'general_ledger': Decimal('0.00'),
+ 'difference': Decimal('0.00')}</code></pre>
+</div>
+</div>
+<p>Both are zero. With thousands of orders, a difference here means an invoice or payment reached one book but not the other.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In our code, revenue appears when the invoice posts, right after the shipment. It does not appear when Jordan clicks “Place order”. This is how most online stores work. Under the accounting rules for revenue (ASC 606 in the United States, IFRS 15 in many other countries), a store earns revenue when control of the goods passes to the customer. For most online orders, that is when the goods ship. Some stores wait until delivery instead, and shoppers who pay in advance for goods not yet shipped create a liability, not revenue. Gift cards, returns and preorders make this harder. Chapter 11 covers revenue recognition.</p>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="3.12">
+<h2 data-number="3.12" class="anchored" data-anchor-id="summary"><span class="header-section-number">3.12</span> Summary</h2>
+<ul>
+<li><strong>Order to cash</strong> is the process from a customer’s order to cash in the bank. <strong>Quote to cash</strong> adds the quote for business sales.</li>
+<li>A web order goes through cart, checkout (authorize), sales order, reservation, pick, pack and ship, invoice, capture, payout, and sometimes a return and refund.</li>
+<li>A wholesale order adds a <strong>credit check</strong>, an <strong>invoice on terms</strong>, <strong>collections</strong> when late and <strong>cash application</strong> when paid.</li>
+<li>The sales order posts nothing. A promise is not money. Reserving stock lowers <strong>available</strong>, not <strong>on hand</strong>.</li>
+<li>Four kinds of steps post: shipment (Dr 5000, Cr 1300), invoice (Dr 1100, Cr 4000 or 4010, 4100, 2200), payment (Dr 1050 for a card or 1000 for ACH, Cr 1100) and payout (Dr 1000 and 6510, Cr 1050).</li>
+<li><strong>Card clearing</strong> (1050) holds captured card money until the processor pays out. It should return to zero.</li>
+<li><strong>Sales tax</strong> is a liability (2200). We collect it for the state.</li>
+<li>Order to cash is the mirror of procure to pay from book 2.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="3.13">
+<h2 data-number="3.13" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">3.13</span> Try it yourself</h2>
+<ol type="1">
+<li>Add a third item to Jordan’s order, such as a pair of merino socks (<code>SOK-6002</code>, 2 units). Does the order still pay for shipping? What if you add a rain jacket (<code>RJK-4001-M</code>) instead?</li>
+<li>Create a web customer in California and place the same order. Which fulfillment center should it ship from? What is the tax, and why is it different?</li>
+<li>Let Wasatch pay on 20 December instead of 12 December. What amount does <code>receive_payment</code> expect now, and what is the balance of 4910?</li>
+<li>Use the promo code <code>BLACKFRIDAY25</code> on Jordan’s order (<code>promo_code="BLACKFRIDAY25"</code> in <code>new_order</code>). Print the unit prices, the shipping charge and the invoice total. What changed?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="3.14">
+<h2 data-number="3.14" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">3.14</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Order to cash (O2C)</td>
+<td>The process from a customer’s order to cash in the bank</td>
+</tr>
+<tr class="even">
+<td>Quote to cash</td>
+<td>Order to cash plus the quote and contract for business sales</td>
+</tr>
+<tr class="odd">
+<td>Channel</td>
+<td>A way of selling: web (B2C) or wholesale (B2B)</td>
+</tr>
+<tr class="even">
+<td>Authorization</td>
+<td>A check and a hold on a card at checkout. No money moves</td>
+</tr>
+<tr class="odd">
+<td>Capture</td>
+<td>Turning the card hold into a real charge, usually at shipment</td>
+</tr>
+<tr class="even">
+<td>Sales order</td>
+<td>The record of what a customer ordered, our promise to deliver</td>
+</tr>
+<tr class="odd">
+<td>Reservation</td>
+<td>Units set aside for an order. They lower available, not on hand</td>
+</tr>
+<tr class="even">
+<td>Backorder</td>
+<td>The part of an order line we cannot cover from available stock</td>
+</tr>
+<tr class="odd">
+<td>Shipment</td>
+<td>The record that goods left the fulfillment center</td>
+</tr>
+<tr class="even">
+<td>Invoice</td>
+<td>The bill to the customer for what was shipped</td>
+</tr>
+<tr class="odd">
+<td>Payment processor</td>
+<td>A company that handles card payments and pays out to the store</td>
+</tr>
+<tr class="even">
+<td>Payout</td>
+<td>One bank transfer from the processor, net of its fees</td>
+</tr>
+<tr class="odd">
+<td>Card clearing</td>
+<td>Account for card money captured but not yet paid out</td>
+</tr>
+<tr class="even">
+<td>Accounts receivable (AR)</td>
+<td>Money customers owe us</td>
+</tr>
+<tr class="odd">
+<td>Payment terms</td>
+<td>When a business customer must pay, such as net 30 or 2/10 net 30</td>
+</tr>
+<tr class="even">
+<td>Credit limit</td>
+<td>The most a business customer may owe us at one time</td>
+</tr>
+<tr class="odd">
+<td>Cash application</td>
+<td>Matching money received to the invoices it pays</td>
+</tr>
+<tr class="even">
+<td>Sales tax payable</td>
+<td>Tax collected for the state, a liability until we pay it</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/ecommerce\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part1/ch02-first-look-sales.html" class="pagination-link" aria-label="A first look at sales data">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first look at sales data</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part1/ch04-setting-up.html" class="pagination-link" aria-label="Setting up Python and the two packages">
+        <span class="nav-page-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

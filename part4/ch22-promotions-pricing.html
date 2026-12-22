@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>22&nbsp; Promotions and pricing – E-commerce from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch23-dashboards-live-numbers.html" rel="next">
+<link href="../part4/ch21-funnel-abandoned-carts.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-0e35be057da232af0e20742afdc89ea5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch19-postgres-sales-questions.html">Part 4: Analytics</a></li><li class="breadcrumb-item"><a href="../part4/ch22-promotions-pricing.html"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Promotions and pricing</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">E-commerce from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/ecommerce" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the process</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-black-friday.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The day the shop sold what it did not have</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-look-sales.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first look at sales data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-order-to-cash.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What is order to cash</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The order to cash data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-catalog-prices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The product catalog and prices</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Selling and collecting</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-customers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Customers and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-cart-checkout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The shopping cart and checkout</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-sales-orders-reservation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Sales orders and stock reservation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-pick-pack-ship.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Pick, pack and ship</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-invoices-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Invoices and revenue recognition</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-card-payments-payouts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Card payments, payouts and fees</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-returns-refunds.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Returns, refunds and credit memos</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-credit-collections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Credit, terms and collections</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-aging-tax-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Receivables aging, sales tax and statements</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Demand and stock</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-weather-holidays-events.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Weather, holidays and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-inventory-online.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Inventory for online selling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-sample-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Sample data: three years of online selling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Analytics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-postgres-sales-questions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Postgres and sales questions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-customer-cohorts-clv.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Customers: cohorts, RFM and lifetime value</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-funnel-abandoned-carts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-promotions-pricing.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Promotions and pricing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-dashboards-live-numbers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Sales dashboards and live numbers</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for e-commerce</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch24-forecasting-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Forecasting revenue with weather and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-items-bought-together.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-guided-buying.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Guided buying: product recommendations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-who-will-buy-again.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Who will buy again</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-spotting-fraud.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Spotting fraud orders</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-late-payments-cash-forecast.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Late payments and the cash forecast</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-rest-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">A REST API for the online store</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same module in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#does-25-off-make-money" id="toc-does-25-off-make-money" class="nav-link active" data-scroll-target="#does-25-off-make-money"><span class="header-section-number">22.1</span> “Does 25% off make money?”</a></li>
+  <li><a href="#four-codes-three-ways-to-pay-for-them" id="toc-four-codes-three-ways-to-pay-for-them" class="nav-link" data-scroll-target="#four-codes-three-ways-to-pay-for-them"><span class="header-section-number">22.2</span> Four codes, three ways to pay for them</a>
+  <ul class="collapse">
+  <li><a href="#how-the-simulator-applies-the-codes" id="toc-how-the-simulator-applies-the-codes" class="nav-link" data-scroll-target="#how-the-simulator-applies-the-codes"><span class="header-section-number">22.2.1</span> How the simulator applies the codes</a></li>
+  </ul></li>
+  <li><a href="#revenue-discount-and-gross-margin-by-code" id="toc-revenue-discount-and-gross-margin-by-code" class="nav-link" data-scroll-target="#revenue-discount-and-gross-margin-by-code"><span class="header-section-number">22.3</span> Revenue, discount and gross margin by code</a></li>
+  <li><a href="#black-friday-against-a-baseline" id="toc-black-friday-against-a-baseline" class="nav-link" data-scroll-target="#black-friday-against-a-baseline"><span class="header-section-number">22.4</span> Black Friday against a baseline</a>
+  <ul class="collapse">
+  <li><a href="#what-the-simulator-knows-and-we-do-not" id="toc-what-the-simulator-knows-and-we-do-not" class="nav-link" data-scroll-target="#what-the-simulator-knows-and-we-do-not"><span class="header-section-number">22.4.1</span> What the simulator knows and we do not</a></li>
+  <li><a href="#which-categories-lose-the-most" id="toc-which-categories-lose-the-most" class="nav-link" data-scroll-target="#which-categories-lose-the-most"><span class="header-section-number">22.4.2</span> Which categories lose the most</a></li>
+  </ul></li>
+  <li><a href="#did-black-friday-steal-from-december" id="toc-did-black-friday-steal-from-december" class="nav-link" data-scroll-target="#did-black-friday-steal-from-december"><span class="header-section-number">22.5</span> Did Black Friday steal from December?</a></li>
+  <li><a href="#the-break-even-uplift" id="toc-the-break-even-uplift" class="nav-link" data-scroll-target="#the-break-even-uplift"><span class="header-section-number">22.6</span> The break-even uplift</a></li>
+  <li><a href="#welcome10-a-gift-or-an-investment" id="toc-welcome10-a-gift-or-an-investment" class="nav-link" data-scroll-target="#welcome10-a-gift-or-an-investment"><span class="header-section-number">22.7</span> WELCOME10: a gift or an investment?</a></li>
+  <li><a href="#price-elasticity" id="toc-price-elasticity" class="nav-link" data-scroll-target="#price-elasticity"><span class="header-section-number">22.8</span> Price elasticity</a></li>
+  <li><a href="#the-99-free-shipping-line" id="toc-the-99-free-shipping-line" class="nav-link" data-scroll-target="#the-99-free-shipping-line"><span class="header-section-number">22.9</span> The $99 free shipping line</a></li>
+  <li><a href="#back-to-the-cfo" id="toc-back-to-the-cfo" class="nav-link" data-scroll-target="#back-to-the-cfo"><span class="header-section-number">22.10</span> Back to the CFO</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">22.11</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">22.12</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">22.13</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch19-postgres-sales-questions.html">Part 4: Analytics</a></li><li class="breadcrumb-item"><a href="../part4/ch22-promotions-pricing.html"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Promotions and pricing</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch22" class="quarto-section-identifier"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Promotions and pricing</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>How to measure a promotion by gross margin, not by orders or revenue.</li>
+<li>How to compare Black Friday with a baseline, and find the incremental units and incremental gross profit.</li>
+<li>The break-even uplift for a discount, <span class="math inline">\(d/(m-d)\)</span>, and why low-margin categories need more of it.</li>
+<li>Whether a welcome code buys loyal customers, or pays people who would buy anyway.</li>
+<li>Price elasticity in plain words, and what the $99 free shipping line does to the order value.</li>
+</ul>
+<section id="does-25-off-make-money" class="level2" data-number="22.1">
+<h2 data-number="22.1" class="anchored" data-anchor-id="does-25-off-make-money"><span class="header-section-number">22.1</span> “Does 25% off make money?”</h2>
+<p>It is early December 2025. The Black Friday weekend is over at Pinecrest Outfitters. As every year, it brought the biggest days of the year. Black Friday alone took more than five times the orders of a normal Friday. The marketing team is happy, and the dashboard shows a tall green spike.</p>
+<p>The chief financial officer (CFO) looks at the same spike and asks two short questions:</p>
+<blockquote class="blockquote">
+<p>“We gave 25% off everything for five days. Did we make more money than if we had done nothing? And WELCOME10 gives every new shopper 10% off. Are we just giving money to people who would buy anyway?”</p>
+</blockquote>
+<p>Both questions are hard, because they ask about something we cannot see: what shoppers would have done without the code. This chapter answers them with the database of <a href="ch19-postgres-sales-questions.html" class="quarto-xref"><span>Chapter 19</span></a>, one SQL query at a time, and shows where the data stops.</p>
+</section>
+<section id="four-codes-three-ways-to-pay-for-them" class="level2" data-number="22.2">
+<h2 data-number="22.2" class="anchored" data-anchor-id="four-codes-three-ways-to-pay-for-them"><span class="header-section-number">22.2</span> Four codes, three ways to pay for them</h2>
+<p>A <strong>promotion</strong> is a temporary offer that lowers the price to make people buy. Pinecrest uses <strong>promo codes</strong>: a word the shopper types at checkout to get a <strong>discount</strong>, a percentage off the list price. We met the codes in <a href="../part1/ch06-catalog-prices.html" class="quarto-xref"><span>Chapter 6</span></a>, and <a href="../part2/ch08-cart-checkout.html" class="quarto-xref"><span>Chapter 8</span></a> showed how the cart applies them.</p>
+<div id="75b78974" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> timedelta</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.db <span class="im">import</span> get_engine, ensure_loaded, query</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.sample_data <span class="im">import</span> promotions, thanksgiving, WEEKDAY, MONTH, catalog</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.charts <span class="im">import</span> use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.width"</span>, <span class="dv">120</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.max_columns"</span>, <span class="dv">12</span>)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.float_format"</span>, <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>.<span class="bu">format</span>)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>engine <span class="op">=</span> get_engine()</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>ensure_loaded(engine)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>pd.DataFrame([{<span class="st">"code"</span>: p.code, <span class="st">"pct_off"</span>: <span class="bu">float</span>(p.pct_off), <span class="st">"start"</span>: p.start, <span class="st">"end"</span>: p.end,</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>               <span class="st">"categories"</span>: <span class="st">", "</span>.join(p.categories) <span class="kw">or</span> <span class="st">"all"</span>} <span class="cf">for</span> p <span class="kw">in</span> promotions(<span class="dv">2025</span>)])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">code</th>
+<th data-quarto-table-cell-role="th">pct_off</th>
+<th data-quarto-table-cell-role="th">start</th>
+<th data-quarto-table-cell-role="th">end</th>
+<th data-quarto-table-cell-role="th">categories</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>WELCOME10</td>
+<td>0.10</td>
+<td>2025-01-01</td>
+<td>2025-12-31</td>
+<td>all</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>RAIN15</td>
+<td>0.15</td>
+<td>2025-04-08</td>
+<td>2025-04-14</td>
+<td>Rain Gear</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>SUMMER20</td>
+<td>0.20</td>
+<td>2025-07-15</td>
+<td>2025-07-17</td>
+<td>Tents, Sleeping, Camp Kitchen, Sun and Bug</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>BLACKFRIDAY25</td>
+<td>0.25</td>
+<td>2025-11-27</td>
+<td>2025-12-01</td>
+<td>all</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Code</th>
+<th>Offer</th>
+<th>Kind of promotion</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>WELCOME10</td>
+<td>10% off the first order, all year</td>
+<td><strong>Acquisition offer</strong>: meant to win new customers</td>
+</tr>
+<tr class="even">
+<td>RAIN15</td>
+<td>15% off rain gear, one week in April</td>
+<td><strong>Category promotion</strong>: one group of products</td>
+</tr>
+<tr class="odd">
+<td>SUMMER20</td>
+<td>20% off camping gear, three days in July</td>
+<td>Category promotion around a sale event</td>
+</tr>
+<tr class="even">
+<td>BLACKFRIDAY25</td>
+<td>25% off everything, Thanksgiving to Cyber Monday</td>
+<td><strong>Sitewide sale</strong>: every product</td>
+</tr>
+</tbody>
+</table>
+<p>A promo order is one of three kinds. The shopper would have bought anyway, so the discount is pure cost. The shopper bought today instead of next week, which is <strong>pull-forward</strong>. Or the sale would not have happened at all, the only kind that earns money.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A[Orders with a promo code] --&gt; B[Would have bought anyway, same day]
+    A --&gt; C[Would have bought later]
+    A --&gt; D[Would not have bought from us]
+    B --&gt; E[Discount is pure cost]
+    C --&gt; F[Pull-forward: later weeks dip]
+    D --&gt; G[Incremental: new gross profit]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its shoppers and every order here are not real. The tables come from the simulator of <a href="../part3/ch18-sample-data.html" class="quarto-xref"><span>Chapter 18</span></a>, which plays out three years of an online outdoor store day by day. Order counts follow the weekday, the month and retail events, the product mix follows the season and the weather, and shoppers come back at their own pace. Real order data has the same tables and the same shape, so every query in this chapter works on real data too. The simulator is also honest about promotions in a way no real store can be: we can read its code and know the true answer. We use that to test our methods.</p>
+</div>
+</div>
+<section id="how-the-simulator-applies-the-codes" class="level3" data-number="22.2.1">
+<h3 data-number="22.2.1" class="anchored" data-anchor-id="how-the-simulator-applies-the-codes"><span class="header-section-number">22.2.1</span> How the simulator applies the codes</h3>
+<p>Before we measure anything, we read the rules in <code>simulate.py</code>, so we know what the data can and cannot show.</p>
+<ul>
+<li>When a campaign code is live, each web order uses it with a chance of 55%, and 70% in the Black Friday window. So about 30% of Black Friday orders pay full price, like shoppers who never saw the banner.</li>
+<li>A campaign code only discounts lines in its categories. A SUMMER20 order with only a rain jacket gets nothing off.</li>
+<li>A new shopper who does not use a campaign code uses WELCOME10 with a chance of 35%.</li>
+<li>The number of orders on a promo day comes from <code>event_multiplier(day)</code>: 5.5 times the normal level on Black Friday, 4.5 on Cyber Monday, 2.0 in the summer sale and 1.3 in rain week. <strong>The extra orders are built in by the date, not by the discount.</strong> The simulator would make the same number of orders on those days with no code at all.</li>
+<li>Codes never change the basket. Shoppers pick the same products in the same numbers with or without a discount.</li>
+<li>List prices never change. The only price change in three years is a promo code.</li>
+</ul>
+<p>These rules decide which results are findings and which are the simulator talking back.</p>
+</section>
+</section>
+<section id="revenue-discount-and-gross-margin-by-code" class="level2" data-number="22.3">
+<h2 data-number="22.3" class="anchored" data-anchor-id="revenue-discount-and-gross-margin-by-code"><span class="header-section-number">22.3</span> Revenue, discount and gross margin by code</h2>
+<p>The first query is the CFO’s table. For every year and code, it counts orders, merchandise revenue, the discount and the <strong>gross margin</strong>: revenue minus the cost of the goods sold. On an order line, that is the line amount minus the unit cost times the shipped quantity. The <strong>discount</strong> is the list price times the shipped quantity, minus the amount.</p>
+<div id="7d901806" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>YEAR <span class="op">=</span> <span class="st">"substr(CAST(h.order_date AS TEXT), 1, 4)"</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>CODE <span class="op">=</span> <span class="st">"CASE WHEN h.promo_code IS NULL OR h.promo_code = '' THEN '(none)' ELSE h.promo_code END"</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>by_code <span class="op">=</span> query(engine, <span class="ss">f"""</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ss">    SELECT </span><span class="sc">{</span>YEAR<span class="sc">}</span><span class="ss"> AS year, </span><span class="sc">{</span>CODE<span class="sc">}</span><span class="ss"> AS promo_code,</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="ss">           COUNT(DISTINCT h.order_id) AS orders,</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="ss">           SUM(l.amount) AS revenue,</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="ss">           SUM(l.list_price * (l.qty - l.qty_cancelled)) - SUM(l.amount) AS discount,</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="ss">           SUM(l.amount - l.unit_cost * (l.qty - l.qty_cancelled)) AS gross_margin</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="ss">    FROM order_header h JOIN order_line l ON l.order_id = h.order_id</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="ss">    WHERE h.channel = 'web' AND h.status &lt;&gt; 'cancelled'</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="ss">    GROUP BY </span><span class="sc">{</span>YEAR<span class="sc">}</span><span class="ss">, </span><span class="sc">{</span>CODE<span class="sc">}</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="ss">    ORDER BY 1, 2"""</span>)</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>by_code[<span class="st">"margin_pct"</span>] <span class="op">=</span> by_code.gross_margin <span class="op">/</span> by_code.revenue</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>by_code[by_code.year <span class="op">==</span> <span class="st">"2025"</span>]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">year</th>
+<th data-quarto-table-cell-role="th">promo_code</th>
+<th data-quarto-table-cell-role="th">orders</th>
+<th data-quarto-table-cell-role="th">revenue</th>
+<th data-quarto-table-cell-role="th">discount</th>
+<th data-quarto-table-cell-role="th">gross_margin</th>
+<th data-quarto-table-cell-role="th">margin_pct</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">10</td>
+<td>2025</td>
+<td>BLACKFRIDAY25</td>
+<td>1508</td>
+<td>172,460.68</td>
+<td>57,487.17</td>
+<td>81,106.98</td>
+<td>0.47</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">11</td>
+<td>2025</td>
+<td>(none)</td>
+<td>34063</td>
+<td>5,402,080.85</td>
+<td>0.00</td>
+<td>3,214,521.95</td>
+<td>0.60</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">12</td>
+<td>2025</td>
+<td>RAIN15</td>
+<td>506</td>
+<td>72,553.15</td>
+<td>2,294.10</td>
+<td>42,118.85</td>
+<td>0.58</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">13</td>
+<td>2025</td>
+<td>SUMMER20</td>
+<td>428</td>
+<td>62,690.60</td>
+<td>8,519.40</td>
+<td>33,073.60</td>
+<td>0.53</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">14</td>
+<td>2025</td>
+<td>WELCOME10</td>
+<td>6006</td>
+<td>895,331.94</td>
+<td>99,478.11</td>
+<td>490,370.24</td>
+<td>0.55</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>In 2025, orders without a code keep 59.5% of revenue as gross margin. BLACKFRIDAY25 orders keep about 47%. WELCOME10 orders keep about 55%, and SUMMER20 orders about 53%. RAIN15 hardly changes the margin, because most RAIN15 orders contain no rain gear at all.</p>
+<p>In 2025, WELCOME10 cost about $99,000 and BLACKFRIDAY25 about $57,000. The welcome code is the most expensive promotion of the year, because it runs all year. Many stores look only at the big sale and miss the quiet code that costs almost twice as much.</p>
+<p>How many orders carry a code, year by year?</p>
+<div id="e8a987c6" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>share <span class="op">=</span> by_code.pivot(index<span class="op">=</span><span class="st">"promo_code"</span>, columns<span class="op">=</span><span class="st">"year"</span>, values<span class="op">=</span><span class="st">"orders"</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>(share <span class="op">/</span> share.<span class="bu">sum</span>()).<span class="bu">round</span>(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="3">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">year</th>
+<th data-quarto-table-cell-role="th">2023</th>
+<th data-quarto-table-cell-role="th">2024</th>
+<th data-quarto-table-cell-role="th">2025</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">promo_code</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">(none)</td>
+<td>0.75</td>
+<td>0.78</td>
+<td>0.80</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">BLACKFRIDAY25</td>
+<td>0.03</td>
+<td>0.04</td>
+<td>0.04</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">RAIN15</td>
+<td>0.01</td>
+<td>0.01</td>
+<td>0.01</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">SUMMER20</td>
+<td>0.01</td>
+<td>0.01</td>
+<td>0.01</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">WELCOME10</td>
+<td>0.19</td>
+<td>0.16</td>
+<td>0.14</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Three to four web orders in five carry no code. WELCOME10 is on about one order in five in 2023 and one in seven in 2025. Its share falls each year, because returning shoppers do not get the welcome code, and more orders come from returning shoppers every year.</p>
+</section>
+<section id="black-friday-against-a-baseline" class="level2" data-number="22.4">
+<h2 data-number="22.4" class="anchored" data-anchor-id="black-friday-against-a-baseline"><span class="header-section-number">22.4</span> Black Friday against a baseline</h2>
+<p>Orders with a code tell us what we gave away. They do not tell us what we got for it. For that we need a <strong>baseline</strong>: what a normal period of the same length looks like. We compare the five Black Friday days, Thanksgiving Thursday to Cyber Monday, with the same five weekdays two weeks earlier. Same month, same weekdays, no promotion.</p>
+<p>First, one query turns the order lines into a daily table. We use it several times in this chapter.</p>
+<div id="9d134722" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>DAY <span class="op">=</span> <span class="st">"substr(CAST(h.order_date AS TEXT), 1, 10)"</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>daily <span class="op">=</span> query(engine, <span class="ss">f"""</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ss">    SELECT </span><span class="sc">{</span>DAY<span class="sc">}</span><span class="ss"> AS day, COUNT(DISTINCT h.order_id) AS orders,</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="ss">           SUM(l.qty - l.qty_cancelled) AS units,</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="ss">           SUM(l.amount) AS revenue,</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="ss">           SUM(l.list_price * (l.qty - l.qty_cancelled)) AS list_value,</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="ss">           SUM(l.unit_cost * (l.qty - l.qty_cancelled)) AS cogs</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="ss">    FROM order_header h JOIN order_line l ON l.order_id = h.order_id</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="ss">    WHERE h.channel = 'web' AND h.status &lt;&gt; 'cancelled'</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="ss">    GROUP BY </span><span class="sc">{</span>DAY<span class="sc">}</span><span class="ss"> ORDER BY 1"""</span>)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>daily[<span class="st">"day"</span>] <span class="op">=</span> pd.to_datetime(daily.day)</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>daily <span class="op">=</span> daily.set_index(<span class="st">"day"</span>)</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>daily[<span class="st">"gross_profit"</span>] <span class="op">=</span> daily.revenue <span class="op">-</span> daily.cogs</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>daily.loc[<span class="st">"2025-11-27"</span>:<span class="st">"2025-12-01"</span>]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="4">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">orders</th>
+<th data-quarto-table-cell-role="th">units</th>
+<th data-quarto-table-cell-role="th">revenue</th>
+<th data-quarto-table-cell-role="th">list_value</th>
+<th data-quarto-table-cell-role="th">cogs</th>
+<th data-quarto-table-cell-role="th">gross_profit</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">day</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-11-27</td>
+<td>198</td>
+<td>423.00</td>
+<td>26,415.01</td>
+<td>31,653.40</td>
+<td>12,658.00</td>
+<td>13,757.01</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2025-11-28</td>
+<td>641</td>
+<td>1,375.00</td>
+<td>86,135.51</td>
+<td>104,348.65</td>
+<td>41,197.90</td>
+<td>44,937.61</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-11-29</td>
+<td>260</td>
+<td>500.00</td>
+<td>32,059.15</td>
+<td>39,182.65</td>
+<td>15,710.70</td>
+<td>16,348.45</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2025-11-30</td>
+<td>291</td>
+<td>614.00</td>
+<td>38,078.63</td>
+<td>46,748.55</td>
+<td>18,705.30</td>
+<td>19,373.33</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-12-01</td>
+<td>765</td>
+<td>1,481.00</td>
+<td>90,538.70</td>
+<td>110,456.50</td>
+<td>43,360.40</td>
+<td>47,178.30</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Now we cut out the two windows for each year and compare them. The <strong>incremental units</strong> are the units in the event window minus the units in the baseline window. The <strong>incremental gross profit</strong> is the same difference for gross profit. The <strong>uplift</strong> is the relative change in units.</p>
+<div id="43b533e2" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> year <span class="kw">in</span> (<span class="dv">2023</span>, <span class="dv">2024</span>, <span class="dv">2025</span>):</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    tg <span class="op">=</span> pd.Timestamp(thanksgiving(year))</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    event <span class="op">=</span> daily.loc[tg: tg <span class="op">+</span> timedelta(days<span class="op">=</span><span class="dv">4</span>)].<span class="bu">sum</span>()</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    base <span class="op">=</span> daily.loc[tg <span class="op">-</span> timedelta(days<span class="op">=</span><span class="dv">14</span>): tg <span class="op">-</span> timedelta(days<span class="op">=</span><span class="dv">10</span>)].<span class="bu">sum</span>()</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    rows.append({<span class="st">"year"</span>: year, <span class="st">"base_units"</span>: base.units, <span class="st">"event_units"</span>: event.units,</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"uplift"</span>: event.units <span class="op">/</span> base.units <span class="op">-</span> <span class="dv">1</span>,</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"incr_units"</span>: event.units <span class="op">-</span> base.units,</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"base_gp"</span>: base.gross_profit, <span class="st">"event_gp"</span>: event.gross_profit,</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"incr_gp"</span>: event.gross_profit <span class="op">-</span> base.gross_profit,</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"eff_discount"</span>: <span class="dv">1</span> <span class="op">-</span> event.revenue <span class="op">/</span> event.list_value,</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"list_margin"</span>: <span class="dv">1</span> <span class="op">-</span> event.cogs <span class="op">/</span> event.list_value})</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>bf <span class="op">=</span> pd.DataFrame(rows).set_index(<span class="st">"year"</span>)</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>bf</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="5">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">base_units</th>
+<th data-quarto-table-cell-role="th">event_units</th>
+<th data-quarto-table-cell-role="th">uplift</th>
+<th data-quarto-table-cell-role="th">incr_units</th>
+<th data-quarto-table-cell-role="th">base_gp</th>
+<th data-quarto-table-cell-role="th">event_gp</th>
+<th data-quarto-table-cell-role="th">incr_gp</th>
+<th data-quarto-table-cell-role="th">eff_discount</th>
+<th data-quarto-table-cell-role="th">list_margin</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">year</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2023</td>
+<td>1,118.00</td>
+<td>3,062.00</td>
+<td>1.74</td>
+<td>1,944.00</td>
+<td>50,175.61</td>
+<td>97,403.50</td>
+<td>47,227.89</td>
+<td>0.19</td>
+<td>0.60</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2024</td>
+<td>1,203.00</td>
+<td>4,316.00</td>
+<td>2.59</td>
+<td>3,113.00</td>
+<td>51,173.49</td>
+<td>137,534.38</td>
+<td>86,360.89</td>
+<td>0.18</td>
+<td>0.61</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025</td>
+<td>1,193.00</td>
+<td>4,393.00</td>
+<td>2.68</td>
+<td>3,200.00</td>
+<td>52,662.69</td>
+<td>141,594.70</td>
+<td>88,932.01</td>
+<td>0.18</td>
+<td>0.60</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>In 2025 the five days sold about 4,400 units against about 1,200 in the baseline days. That is an uplift of about 270%. Gross profit went from about $53,000 to about $142,000, so the incremental gross profit is almost $89,000. 2024 looks the same. 2023 is weaker: fewer orders came in that weekend, and about 10% of the units ordered were cancelled for lack of stock.</p>
+<p>Two more columns matter. The <strong>effective discount</strong> is the discount as a share of the list value of everything sold in the window. It is about 18%, not 25%, because three orders in ten used no code. The list margin is the gross margin we would earn at list prices, about 60%.</p>
+<div id="cell-fig-ch22-bf-days" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>s <span class="op">=</span> daily.loc[<span class="st">"2025-11-01"</span>:<span class="st">"2025-12-15"</span>]</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>tg <span class="op">=</span> pd.Timestamp(thanksgiving(<span class="dv">2025</span>))</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.6</span>))</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>colors <span class="op">=</span> [CORAL <span class="cf">if</span> tg <span class="op">&lt;=</span> d <span class="op">&lt;=</span> tg <span class="op">+</span> timedelta(days<span class="op">=</span><span class="dv">4</span>)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>          <span class="cf">else</span> GREY <span class="cf">if</span> tg <span class="op">-</span> timedelta(days<span class="op">=</span><span class="dv">14</span>) <span class="op">&lt;=</span> d <span class="op">&lt;=</span> tg <span class="op">-</span> timedelta(days<span class="op">=</span><span class="dv">10</span>) <span class="cf">else</span> SKY</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>          <span class="cf">for</span> d <span class="kw">in</span> s.index]</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>ax.bar(s.index, s.orders, color<span class="op">=</span>colors, width<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Black Friday 2025 against its baseline"</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Web orders per day"</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>fig.autofmt_xdate()</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch22-bf-days" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch22-bf-days-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch22-promotions-pricing_files/figure-html/fig-ch22-bf-days-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch22-bf-days-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;22.1: Daily web orders from 1 November to 15 December 2025. Coral: the Black Friday window with BLACKFRIDAY25. Grey: the baseline days two weeks earlier.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Is the CFO answered? Not yet. The baseline says the five days were much bigger than normal. It does not say why. Shoppers come because of the date, the news and the discount, and a baseline cannot separate them.</p>
+<section id="what-the-simulator-knows-and-we-do-not" class="level3" data-number="22.4.1">
+<h3 data-number="22.4.1" class="anchored" data-anchor-id="what-the-simulator-knows-and-we-do-not"><span class="header-section-number">22.4.1</span> What the simulator knows and we do not</h3>
+<p>In our data we can test this, because we know the rules. The order count on a Black Friday comes from <code>event_multiplier</code>, and the code does not change it. So if Pinecrest had run no code, the same shoppers would have bought the same units at list price. The gross profit of that “no code” world is the list value minus the cost.</p>
+<div id="9502b370" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>no_code <span class="op">=</span> pd.DataFrame({<span class="st">"actual_gp"</span>: bf.event_gp})</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> year <span class="kw">in</span> bf.index:</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    tg <span class="op">=</span> pd.Timestamp(thanksgiving(year))</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    w <span class="op">=</span> daily.loc[tg: tg <span class="op">+</span> timedelta(days<span class="op">=</span><span class="dv">4</span>)].<span class="bu">sum</span>()</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    no_code.loc[year, <span class="st">"gp_without_code"</span>] <span class="op">=</span> w.list_value <span class="op">-</span> w.cogs</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>no_code[<span class="st">"cost_of_code"</span>] <span class="op">=</span> no_code.gp_without_code <span class="op">-</span> no_code.actual_gp</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>no_code</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">actual_gp</th>
+<th data-quarto-table-cell-role="th">gp_without_code</th>
+<th data-quarto-table-cell-role="th">cost_of_code</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">year</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2023</td>
+<td>97,403.50</td>
+<td>141,345.55</td>
+<td>43,942.05</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2024</td>
+<td>137,534.38</td>
+<td>197,104.30</td>
+<td>59,569.92</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025</td>
+<td>141,594.70</td>
+<td>200,757.45</td>
+<td>59,162.75</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>In the simulator, BLACKFRIDAY25 lowered gross profit by about $59,000 in 2025, with no extra units in return. All the uplift came from the date, because we built it that way. But it shows the trap in a clean form: a large uplift against a baseline proves that the days were big, not that the discount worked.</p>
+<p>A real store tests instead. It keeps a <strong>holdout group</strong>, a random share of shoppers who never get the code, and compares them with the rest. Without such a test, the honest answer to the CFO is “the days were profitable, and we do not know how much of that the discount bought.”</p>
+</section>
+<section id="which-categories-lose-the-most" class="level3" data-number="22.4.2">
+<h3 data-number="22.4.2" class="anchored" data-anchor-id="which-categories-lose-the-most"><span class="header-section-number">22.4.2</span> Which categories lose the most</h3>
+<p>A sitewide discount takes the same 25% off every category. But the categories do not keep the same margin. The next query looks at the order lines that got the Black Friday discount, by category.</p>
+<div id="0c935db7" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>bf_cat <span class="op">=</span> query(engine, <span class="st">"""</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT l.category,</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="st">           SUM(l.qty - l.qty_cancelled) AS units,</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="st">           SUM(l.list_price * (l.qty - l.qty_cancelled)) AS list_value,</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="st">           SUM(l.amount) AS revenue,</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="st">           SUM(l.unit_cost * (l.qty - l.qty_cancelled)) AS cogs</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="st">    FROM order_header h JOIN order_line l ON l.order_id = h.order_id</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="st">    WHERE h.channel = 'web' AND h.status &lt;&gt; 'cancelled'</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="st">      AND h.promo_code = 'BLACKFRIDAY25' AND l.discount_pct &gt; 0</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="st">    GROUP BY l.category"""</span>)</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>bf_cat[<span class="st">"list_margin"</span>] <span class="op">=</span> <span class="dv">1</span> <span class="op">-</span> bf_cat.cogs <span class="op">/</span> bf_cat.list_value</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>bf_cat[<span class="st">"margin_after"</span>] <span class="op">=</span> <span class="dv">1</span> <span class="op">-</span> bf_cat.cogs <span class="op">/</span> bf_cat.revenue</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>bf_cat[<span class="st">"gp_lost"</span>] <span class="op">=</span> <span class="dv">1</span> <span class="op">-</span> (bf_cat.revenue <span class="op">-</span> bf_cat.cogs) <span class="op">/</span> (bf_cat.list_value <span class="op">-</span> bf_cat.cogs)</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>bf_cat.sort_values(<span class="st">"gp_lost"</span>, ascending<span class="op">=</span><span class="va">False</span>)[[<span class="st">"category"</span>, <span class="st">"units"</span>, <span class="st">"list_margin"</span>,</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>                                                  <span class="st">"margin_after"</span>, <span class="st">"gp_lost"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="8">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">category</th>
+<th data-quarto-table-cell-role="th">units</th>
+<th data-quarto-table-cell-role="th">list_margin</th>
+<th data-quarto-table-cell-role="th">margin_after</th>
+<th data-quarto-table-cell-role="th">gp_lost</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">9</td>
+<td>Tents</td>
+<td>223.00</td>
+<td>0.54</td>
+<td>0.38</td>
+<td>0.46</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">6</td>
+<td>Sleeping</td>
+<td>398.00</td>
+<td>0.55</td>
+<td>0.40</td>
+<td>0.45</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>Packs</td>
+<td>541.00</td>
+<td>0.57</td>
+<td>0.43</td>
+<td>0.44</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>Rain Gear</td>
+<td>1,750.00</td>
+<td>0.58</td>
+<td>0.44</td>
+<td>0.43</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">1</td>
+<td>Footwear</td>
+<td>1,086.00</td>
+<td>0.63</td>
+<td>0.50</td>
+<td>0.40</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>Snow</td>
+<td>420.00</td>
+<td>0.63</td>
+<td>0.50</td>
+<td>0.40</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>Insulation</td>
+<td>2,184.00</td>
+<td>0.63</td>
+<td>0.51</td>
+<td>0.40</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">0</td>
+<td>Camp Kitchen</td>
+<td>737.00</td>
+<td>0.65</td>
+<td>0.53</td>
+<td>0.38</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">3</td>
+<td>Lights and Safety</td>
+<td>500.00</td>
+<td>0.66</td>
+<td>0.54</td>
+<td>0.38</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">8</td>
+<td>Sun and Bug</td>
+<td>403.00</td>
+<td>0.70</td>
+<td>0.60</td>
+<td>0.36</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Tents keep about 54% at list price and about 38% after the discount. The 25% off takes almost half of their gross profit per unit. Sunscreen and bug spray keep 70% at list price, so the same discount takes about a third of their profit. The rule is simple: <strong>a discount takes away a share <span class="math inline">\(d/m\)</span> of the gross profit per unit</strong>, where <span class="math inline">\(d\)</span> is the discount and <span class="math inline">\(m\)</span> the margin. The thinner the margin, the bigger the bite.</p>
+</section>
+</section>
+<section id="did-black-friday-steal-from-december" class="level2" data-number="22.5">
+<h2 data-number="22.5" class="anchored" data-anchor-id="did-black-friday-steal-from-december"><span class="header-section-number">22.5</span> Did Black Friday steal from December?</h2>
+<p>Pull-forward shows up after the event. If shoppers bought in November what they would have bought in December, the weeks after Black Friday should dip below their normal level.</p>
+<p>What is “normal”? A real store uses the same weeks last year, or a forecast (Chapter 24). Our calendar table stores the simulator’s own <code>demand_multiplier</code> for each day. Together with the weekday and month factors, it gives the planned level of each day. We divide the orders placed by that planned level, and get an index where 1.0 means “as planned”.</p>
+<div id="f664eea9" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>placed <span class="op">=</span> query(engine, <span class="st">"""</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT substr(CAST(order_date AS TEXT), 1, 10) AS day, COUNT(*) AS placed,</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="st">           SUM(CASE WHEN status = 'cancelled' THEN 0 ELSE 1 END) AS kept</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="st">    FROM order_header WHERE channel = 'web'</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="st">    GROUP BY substr(CAST(order_date AS TEXT), 1, 10)"""</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>cal <span class="op">=</span> query(engine, <span class="st">"SELECT date, demand_multiplier FROM calendar"</span>)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>placed[<span class="st">"day"</span>], cal[<span class="st">"date"</span>] <span class="op">=</span> pd.to_datetime(placed.day), pd.to_datetime(cal.date)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>p <span class="op">=</span> placed.set_index(<span class="st">"day"</span>).join(cal.set_index(<span class="st">"date"</span>))</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>p[<span class="st">"planned"</span>] <span class="op">=</span> [WEEKDAY[d.weekday()] <span class="op">*</span> MONTH[d.month <span class="op">-</span> <span class="dv">1</span>] <span class="cf">for</span> d <span class="kw">in</span> p.index] <span class="op">*</span> p.demand_multiplier</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>weeks <span class="op">=</span> []</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> year <span class="kw">in</span> (<span class="dv">2023</span>, <span class="dv">2024</span>, <span class="dv">2025</span>):</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    tg <span class="op">=</span> pd.Timestamp(thanksgiving(year))</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    w <span class="op">=</span> p.loc[tg <span class="op">-</span> timedelta(days<span class="op">=</span><span class="dv">28</span>): tg <span class="op">+</span> timedelta(days<span class="op">=</span><span class="dv">34</span>)].copy()</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    w[<span class="st">"week"</span>] <span class="op">=</span> (w.index <span class="op">-</span> tg).days <span class="op">//</span> <span class="dv">7</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    pre <span class="op">=</span> w[w.week <span class="op">&lt;</span> <span class="dv">0</span>]</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> col <span class="kw">in</span> (<span class="st">"placed"</span>, <span class="st">"kept"</span>):</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>        w[col <span class="op">+</span> <span class="st">"_idx"</span>] <span class="op">=</span> (w[col] <span class="op">/</span> w.planned) <span class="op">/</span> (pre[col] <span class="op">/</span> pre.planned).mean()</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>    weeks.append(w.groupby(<span class="st">"week"</span>)[[<span class="st">"placed_idx"</span>, <span class="st">"kept_idx"</span>]].mean().assign(year<span class="op">=</span>year))</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>halo <span class="op">=</span> pd.concat(weeks).groupby(level<span class="op">=</span><span class="dv">0</span>)[[<span class="st">"placed_idx"</span>, <span class="st">"kept_idx"</span>]].mean()</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>halo.<span class="bu">round</span>(<span class="dv">2</span>).T</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">week</th>
+<th data-quarto-table-cell-role="th">-98</th>
+<th data-quarto-table-cell-role="th">-97</th>
+<th data-quarto-table-cell-role="th">-91</th>
+<th data-quarto-table-cell-role="th">-88</th>
+<th data-quarto-table-cell-role="th">-85</th>
+<th data-quarto-table-cell-role="th">-84</th>
+<th data-quarto-table-cell-role="th">...</th>
+<th data-quarto-table-cell-role="th">104</th>
+<th data-quarto-table-cell-role="th">105</th>
+<th data-quarto-table-cell-role="th">106</th>
+<th data-quarto-table-cell-role="th">107</th>
+<th data-quarto-table-cell-role="th">108</th>
+<th data-quarto-table-cell-role="th">109</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">placed_idx</td>
+<td>0.94</td>
+<td>0.72</td>
+<td>0.92</td>
+<td>0.71</td>
+<td>0.82</td>
+<td>0.88</td>
+<td>...</td>
+<td>1.33</td>
+<td>1.36</td>
+<td>1.42</td>
+<td>1.36</td>
+<td>1.33</td>
+<td>1.45</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">kept_idx</td>
+<td>0.94</td>
+<td>0.71</td>
+<td>0.92</td>
+<td>0.71</td>
+<td>0.82</td>
+<td>0.88</td>
+<td>...</td>
+<td>1.32</td>
+<td>1.30</td>
+<td>1.32</td>
+<td>1.26</td>
+<td>1.26</td>
+<td>1.40</td>
+</tr>
+</tbody>
+</table>
+
+<p>2 rows × 185 columns</p>
+</div>
+</div>
+</div>
+<div id="cell-fig-ch22-halo" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.4</span>))</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>ax.plot(halo.index, halo.placed_idx, marker<span class="op">=</span><span class="st">"o"</span>, color<span class="op">=</span>PLUM, label<span class="op">=</span><span class="st">"orders placed"</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>ax.plot(halo.index, halo.kept_idx, marker<span class="op">=</span><span class="st">"o"</span>, color<span class="op">=</span>CORAL, label<span class="op">=</span><span class="st">"orders kept (not cancelled)"</span>)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>ax.axhline(<span class="fl">1.0</span>, color<span class="op">=</span>GREY, linewidth<span class="op">=</span><span class="dv">1</span>, linestyle<span class="op">=</span><span class="st">"--"</span>)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="dv">0</span>, color<span class="op">=</span>GOLD, linewidth<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Weeks from Thanksgiving week"</span>)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Index (1.0 = planned)"</span>)</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"No pull-forward in demand, a small dip in kept orders"</span>)</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch22-halo" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch22-halo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch22-promotions-pricing_files/figure-html/fig-ch22-halo-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch22-halo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;22.2: Web orders against the planned level, by week around Thanksgiving (week 0), averaged over 2023 to 2025. 1.0 means as planned. Orders placed stay flat after the event. Orders kept dip, because some are cancelled for lack of stock.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The orders placed stay close to 1.0 after Black Friday. The simulator has no rule for pull-forward, so we find none. The orders kept dip by about 8% in the three weeks after the event. That dip is real, but it is not pull-forward. Black Friday empties shelves, and some December shoppers cancel when an item is out of stock (<a href="../part3/ch17-inventory-online.html" class="quarto-xref"><span>Chapter 17</span></a>). A store that looks only at kept orders would blame the wrong thing.</p>
+<p>In real stores, pull-forward is common after sitewide sales, especially for planned purchases such as a tent for a summer trip. The same index, built on a forecast, shows it.</p>
+</section>
+<section id="the-break-even-uplift" class="level2" data-number="22.6">
+<h2 data-number="22.6" class="anchored" data-anchor-id="the-break-even-uplift"><span class="header-section-number">22.6</span> The break-even uplift</h2>
+<p>The CFO’s question has a clean form on paper. If we cut the price by a share <span class="math inline">\(d\)</span>, how many more units must we sell to earn the same gross profit as before?</p>
+<p>Before the discount, each unit earns <span class="math inline">\(P - C\)</span>, the price minus the cost. Write the margin as <span class="math inline">\(m = (P - C)/P\)</span>. With <span class="math inline">\(Q\)</span> units, gross profit is <span class="math inline">\(Q \cdot P \cdot m\)</span>. After the discount, each unit earns <span class="math inline">\(P(1-d) - C = P(m - d)\)</span>, and we sell <span class="math inline">\(Q(1+u)\)</span> units. Setting the two gross profits equal and solving for <span class="math inline">\(u\)</span> gives</p>
+<p><span class="math display">\[
+u = \frac{d}{m - d}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(u\)</span> is the <strong>break-even uplift</strong>: the extra units needed, as a share of normal units. <span class="math inline">\(u = 0.5\)</span> means 50% more units.</li>
+<li><span class="math inline">\(d\)</span> is the discount as a share of the list price, for example 0.25.</li>
+<li><span class="math inline">\(m\)</span> is the gross margin at list price, for example 0.60.</li>
+<li>When <span class="math inline">\(d \ge m\)</span>, every unit loses money, and no uplift is enough.</li>
+</ul>
+<p>In Python:</p>
+<div id="e3884e63" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> break_even_uplift(d, m):</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Extra units (share of normal) needed to keep gross profit when the price drops by d."""</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.where(d <span class="op">&lt;</span> m, d <span class="op">/</span> (m <span class="op">-</span> d), np.inf)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>break_even_uplift(<span class="fl">0.25</span>, <span class="fl">0.60</span>)<span class="sc">:.0%}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>71%</code></pre>
+</div>
+</div>
+<p>At a 60% margin, 25% off needs 71% more units just to stand still. Here is the table for Pinecrest’s categories, with the margin of each category at list price, weighted by what sold in 2025.</p>
+<div id="eb58d9d5" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>cat_m <span class="op">=</span> query(engine, <span class="st">"""</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT l.category, SUM(l.unit_cost * l.qty) AS cost, SUM(l.list_price * l.qty) AS list_value</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="st">    FROM order_header h JOIN order_line l ON l.order_id = h.order_id</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="st">    WHERE h.channel = 'web' AND substr(CAST(h.order_date AS TEXT), 1, 4) = '2025'</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="st">    GROUP BY l.category"""</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>cat_m[<span class="st">"margin"</span>] <span class="op">=</span> <span class="dv">1</span> <span class="op">-</span> cat_m.cost <span class="op">/</span> cat_m.list_value</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>table <span class="op">=</span> cat_m.set_index(<span class="st">"category"</span>)[[<span class="st">"margin"</span>]].sort_values(<span class="st">"margin"</span>)</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> d <span class="kw">in</span> (<span class="fl">0.10</span>, <span class="fl">0.15</span>, <span class="fl">0.20</span>, <span class="fl">0.25</span>):</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    table[<span class="ss">f"</span><span class="sc">{</span>d<span class="sc">:.0%}</span><span class="ss"> off"</span>] <span class="op">=</span> break_even_uplift(d, table.margin)</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>(table <span class="op">*</span> <span class="dv">100</span>).<span class="bu">round</span>(<span class="dv">0</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">margin</th>
+<th data-quarto-table-cell-role="th">10% off</th>
+<th data-quarto-table-cell-role="th">15% off</th>
+<th data-quarto-table-cell-role="th">20% off</th>
+<th data-quarto-table-cell-role="th">25% off</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">category</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Tents</td>
+<td>54.00</td>
+<td>23.00</td>
+<td>39.00</td>
+<td>59.00</td>
+<td>87.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Sleeping</td>
+<td>56.00</td>
+<td>22.00</td>
+<td>37.00</td>
+<td>56.00</td>
+<td>81.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Packs</td>
+<td>57.00</td>
+<td>21.00</td>
+<td>35.00</td>
+<td>53.00</td>
+<td>77.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Rain Gear</td>
+<td>58.00</td>
+<td>21.00</td>
+<td>35.00</td>
+<td>52.00</td>
+<td>75.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Footwear</td>
+<td>63.00</td>
+<td>19.00</td>
+<td>31.00</td>
+<td>47.00</td>
+<td>66.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Snow</td>
+<td>63.00</td>
+<td>19.00</td>
+<td>31.00</td>
+<td>47.00</td>
+<td>66.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Insulation</td>
+<td>63.00</td>
+<td>19.00</td>
+<td>31.00</td>
+<td>47.00</td>
+<td>66.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Camp Kitchen</td>
+<td>64.00</td>
+<td>18.00</td>
+<td>30.00</td>
+<td>45.00</td>
+<td>64.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Lights and Safety</td>
+<td>65.00</td>
+<td>18.00</td>
+<td>30.00</td>
+<td>44.00</td>
+<td>62.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Sun and Bug</td>
+<td>70.00</td>
+<td>17.00</td>
+<td>27.00</td>
+<td>40.00</td>
+<td>56.00</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The numbers are percentages. Tents, with the thinnest margin, need 87% more units at 25% off. Sun and bug products need 56%. At 10% off, every category needs between 17% and 23% more units. The required uplift grows much faster than the discount: going from 10% off to 25% off is two and a half times the discount, but three to four times the uplift.</p>
+<div id="cell-fig-ch22-break-even" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>d <span class="op">=</span> np.linspace(<span class="fl">0.01</span>, <span class="fl">0.40</span>, <span class="dv">100</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.8</span>))</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> m, color <span class="kw">in</span> ((<span class="fl">0.54</span>, CORAL), (<span class="fl">0.60</span>, PLUM), (<span class="fl">0.70</span>, SAGE)):</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    ax.plot(d <span class="op">*</span> <span class="dv">100</span>, break_even_uplift(d, m) <span class="op">*</span> <span class="dv">100</span>, color<span class="op">=</span>color, label<span class="op">=</span><span class="ss">f"margin </span><span class="sc">{</span>m<span class="sc">:.0%}</span><span class="ss">"</span>)</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>ax.scatter(bf.eff_discount <span class="op">*</span> <span class="dv">100</span>, bf.uplift <span class="op">*</span> <span class="dv">100</span>, color<span class="op">=</span>GOLD, zorder<span class="op">=</span><span class="dv">3</span>, label<span class="op">=</span><span class="st">"Black Friday, measured"</span>)</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, <span class="dv">300</span>)</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Discount (</span><span class="sc">% o</span><span class="st">f list price)"</span>)</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Extra units needed (%)"</span>)</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"The break-even uplift grows fast with the discount"</span>)</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch22-break-even" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch22-break-even-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch22-promotions-pricing_files/figure-html/fig-ch22-break-even-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch22-break-even-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;22.3: Break-even uplift by discount for three margins. Points: the measured Black Friday uplift against the baseline, at the effective discount of each year.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The measured Black Friday uplift, about 260% to 270% in 2024 and 2025, sits far above the curve. On paper, Black Friday passes the test easily. But the curve assumes the uplift comes from the discount. As we saw, in our data it comes from the date. The break-even uplift is the right bar. The baseline uplift is the wrong thing to hold against it, unless a holdout test shows how much of it the discount caused.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Measuring orders or revenue instead of gross margin.</strong> A sale can double revenue and still earn less. Always subtract the cost.</li>
+<li><strong>Comparing code orders with non-code orders.</strong> People who type a code are different from people who do not. The difference is not the effect of the code.</li>
+<li><strong>Using the headline discount.</strong> If 30% of orders pay full price, the effective discount is lower than the banner says. Use the real one.</li>
+<li><strong>Stopping at the last day of the sale.</strong> Look at the weeks after, for pull-forward and for stockouts.</li>
+<li><strong>Forgetting the quiet codes.</strong> An all-year code can cost more than the big sale.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="welcome10-a-gift-or-an-investment" class="level2" data-number="22.7">
+<h2 data-number="22.7" class="anchored" data-anchor-id="welcome10-a-gift-or-an-investment"><span class="header-section-number">22.7</span> WELCOME10: a gift or an investment?</h2>
+<p>A welcome code is an <strong>acquisition cost</strong>: money spent to win a new customer. It is worth it if it brings customers who would not have come, or if those customers come back more often. We test the second idea. For every web customer, we number the orders with <code>ROW_NUMBER()</code>, a window function from <a href="ch19-postgres-sales-questions.html" class="quarto-xref"><span>Chapter 19</span></a>. Then one <code>GROUP BY</code> picks the date and code of order 1 and the date of order 2. We leave out fraud orders.</p>
+<div id="595bff2e" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>firsts <span class="op">=</span> query(engine, <span class="st">"""</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="st">    WITH web AS (</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="st">        SELECT customer_id, order_date, promo_code, discount,</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="st">               ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_ts, order_id) AS n</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="st">        FROM order_header</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="st">        WHERE channel = 'web' AND status &lt;&gt; 'cancelled' AND CAST(is_fraud AS INTEGER) = 0)</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT customer_id,</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="st">           MIN(CASE WHEN n = 1 THEN order_date END) AS first_date,</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a><span class="st">           MAX(CASE WHEN n = 1 THEN promo_code END) AS first_code,</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="st">           MAX(CASE WHEN n = 1 THEN discount END) AS first_discount,</span></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="st">           MIN(CASE WHEN n = 2 THEN order_date END) AS second_date</span></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a><span class="st">    FROM web WHERE n &lt;= 2</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a><span class="st">    GROUP BY customer_id"""</span>)</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> c <span class="kw">in</span> (<span class="st">"first_date"</span>, <span class="st">"second_date"</span>):</span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>    firsts[c] <span class="op">=</span> pd.to_datetime(firsts[c])</span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>cohort <span class="op">=</span> firsts[firsts.first_date <span class="op">&lt;</span> <span class="st">"2025-01-01"</span>].copy()      <span class="co"># everyone has a full year to return</span></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>cohort[<span class="st">"welcome"</span>] <span class="op">=</span> cohort.first_code <span class="op">==</span> <span class="st">"WELCOME10"</span></span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a>cohort[<span class="st">"back_365"</span>] <span class="op">=</span> (cohort.second_date <span class="op">-</span> cohort.first_date).dt.days <span class="op">&lt;=</span> <span class="dv">365</span></span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"new customers using WELCOME10: </span><span class="sc">{</span>cohort<span class="sc">.</span>welcome<span class="sc">.</span>mean()<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>new customers using WELCOME10: 32.6%</code></pre>
+</div>
+</div>
+<p>We keep customers whose first order was in 2023 or 2024, so every one of them had at least a full year to come back. About a third of them used WELCOME10. Now the second-order rate for each group:</p>
+<div id="7813d74b" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>welcome <span class="op">=</span> cohort.groupby(<span class="st">"welcome"</span>).agg(customers<span class="op">=</span>(<span class="st">"customer_id"</span>, <span class="st">"size"</span>),</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>                                        second_order_rate<span class="op">=</span>(<span class="st">"back_365"</span>, <span class="st">"mean"</span>),</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>                                        discount<span class="op">=</span>(<span class="st">"first_discount"</span>, <span class="st">"sum"</span>))</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>p1, p0 <span class="op">=</span> welcome.second_order_rate[<span class="va">True</span>], welcome.second_order_rate[<span class="va">False</span>]</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>n1, n0 <span class="op">=</span> welcome.customers[<span class="va">True</span>], welcome.customers[<span class="va">False</span>]</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>se <span class="op">=</span> np.sqrt(p1 <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> p1) <span class="op">/</span> n1 <span class="op">+</span> p0 <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> p0) <span class="op">/</span> n0)</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(welcome)</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"difference: </span><span class="sc">{</span>p1 <span class="op">-</span> p0<span class="sc">:+.1%}</span><span class="ss">, give or take </span><span class="sc">{</span><span class="fl">1.96</span> <span class="op">*</span> se<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>         customers  second_order_rate   discount
+welcome                                         
+False        24970               0.41  60,400.41
+True         12057               0.41 190,825.52
+difference: +0.4%, give or take 1.1%</code></pre>
+</div>
+</div>
+<p>About 41% of each group order again within a year. The difference is a few tenths of a percentage point, and the margin of error (1.96 times the <strong>standard error</strong>, the usual 95% range) is about one point. So the difference is noise. Shoppers who used WELCOME10 come back no more often than shoppers who did not.</p>
+<p>What does that cost? We can count it two ways.</p>
+<div id="db0eeff5" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>cost <span class="op">=</span> welcome.discount[<span class="va">True</span>]</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>returned <span class="op">=</span> n1 <span class="op">*</span> p1</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>extra <span class="op">=</span> n1 <span class="op">*</span> (p1 <span class="op">-</span> p0)</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"WELCOME10 discount on first orders, 2023-2024: </span><span class="sc">{</span>cost<span class="sc">:12,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"cost per welcome order:                        </span><span class="sc">{</span>cost <span class="op">/</span> n1<span class="sc">:12,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"cost per welcome customer who came back:       </span><span class="sc">{</span>cost <span class="op">/</span> returned<span class="sc">:12,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"extra returning customers (vs. others):        </span><span class="sc">{</span>extra<span class="sc">:12,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"cost per extra returning customer:             </span><span class="sc">{</span>cost <span class="op">/</span> extra<span class="sc">:12,.0f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>WELCOME10 discount on first orders, 2023-2024:      190,826
+cost per welcome order:                               15.83
+cost per welcome customer who came back:              38.52
+extra returning customers (vs. others):                  42
+cost per extra returning customer:                    4,506</code></pre>
+</div>
+</div>
+<p>The code cost about $191,000 in two years, about $16 per welcome order. If we divide by the welcome shoppers who came back, it looks like $39 per retained customer. That number sounds fine, but it is wrong. Most of those shoppers would have come back anyway. The honest number divides by the <em>extra</em> returning customers, and there are only a few dozen of them, inside the noise. That makes the cost thousands of dollars per extra customer, or simply “we cannot see any effect”.</p>
+<p>The simulator explains why. A shopper’s pace of coming back is a random number drawn when the shopper first appears, and the code does not change it. The number of new shoppers does not depend on the code either. So in our data, WELCOME10 is pure cost: about $100,000 a year handed to people who would buy anyway. The CFO’s guess is right, by design.</p>
+<p>Real welcome codes can do better: they may turn a visitor who was about to leave into a first order (<a href="ch21-funnel-abandoned-carts.html" class="quarto-xref"><span>Chapter 21</span></a>). The way to know is a test. Show the offer to a random half of new visitors and compare both groups, from first visit to second order.</p>
+</section>
+<section id="price-elasticity" class="level2" data-number="22.8">
+<h2 data-number="22.8" class="anchored" data-anchor-id="price-elasticity"><span class="header-section-number">22.8</span> Price elasticity</h2>
+<p><strong>Price elasticity</strong> says how strongly the quantity sold reacts to the price. In plain words: if the price drops by 1%, by what percent does the quantity rise?</p>
+<p><span class="math display">\[
+E = \frac{\%\Delta Q}{\%\Delta P}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(E\)</span> is the price elasticity. It is usually negative: a lower price sells more.</li>
+<li><span class="math inline">\(\%\Delta Q\)</span> is the percentage change in quantity.</li>
+<li><span class="math inline">\(\%\Delta P\)</span> is the percentage change in price.</li>
+<li><span class="math inline">\(|E| &gt; 1\)</span> means <strong>elastic</strong> demand: quantity reacts more than price, so a discount can raise revenue. <span class="math inline">\(|E| &lt; 1\)</span> means <strong>inelastic</strong> demand.</li>
+</ul>
+<p>With two observed points, we use the <strong>arc elasticity</strong>, which measures each change against the midpoint of the two values, so the answer is the same in both directions:</p>
+<p><span class="math display">\[
+E_{arc} = \frac{(Q_2 - Q_1) / \tfrac{1}{2}(Q_1 + Q_2)}{(P_2 - P_1) / \tfrac{1}{2}(P_1 + P_2)}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(Q_1, P_1\)</span> are the units per day and the average price paid on normal days.</li>
+<li><span class="math inline">\(Q_2, P_2\)</span> are the same on promo days.</li>
+</ul>
+<div id="e2434e4c" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> arc_elasticity(q1, q2, p1, p2):</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> ((q2 <span class="op">-</span> q1) <span class="op">/</span> ((q1 <span class="op">+</span> q2) <span class="op">/</span> <span class="dv">2</span>)) <span class="op">/</span> ((p2 <span class="op">-</span> p1) <span class="op">/</span> ((p1 <span class="op">+</span> p2) <span class="op">/</span> <span class="dv">2</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>We try it on the summer gear of SUMMER20: tents, sleeping gear, camp kitchen and sun and bug products. The promo days are 15 to 17 July. The nearby days are 8 to 14 and 18 to 24 July, all three years together. We also count the other categories, which get no discount.</p>
+<div id="42f36885" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>SUMMER <span class="op">=</span> <span class="st">"('Tents', 'Sleeping', 'Camp Kitchen', 'Sun and Bug')"</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>july <span class="op">=</span> query(engine, <span class="ss">f"""</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="ss">    SELECT </span><span class="sc">{</span>DAY<span class="sc">}</span><span class="ss"> AS day,</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="ss">           CASE WHEN l.category IN </span><span class="sc">{</span>SUMMER<span class="sc">}</span><span class="ss"> THEN 'summer gear' ELSE 'other' END AS grp,</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="ss">           SUM(l.qty - l.qty_cancelled) AS units, SUM(l.amount) AS revenue</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="ss">    FROM order_header h JOIN order_line l ON l.order_id = h.order_id</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="ss">    WHERE h.channel = 'web' AND h.status &lt;&gt; 'cancelled'</span></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="ss">      AND substr(CAST(h.order_date AS TEXT), 6, 5) BETWEEN '07-08' AND '07-24'</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="ss">    GROUP BY </span><span class="sc">{</span>DAY<span class="sc">}</span><span class="ss">, CASE WHEN l.category IN </span><span class="sc">{</span>SUMMER<span class="sc">}</span><span class="ss"> THEN 'summer gear' ELSE 'other' END"""</span>)</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>july[<span class="st">"promo"</span>] <span class="op">=</span> pd.to_datetime(july.day).dt.day.between(<span class="dv">15</span>, <span class="dv">17</span>)</span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>g <span class="op">=</span> july.groupby([<span class="st">"grp"</span>, <span class="st">"promo"</span>]).agg(units<span class="op">=</span>(<span class="st">"units"</span>, <span class="st">"sum"</span>), revenue<span class="op">=</span>(<span class="st">"revenue"</span>, <span class="st">"sum"</span>),</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>                                       days<span class="op">=</span>(<span class="st">"day"</span>, <span class="st">"nunique"</span>))</span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>g[<span class="st">"units_per_day"</span>] <span class="op">=</span> g.units <span class="op">/</span> g.days</span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>g[<span class="st">"avg_price"</span>] <span class="op">=</span> g.revenue <span class="op">/</span> g.units</span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>g</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="18">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">units</th>
+<th data-quarto-table-cell-role="th">revenue</th>
+<th data-quarto-table-cell-role="th">days</th>
+<th data-quarto-table-cell-role="th">units_per_day</th>
+<th data-quarto-table-cell-role="th">avg_price</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">grp</th>
+<th data-quarto-table-cell-role="th">promo</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td rowspan="2" data-quarto-table-cell-role="th" data-valign="top">other</td>
+<td data-quarto-table-cell-role="th">False</td>
+<td>4,628.00</td>
+<td>294,324.10</td>
+<td>42</td>
+<td>110.19</td>
+<td>63.60</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">True</td>
+<td>2,068.00</td>
+<td>138,159.70</td>
+<td>9</td>
+<td>229.78</td>
+<td>66.81</td>
+</tr>
+<tr class="odd">
+<td rowspan="2" data-quarto-table-cell-role="th" data-valign="top">summer gear</td>
+<td data-quarto-table-cell-role="th">False</td>
+<td>6,035.00</td>
+<td>464,052.62</td>
+<td>42</td>
+<td>143.69</td>
+<td>76.89</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">True</td>
+<td>2,595.00</td>
+<td>174,614.74</td>
+<td>9</td>
+<td>288.33</td>
+<td>67.29</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div id="306fed4a" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>s, o <span class="op">=</span> g.loc[<span class="st">"summer gear"</span>], g.loc[<span class="st">"other"</span>]</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>naive <span class="op">=</span> arc_elasticity(s.units_per_day[<span class="va">False</span>], s.units_per_day[<span class="va">True</span>],</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>                       s.avg_price[<span class="va">False</span>], s.avg_price[<span class="va">True</span>])</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Remove what happened to all categories: compare summer gear with the others.</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>rel_q1 <span class="op">=</span> s.units_per_day[<span class="va">False</span>] <span class="op">/</span> o.units_per_day[<span class="va">False</span>]</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>rel_q2 <span class="op">=</span> s.units_per_day[<span class="va">True</span>] <span class="op">/</span> o.units_per_day[<span class="va">True</span>]</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>relative <span class="op">=</span> arc_elasticity(rel_q1, rel_q2, s.avg_price[<span class="va">False</span>], s.avg_price[<span class="va">True</span>])</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"naive arc elasticity:    </span><span class="sc">{</span>naive<span class="sc">:5.1f}</span><span class="ss">"</span>)</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"relative to other gear:  </span><span class="sc">{</span>relative<span class="sc">:5.1f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>naive arc elasticity:     -5.0
+relative to other gear:    0.3</code></pre>
+</div>
+</div>
+<p>The naive estimate says about -5. Summer gear units double, while the average price paid drops by about 13% (not 20%, because many orders do not use the code). That would be very elastic demand.</p>
+<p>But the other categories also double on those days, with no discount at all. The summer sale days are busy for everyone, because <code>event_multiplier</code> gives them twice the orders. When we compare summer gear with the other gear, the extra units disappear, and the elasticity is close to zero. In our simulator, that is the true answer: the code does not change what people pick.</p>
+<p>Both numbers are weak estimates. Many things change on promo days: emails, ads, the weather, stock. A real elasticity study needs many price changes and a model that holds the other causes fixed, like the forecasting models of Chapter 24. Treat an elasticity from one sale as a rough hint, and always compare with products that were not on sale.</p>
+</section>
+<section id="the-99-free-shipping-line" class="level2" data-number="22.9">
+<h2 data-number="22.9" class="anchored" data-anchor-id="the-99-free-shipping-line"><span class="header-section-number">22.9</span> The $99 free shipping line</h2>
+<p>A <strong>free shipping threshold</strong> is an order value above which shipping is free: $99 of merchandise at Pinecrest (<a href="../part2/ch08-cart-checkout.html" class="quarto-xref"><span>Chapter 8</span></a>), else $7.95. Stores set such a line to raise the <strong>average order value</strong> (AOV), the merchandise per order: a shopper at $85 adds one more item instead of paying for shipping. If that happens, order values <strong>bunch</strong> just above the line.</p>
+<div id="461ca1b6" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>ship <span class="op">=</span> query(engine, <span class="st">"""</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT h.order_id, h.merchandise, h.shipping, h.shipping_method, s.carrier_cost,</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="st">           n.units</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a><span class="st">    FROM order_header h</span></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a><span class="st">    JOIN shipments s ON s.order_id = h.order_id</span></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="st">    JOIN (SELECT order_id, SUM(qty - qty_cancelled) AS units</span></span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a><span class="st">          FROM order_line GROUP BY order_id) n ON n.order_id = h.order_id</span></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a><span class="st">    WHERE h.channel = 'web' AND h.status = 'shipped'</span></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a><span class="st">      AND substr(CAST(h.order_date AS TEXT), 1, 4) = '2025'"""</span>)</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(ship)<span class="sc">:,}</span><span class="ss"> orders, AOV </span><span class="sc">{</span>ship<span class="sc">.</span>merchandise<span class="sc">.</span>mean()<span class="sc">:,.2f}</span><span class="ss">, "</span></span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"</span><span class="sc">{</span>(ship.merchandise <span class="op">&gt;=</span> <span class="dv">99</span>)<span class="sc">.</span>mean()<span class="sc">:.0%}</span><span class="ss"> at or above 99"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>42,157 orders, AOV 154.75, 52% at or above 99</code></pre>
+</div>
+</div>
+<div id="cell-fig-ch22-free-shipping" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>bins <span class="op">=</span> np.arange(<span class="dv">40</span>, <span class="dv">162</span>, <span class="dv">2</span>)</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.6</span>), sharex<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, (title, data) <span class="kw">in</span> <span class="bu">zip</span>(axes, [(<span class="st">"All orders"</span>, ship),</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>                                    (<span class="st">"Orders with 2 or more units"</span>, ship[ship.units <span class="op">&gt;</span> <span class="dv">1</span>])]):</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>    ax.hist(data.merchandise, bins<span class="op">=</span>bins, color<span class="op">=</span>SKY)</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>    ax.axvline(<span class="dv">99</span>, color<span class="op">=</span>CORAL, linestyle<span class="op">=</span><span class="st">"--"</span>, linewidth<span class="op">=</span><span class="fl">1.2</span>)</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>    ax.set_title(title)</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(<span class="st">"Merchandise per order"</span>)</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>    money_axis(ax, axis<span class="op">=</span><span class="st">"x"</span>)</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_ylabel(<span class="st">"Orders"</span>)</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch22-free-shipping" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch22-free-shipping-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch22-promotions-pricing_files/figure-html/fig-ch22-free-shipping-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch22-free-shipping-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;22.4: Merchandise value of shipped web orders in 2025, in 2-dollar bins. Left: all orders. The tall bar at 99 dollars is one product, the Cascade rain jacket, bought alone. Right: orders with two or more units show no bunching above the line.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The left chart seems to show bunching at $99. 1,500 of those orders are one Cascade rain jacket, and the jacket costs exactly $99. That is a <strong>price point</strong>, not a choice by the shopper. On the right, with single items removed, the bars just above $99 are no taller than the bars just below. Its tall bars, such as $118, are price points too: two items at $59. In the simulator, shoppers fill their carts without looking at the shipping line, so there is nothing to find. Always check what sits inside a spike before you explain it.</p>
+<p>What would real bunching be worth? <a href="../part2/ch10-pick-pack-ship.html" class="quarto-xref"><span>Chapter 10</span></a> showed that free shipping is not free: the carrier still charges Pinecrest. The next cell puts the numbers side by side for standard shipping.</p>
+<div id="530c23d1" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>std <span class="op">=</span> ship[ship.shipping_method <span class="op">==</span> <span class="st">"standard"</span>].copy()</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>std[<span class="st">"band"</span>] <span class="op">=</span> pd.cut(std.merchandise, [<span class="dv">0</span>, <span class="dv">50</span>, <span class="dv">99</span>, <span class="dv">150</span>, <span class="dv">10_000</span>], right<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>                     labels<span class="op">=</span>[<span class="st">"under 50"</span>, <span class="st">"50 to 99"</span>, <span class="st">"99 to 150"</span>, <span class="st">"150 and up"</span>])</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>std.groupby(<span class="st">"band"</span>, observed<span class="op">=</span><span class="va">True</span>).agg(orders<span class="op">=</span>(<span class="st">"order_id"</span>, <span class="st">"size"</span>),</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>                                       shipping_income<span class="op">=</span>(<span class="st">"shipping"</span>, <span class="st">"mean"</span>),</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>                                       carrier_cost<span class="op">=</span>(<span class="st">"carrier_cost"</span>, <span class="st">"mean"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="22">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">orders</th>
+<th data-quarto-table-cell-role="th">shipping_income</th>
+<th data-quarto-table-cell-role="th">carrier_cost</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">band</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">under 50</td>
+<td>9817</td>
+<td>7.95</td>
+<td>11.44</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">50 to 99</td>
+<td>8746</td>
+<td>7.95</td>
+<td>11.86</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">99 to 150</td>
+<td>5963</td>
+<td>0.00</td>
+<td>12.41</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">150 and up</td>
+<td>14091</td>
+<td>0.00</td>
+<td>14.85</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Below $99, the shopper pays $7.95 and the carrier charges Pinecrest about $11.50 to $12. Above $99, Pinecrest pays all of the carrier’s price. Now a what-if: suppose a quarter of the standard orders between $80 and $99 added a pair of merino socks ($22, cost $7) to reach free shipping.</p>
+<div id="6e6d81f2" class="cell" data-execution_count="23">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>socks <span class="op">=</span> <span class="bu">next</span>(p <span class="cf">for</span> p <span class="kw">in</span> catalog() <span class="cf">if</span> p.sku <span class="op">==</span> <span class="st">"SOK-6002"</span>)</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>near <span class="op">=</span> std[(std.merchandise <span class="op">&gt;=</span> <span class="dv">80</span>) <span class="op">&amp;</span> (std.merchandise <span class="op">&lt;</span> <span class="dv">99</span>)]</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>n_top <span class="op">=</span> <span class="bu">round</span>(<span class="fl">0.25</span> <span class="op">*</span> <span class="bu">len</span>(near))</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>gp_added <span class="op">=</span> n_top <span class="op">*</span> <span class="bu">float</span>(socks.list_price <span class="op">-</span> socks.unit_cost)</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>ship_lost <span class="op">=</span> n_top <span class="op">*</span> <span class="fl">7.95</span></span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>aov_new <span class="op">=</span> (std.merchandise.<span class="bu">sum</span>() <span class="op">+</span> n_top <span class="op">*</span> <span class="bu">float</span>(socks.list_price)) <span class="op">/</span> <span class="bu">len</span>(std)</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"orders that top up:          </span><span class="sc">{</span>n_top<span class="sc">:,}</span><span class="ss">"</span>)</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"gross profit from the socks: </span><span class="sc">{</span>gp_added<span class="sc">:10,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"shipping income lost:        </span><span class="sc">{</span>ship_lost<span class="sc">:10,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"net change:                  </span><span class="sc">{</span>gp_added <span class="op">-</span> ship_lost<span class="sc">:10,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"AOV of standard orders: </span><span class="sc">{</span>std<span class="sc">.</span>merchandise<span class="sc">.</span>mean()<span class="sc">:,.2f}</span><span class="ss"> -&gt; </span><span class="sc">{</span>aov_new<span class="sc">:,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>orders that top up:          538
+gross profit from the socks:   8,070.00
+shipping income lost:          4,277.10
+net change:                    3,792.90
+AOV of standard orders: 152.44 -&gt; 152.74</code></pre>
+</div>
+</div>
+<p>Each topped-up order earns $15 more gross profit on the socks and loses $7.95 of shipping income, so it nets about $7. The AOV rises by well under a dollar. A threshold pays when the added item has a good margin and is light to ship. Real stores test the line like a discount: move it for a random group and compare gross profit after shipping, not AOV alone.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Large retailers run offers from a promotion engine in their e-commerce platform. Each offer has a budget, a target group and a <strong>control group</strong>, and a report shows incremental gross profit per offer. The first edition of this book used promotions to bias product recommendations. Chapter 26 comes back to that idea.</p>
+</div>
+</div>
+</section>
+<section id="back-to-the-cfo" class="level2" data-number="22.10">
+<h2 data-number="22.10" class="anchored" data-anchor-id="back-to-the-cfo"><span class="header-section-number">22.10</span> Back to the CFO</h2>
+<p>The CFO asked two questions. Here are the answers our data supports.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Question</th>
+<th>What we found</th>
+<th>How sure</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Does BLACKFRIDAY25 make money?</td>
+<td>The five days earned about $89,000 more gross profit than the baseline. The discount itself cost about $59,000 of it.</td>
+<td>In the simulator, sure: the date makes the uplift. In a real store, run a holdout test.</td>
+</tr>
+<tr class="even">
+<td>Do the weeks after dip?</td>
+<td>No pull-forward in orders placed. A small dip in kept orders from stockouts.</td>
+<td>Good, given a correct “planned” level.</td>
+</tr>
+<tr class="odd">
+<td>Does WELCOME10 buy loyalty?</td>
+<td>No.&nbsp;41% of both groups order again within a year.</td>
+<td>Good: 37,000 customers, one-point margin of error.</td>
+</tr>
+<tr class="even">
+<td>What is WELCOME10 costing?</td>
+<td>About $100,000 a year, for no visible effect.</td>
+<td>Good for the cost, open for new shoppers it may bring.</td>
+</tr>
+</tbody>
+</table>
+<p>The honest answer is often “test it”. Past data shows what happened, not what would have happened without the promotion.</p>
+</section>
+<section id="summary" class="level2" data-number="22.11">
+<h2 data-number="22.11" class="anchored" data-anchor-id="summary"><span class="header-section-number">22.11</span> Summary</h2>
+<ul>
+<li>Measure a promotion by gross margin: line amount minus unit cost times shipped quantity. Revenue and order counts hide the cost of the discount.</li>
+<li>A baseline window, the same weekdays two weeks earlier, gives the uplift, the incremental units and the incremental gross profit. It cannot say whether the date or the discount caused them.</li>
+<li>A discount <span class="math inline">\(d\)</span> takes a share <span class="math inline">\(d/m\)</span> of the gross profit per unit. The break-even uplift is <span class="math inline">\(u = d/(m-d)\)</span>. Low-margin categories such as tents need the most.</li>
+<li>Pull-forward shows up as a dip after the event. Compare orders placed, not kept orders, or stockouts will look like pull-forward.</li>
+<li>In our data, WELCOME10 shoppers come back at the same rate as others, so the code is a cost of about $100,000 a year.</li>
+<li>Price elasticity is the percentage change in quantity divided by the percentage change in price. One sale gives only a weak estimate. Compare with products not on sale.</li>
+<li>Check a spike in order values before you call it bunching. At Pinecrest, the spike at $99 is one product’s price.</li>
+<li>In the simulator, promo days have more orders by design, and prices never change otherwise. Real stores need holdout tests to separate the discount from the day.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="22.12">
+<h2 data-number="22.12" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">22.12</span> Try it yourself</h2>
+<ol type="1">
+<li>Repeat the baseline comparison for RAIN15, using the seven days one week earlier as the baseline. Measure only rain gear units. Is the incremental gross profit positive?</li>
+<li>Use <code>break_even_uplift</code> to find the largest discount that Tents can take if a promotion brings 40% more units. Then do the same for Sun and Bug.</li>
+<li>Change the WELCOME10 query to count the second order within 90 days instead of 365. Does the difference between the two groups change?</li>
+<li>In the free shipping what-if, replace the socks with the trekking umbrella (UMB-4004). Then look up its weight in <code>catalog()</code> and explain why the carrier cost could change the answer.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="22.13">
+<h2 data-number="22.13" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">22.13</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Promotion</td>
+<td>A temporary offer that lowers the price to make people buy</td>
+</tr>
+<tr class="even">
+<td>Promo code</td>
+<td>A word typed at checkout to get a discount</td>
+</tr>
+<tr class="odd">
+<td>Discount</td>
+<td>The amount or percentage taken off the list price</td>
+</tr>
+<tr class="even">
+<td>Gross margin</td>
+<td>Revenue minus the cost of the goods sold, often as a share of revenue</td>
+</tr>
+<tr class="odd">
+<td>Baseline</td>
+<td>What a normal period of the same length looks like</td>
+</tr>
+<tr class="even">
+<td>Uplift</td>
+<td>The relative increase over the baseline</td>
+</tr>
+<tr class="odd">
+<td>Incremental gross profit</td>
+<td>Gross profit earned because of the promotion, above the baseline</td>
+</tr>
+<tr class="even">
+<td>Effective discount</td>
+<td>The discount as a share of the list value of everything sold</td>
+</tr>
+<tr class="odd">
+<td>Pull-forward</td>
+<td>Purchases moved earlier by a promotion, so later weeks dip</td>
+</tr>
+<tr class="even">
+<td>Break-even uplift</td>
+<td>The extra units needed to keep the same gross profit after a discount</td>
+</tr>
+<tr class="odd">
+<td>Holdout group</td>
+<td>A random group that does not get the offer, to measure its true effect</td>
+</tr>
+<tr class="even">
+<td>Acquisition cost</td>
+<td>Money spent to win a new customer</td>
+</tr>
+<tr class="odd">
+<td>Standard error</td>
+<td>A measure of how much a number would change in another sample</td>
+</tr>
+<tr class="even">
+<td>Price elasticity</td>
+<td>Percentage change in quantity divided by percentage change in price</td>
+</tr>
+<tr class="odd">
+<td>Arc elasticity</td>
+<td>Elasticity measured against the midpoint of two observed points</td>
+</tr>
+<tr class="even">
+<td>Free shipping threshold</td>
+<td>The order value above which shipping is free</td>
+</tr>
+<tr class="odd">
+<td>Average order value (AOV)</td>
+<td>Merchandise revenue divided by the number of orders</td>
+</tr>
+<tr class="even">
+<td>Price point</td>
+<td>A common price, such as $99, where many orders land</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/ecommerce\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch21-funnel-abandoned-carts.html" class="pagination-link" aria-label="The checkout funnel and abandoned carts">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch23-dashboards-live-numbers.html" class="pagination-link" aria-label="Sales dashboards and live numbers">
+        <span class="nav-page-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Sales dashboards and live numbers</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

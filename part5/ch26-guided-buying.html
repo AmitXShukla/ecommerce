@@ -1,0 +1,2221 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>26&nbsp; Guided buying: product recommendations – E-commerce from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part5/ch27-who-will-buy-again.html" rel="next">
+<link href="../part5/ch25-items-bought-together.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-0e35be057da232af0e20742afdc89ea5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch24-forecasting-revenue.html">Part 5: ML for e-commerce</a></li><li class="breadcrumb-item"><a href="../part5/ch26-guided-buying.html"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Guided buying: product recommendations</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">E-commerce from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/ecommerce" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the process</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-black-friday.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The day the shop sold what it did not have</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-look-sales.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first look at sales data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-order-to-cash.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What is order to cash</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The order to cash data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-catalog-prices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The product catalog and prices</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Selling and collecting</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-customers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Customers and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-cart-checkout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The shopping cart and checkout</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-sales-orders-reservation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Sales orders and stock reservation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-pick-pack-ship.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Pick, pack and ship</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-invoices-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Invoices and revenue recognition</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-card-payments-payouts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Card payments, payouts and fees</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-returns-refunds.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Returns, refunds and credit memos</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-credit-collections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Credit, terms and collections</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-aging-tax-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Receivables aging, sales tax and statements</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Demand and stock</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-weather-holidays-events.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Weather, holidays and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-inventory-online.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Inventory for online selling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-sample-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Sample data: three years of online selling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Analytics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-postgres-sales-questions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Postgres and sales questions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-customer-cohorts-clv.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Customers: cohorts, RFM and lifetime value</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-funnel-abandoned-carts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-promotions-pricing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Promotions and pricing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-dashboards-live-numbers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Sales dashboards and live numbers</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for e-commerce</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch24-forecasting-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Forecasting revenue with weather and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-items-bought-together.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-guided-buying.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Guided buying: product recommendations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-who-will-buy-again.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Who will buy again</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-spotting-fraud.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Spotting fraud orders</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-late-payments-cash-forecast.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Late payments and the cash forecast</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-rest-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">A REST API for the online store</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same module in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#a-rainy-tuesday-in-seattle" id="toc-a-rainy-tuesday-in-seattle" class="nav-link active" data-scroll-target="#a-rainy-tuesday-in-seattle"><span class="header-section-number">26.1</span> A rainy Tuesday in Seattle</a></li>
+  <li><a href="#baskets-of-styles" id="toc-baskets-of-styles" class="nav-link" data-scroll-target="#baskets-of-styles"><span class="header-section-number">26.2</span> Baskets of styles</a></li>
+  <li><a href="#a-fair-test-replay-2025-day-by-day" id="toc-a-fair-test-replay-2025-day-by-day" class="nav-link" data-scroll-target="#a-fair-test-replay-2025-day-by-day"><span class="header-section-number">26.3</span> A fair test: replay 2025 day by day</a></li>
+  <li><a href="#recommender-1-most-popular" id="toc-recommender-1-most-popular" class="nav-link" data-scroll-target="#recommender-1-most-popular"><span class="header-section-number">26.4</span> Recommender 1: most popular</a></li>
+  <li><a href="#recommender-2-context" id="toc-recommender-2-context" class="nav-link" data-scroll-target="#recommender-2-context"><span class="header-section-number">26.5</span> Recommender 2: context</a></li>
+  <li><a href="#recommender-3-item-to-item" id="toc-recommender-3-item-to-item" class="nav-link" data-scroll-target="#recommender-3-item-to-item"><span class="header-section-number">26.6</span> Recommender 3: item to item</a></li>
+  <li><a href="#recommender-4-customer-to-customer" id="toc-recommender-4-customer-to-customer" class="nav-link" data-scroll-target="#recommender-4-customer-to-customer"><span class="header-section-number">26.7</span> Recommender 4: customer to customer</a></li>
+  <li><a href="#running-the-replay" id="toc-running-the-replay" class="nav-link" data-scroll-target="#running-the-replay"><span class="header-section-number">26.8</span> Running the replay</a></li>
+  <li><a href="#reading-the-scores-honestly" id="toc-reading-the-scores-honestly" class="nav-link" data-scroll-target="#reading-the-scores-honestly"><span class="header-section-number">26.9</span> Reading the scores honestly</a>
+  <ul class="collapse">
+  <li><a href="#do-shoppers-keep-their-size" id="toc-do-shoppers-keep-their-size" class="nav-link" data-scroll-target="#do-shoppers-keep-their-size"><span class="header-section-number">26.9.1</span> Do shoppers keep their size?</a></li>
+  </ul></li>
+  <li><a href="#business-rules-on-top-of-the-model" id="toc-business-rules-on-top-of-the-model" class="nav-link" data-scroll-target="#business-rules-on-top-of-the-model"><span class="header-section-number">26.10</span> Business rules on top of the model</a></li>
+  <li><a href="#following-the-money" id="toc-following-the-money" class="nav-link" data-scroll-target="#following-the-money"><span class="header-section-number">26.11</span> Following the money</a>
+  <ul class="collapse">
+  <li><a href="#one-recommended-add-on-into-the-ledger" id="toc-one-recommended-add-on-into-the-ledger" class="nav-link" data-scroll-target="#one-recommended-add-on-into-the-ledger"><span class="header-section-number">26.11.1</span> One recommended add-on, into the ledger</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">26.12</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">26.13</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">26.14</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch24-forecasting-revenue.html">Part 5: ML for e-commerce</a></li><li class="breadcrumb-item"><a href="../part5/ch26-guided-buying.html"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Guided buying: product recommendations</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch26" class="quarto-section-identifier"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Guided buying: product recommendations</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What a <strong>recommender</strong> is, and where an online store shows one: the home page, the product page and the cart.</li>
+<li>Four simple recommenders, each explained in plain words before the code: most popular, context (region, month and weather), item to item, and customer to customer.</li>
+<li>How to test recommenders fairly: replay 2025 day by day, so each guess uses only the past, and score <strong>hit rate at 5</strong> and <strong>coverage</strong>.</li>
+<li>Why the context recommender wins on our sample data, and why personal history usually matters much more in a real shop.</li>
+<li>How to put business rules on top of a model (stock, margin, cart, slow sellers), and how a recommended add-on flows into the general ledger.</li>
+</ul>
+<section id="a-rainy-tuesday-in-seattle" class="level2" data-number="26.1">
+<h2 data-number="26.1" class="anchored" data-anchor-id="a-rainy-tuesday-in-seattle"><span class="header-section-number">26.1</span> A rainy Tuesday in Seattle</h2>
+<p>It is a wet morning in November 2025. A shopper in Seattle opens the Pinecrest Outfitters website on a phone. The home page has room for five products. Which five should it show?</p>
+<p>The shopper taps the Cascade rain jacket. The product page also has a row of five: “Goes well with”. Then the jacket goes into the cart, and the cart page has one more row: “Don’t forget”. That is three places, fifteen slots, and a few seconds of the shopper’s attention.</p>
+<p>The merchandising team wants every slot to help the shopper find what they need. The first edition of this book called this <strong>guided buying</strong>. It listed guided buying by weather, by event, and a “biased” version that pushes promoted items. Today most people call the tool behind it a <strong>recommender</strong>: a program that picks a short list of items for one shopper at one moment.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Page</th>
+<th>What the shopper is doing</th>
+<th>What we know</th>
+<th>Recommender that fits</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Home page</td>
+<td>Just arrived, browsing</td>
+<td>Region, date, weather, maybe past orders</td>
+<td>Most popular, context, customer to customer</td>
+</tr>
+<tr class="even">
+<td>Product page</td>
+<td>Looking at one item</td>
+<td>The item on the screen</td>
+<td>Item to item</td>
+</tr>
+<tr class="odd">
+<td>Cart</td>
+<td>About to pay</td>
+<td>Every item in the cart</td>
+<td>Item to item, with rules</td>
+</tr>
+</tbody>
+</table>
+<p>We build four recommenders in this chapter, from the simplest to the most personal. Then we test them on 2025, add the rules a real store needs, and follow one recommended add-on into the ledger.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-ch26-flow" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch26-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-ch26-flow">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A["Page view: home, product or cart"] --&gt; B["Context: region, month, weather"]
+    A --&gt; C["Shopper: past orders, cart"]
+    B --&gt; D["Model scores all 30 styles"]
+    C --&gt; D
+    D --&gt; E["Rules: in stock, not in cart, margin on ties, one slow seller"]
+    E --&gt; F["Top 5 on the page"]
+    F --&gt; G["Add to cart, checkout, fulfill"]
+    G --&gt; H["Journal entries: sales, COGS, tax"]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch26-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;26.1: Guided buying: a model scores every style, business rules filter and reorder the list, and the shop shows the top five. An add-on that sells flows into the ledger.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="baskets-of-styles" class="level2" data-number="26.2">
+<h2 data-number="26.2" class="anchored" data-anchor-id="baskets-of-styles"><span class="header-section-number">26.2</span> Baskets of styles</h2>
+<p>A shopper sees a <strong>style</strong> on the website, such as “Cascade rain jacket”, and then picks a size (<a href="../part1/ch06-catalog-prices.html" class="quarto-xref"><span>Chapter 6</span></a>). So we recommend styles, not SKUs. Pinecrest sells 30 styles in 42 SKUs. One <strong>basket</strong> is the set of styles in one web order.</p>
+<div id="b6f9dfb7" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date, datetime</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c <span class="im">import</span> Customer</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.geo <span class="im">import</span> home_location</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.sample_data <span class="im">import</span> new_pinecrest</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.simulate <span class="im">import</span> cached_simulation</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.charts <span class="im">import</span> use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.width"</span>, <span class="dv">120</span>)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.max_columns"</span>, <span class="dv">12</span>)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.float_format"</span>, <span class="st">"</span><span class="sc">{:,.3f}</span><span class="st">"</span>.<span class="bu">format</span>)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>sim <span class="op">=</span> cached_simulation()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters and its 56,139 web customers are not real. The orders come from the simulator in <a href="../part3/ch18-sample-data.html" class="quarto-xref"><span>Chapter 18</span></a>. It plays out three years day by day. Each day and region gets a set of product weights from popularity, the season, the weather (rain, snow, cold snaps, heat) and local events. Shoppers come back at their own pace, from their own state. Real ERP data has the same tables and the same kinds of patterns, so everything you learn here works on real data too. One thing is missing on purpose, and it matters a lot in this chapter: the simulated shoppers have no personal taste. We look at that closely below.</p>
+</div>
+</div>
+<p>We keep web orders that are not fraud and not cancelled, and lines with at least one unit shipped or waiting. Each line gets its style. <code>bk</code> holds one row per order and style.</p>
+<div id="7543ff8b" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>prod <span class="op">=</span> sim[<span class="st">"products"</span>]</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>styles <span class="op">=</span> prod.drop_duplicates(<span class="st">"style_id"</span>).set_index(<span class="st">"style_id"</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>styles[<span class="st">"name"</span>] <span class="op">=</span> styles.name.<span class="bu">str</span>.replace(<span class="vs">r", (S|M|L|XL|8|9|10|11)$"</span>, <span class="st">""</span>, regex<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>styles[<span class="st">"margin"</span>] <span class="op">=</span> styles.list_price <span class="op">-</span> styles.unit_cost        <span class="co"># dollars per unit at list price</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>STYLES <span class="op">=</span> <span class="bu">list</span>(styles.index)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>S <span class="op">=</span> <span class="bu">len</span>(STYLES)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>s_of <span class="op">=</span> {s: i <span class="cf">for</span> i, s <span class="kw">in</span> <span class="bu">enumerate</span>(STYLES)}                    <span class="co"># style id -&gt; column number</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>oh, ol <span class="op">=</span> sim[<span class="st">"order_header"</span>], sim[<span class="st">"order_line"</span>]</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>web <span class="op">=</span> oh[(oh.channel <span class="op">==</span> <span class="st">"web"</span>) <span class="op">&amp;</span> <span class="op">~</span>oh.is_fraud <span class="op">&amp;</span> (oh.status <span class="op">!=</span> <span class="st">"cancelled"</span>)]</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> ol[ol.qty <span class="op">&gt;</span> ol.qty_cancelled].merge(</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    web[[<span class="st">"order_id"</span>, <span class="st">"order_date"</span>, <span class="st">"customer_id"</span>, <span class="st">"region"</span>, <span class="st">"ship_to_state"</span>, <span class="st">"new_customer"</span>]],</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    on<span class="op">=</span><span class="st">"order_id"</span>)</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>lines[<span class="st">"s"</span>] <span class="op">=</span> lines.sku.<span class="bu">map</span>(prod.set_index(<span class="st">"sku"</span>).style_id).<span class="bu">map</span>(s_of)</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>bk <span class="op">=</span> lines.drop_duplicates([<span class="st">"order_id"</span>, <span class="st">"s"</span>]).copy()</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>web<span class="sc">.</span>order_id<span class="sc">.</span>nunique()<span class="sc">:,}</span><span class="ss"> web orders, </span><span class="sc">{</span><span class="bu">len</span>(bk)<span class="sc">:,}</span><span class="ss"> order-style rows, </span><span class="sc">{</span>S<span class="sc">}</span><span class="ss"> styles"</span>)</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>bk<span class="sc">.</span>groupby(<span class="st">'order_id'</span>)<span class="sc">.</span>s<span class="sc">.</span>size()<span class="sc">.</span>mean()<span class="sc">:.2f}</span><span class="ss"> styles per order on average"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>111,131 web orders, 193,132 order-style rows, 30 styles
+1.74 styles per order on average</code></pre>
+</div>
+</div>
+<p>A basket is small. Most orders hold one or two styles. That is normal for an outdoor store, and it is why a recommendation can add real value: there is room in the box for one more thing.</p>
+<p>Each order also needs its context: the region, the month and the weather in that region on the order day. We sort each region-day into one of four <strong>weather states</strong>, checked in this order: snow, rain, cold (8 °F or more below normal, as in <a href="../part3/ch16-weather-holidays-events.html" class="quarto-xref"><span>Chapter 16</span></a>), else dry.</p>
+<div id="d0163a06" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>REGIONS <span class="op">=</span> [<span class="st">"West"</span>, <span class="st">"Mountain"</span>, <span class="st">"Midwest"</span>, <span class="st">"South"</span>, <span class="st">"Northeast"</span>]</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>WEATHER <span class="op">=</span> [<span class="st">"dry"</span>, <span class="st">"rain"</span>, <span class="st">"snow"</span>, <span class="st">"cold"</span>]</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>wx <span class="op">=</span> sim[<span class="st">"weather"</span>].copy()</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>wx[<span class="st">"wstate"</span>] <span class="op">=</span> np.select([wx.snow, wx.rain, wx.temp_anomaly_f <span class="op">&lt;=</span> <span class="op">-</span><span class="dv">8</span>], [<span class="st">"snow"</span>, <span class="st">"rain"</span>, <span class="st">"cold"</span>], <span class="st">"dry"</span>)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>wx_state <span class="op">=</span> wx.set_index([<span class="st">"date"</span>, <span class="st">"region"</span>]).wstate</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>bk[<span class="st">"wstate"</span>] <span class="op">=</span> [wx_state[(d, r)] <span class="cf">for</span> d, r <span class="kw">in</span> <span class="bu">zip</span>(bk.order_date, bk.region)]</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>bk[<span class="st">"r"</span>] <span class="op">=</span> bk.region.<span class="bu">map</span>(REGIONS.index)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>bk[<span class="st">"m"</span>] <span class="op">=</span> bk.order_date.dt.month <span class="op">-</span> <span class="dv">1</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>bk[<span class="st">"k"</span>] <span class="op">=</span> bk.wstate.<span class="bu">map</span>(WEATHER.index)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>customers <span class="op">=</span> np.sort(bk.customer_id.unique())</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>bk[<span class="st">"c"</span>] <span class="op">=</span> np.searchsorted(customers, bk.customer_id)            <span class="co"># customer row number</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>wx.wstate.value_counts(normalize<span class="op">=</span><span class="va">True</span>).<span class="bu">round</span>(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="3">
+<pre><code>wstate
+dry    0.628
+rain   0.263
+cold   0.074
+snow   0.035
+Name: proportion, dtype: float64</code></pre>
+</div>
+</div>
+<p>Most region-days are dry. Rain comes on about one day in four. Snow is rare, but it moves snow gear a lot.</p>
+</section>
+<section id="a-fair-test-replay-2025-day-by-day" class="level2" data-number="26.3">
+<h2 data-number="26.3" class="anchored" data-anchor-id="a-fair-test-replay-2025-day-by-day"><span class="header-section-number">26.3</span> A fair test: replay 2025 day by day</h2>
+<p>Before we build anything, we decide how to score it. Here is the test.</p>
+<ol type="1">
+<li>Take web orders from 2025 placed by <strong>returning customers</strong>: shoppers who ordered before. We take a random sample of 3,000 of them, so the test runs fast.</li>
+<li>For each order, pretend the shopper just opened the home page on the order day. Each recommender picks 5 styles, using <strong>only data from before that day</strong>.</li>
+<li>If at least one of the 5 styles is in the order, it is a <strong>hit</strong>.</li>
+</ol>
+<p>This is a split by time, as in every chapter of Part 5. We never let a model see the future. In a store, a recommender only knows yesterday’s sales, so the test must work the same way.</p>
+<p><span class="math display">\[
+\text{HR@5} = \frac{1}{N}\sum_{o=1}^{N} \mathbb{1}\left[\, R_o \cap B_o \neq \emptyset \,\right]
+\]</span></p>
+<ul>
+<li><span class="math inline">\(N\)</span> is the number of test orders, here 3,000.</li>
+<li><span class="math inline">\(R_o\)</span> is the set of 5 styles recommended before order <span class="math inline">\(o\)</span>.</li>
+<li><span class="math inline">\(B_o\)</span> is the set of styles the shopper really bought in order <span class="math inline">\(o\)</span>.</li>
+<li><span class="math inline">\(\mathbb{1}[\dots]\)</span> is 1 when the two sets share at least one style, else 0.</li>
+</ul>
+<p>Hit rate alone can fool us. A recommender that shows the same five best sellers to everyone gets a decent hit rate and never helps anyone find the other 25 styles. So we also count <strong>coverage</strong>: how many different styles a recommender shows across all test orders. The highest possible coverage here is 30.</p>
+<p>To keep the test honest, we keep all counts in one <code>History</code> object. It starts with 2023 and 2024. Then we walk through 2025 one day at a time: first we ask the recommenders about that day’s test orders, and only then do we add that day’s orders to the history.</p>
+<div id="1bb8c7c2" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> History:</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Everything the shop has seen so far, as counts. Recommenders read only this."""</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>):</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.pop <span class="op">=</span> np.zeros(S)                       <span class="co"># orders that hold each style</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.rm <span class="op">=</span> np.zeros((<span class="dv">5</span>, <span class="dv">12</span>, S))               <span class="co"># ... by region and month</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.wk <span class="op">=</span> np.zeros((<span class="dv">4</span>, S))                   <span class="co"># ... by weather state</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.wk_expected <span class="op">=</span> np.zeros((<span class="dv">4</span>, S))          <span class="co"># what region and month alone predict</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.co <span class="op">=</span> np.zeros((S, S))                   <span class="co"># orders that hold both styles</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.n_orders <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.cust <span class="op">=</span> np.zeros((<span class="bu">len</span>(customers), S), np.float32)   <span class="co"># customer x style counts</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.norm <span class="op">=</span> np.zeros(<span class="bu">len</span>(customers), np.float32)</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.last <span class="op">=</span> {}                               <span class="co"># customer -&gt; styles of the last order</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>The <code>add</code> method takes new order-style rows and updates every count. The one line that needs a word is <code>wk_expected</code>. It holds how often each style <em>would</em> sell in those weather states if only the region and month mattered. We use it in a moment to measure the weather’s own effect.</p>
+<div id="3a086a6e" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> add(<span class="va">self</span>, rows):</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    np.add.at(<span class="va">self</span>.pop, rows.s.values, <span class="dv">1</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    np.add.at(<span class="va">self</span>.rm, (rows.r.values, rows.m.values, rows.s.values), <span class="dv">1</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    np.add.at(<span class="va">self</span>.wk, (rows.k.values, rows.s.values), <span class="dv">1</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (r, m, k), n <span class="kw">in</span> rows.groupby([<span class="st">"r"</span>, <span class="st">"m"</span>, <span class="st">"k"</span>]).size().items():</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.wk_expected[k] <span class="op">+=</span> n <span class="op">*</span> <span class="va">self</span>.rm[r, m] <span class="op">/</span> <span class="va">self</span>.rm[r, m].<span class="bu">sum</span>()</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    X <span class="op">=</span> pd.crosstab(rows.order_id, rows.s).reindex(columns<span class="op">=</span><span class="bu">range</span>(S), fill_value<span class="op">=</span><span class="dv">0</span>).values</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.co <span class="op">+=</span> X.T <span class="op">@</span> X                               <span class="co"># one-hot baskets -&gt; pair counts</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.n_orders <span class="op">+=</span> <span class="bu">len</span>(X)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    np.add.at(<span class="va">self</span>.cust, (rows.c.values, rows.s.values), <span class="dv">1</span>)</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    seen <span class="op">=</span> np.unique(rows.c.values)</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.norm[seen] <span class="op">=</span> np.linalg.norm(<span class="va">self</span>.cust[seen], axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    last <span class="op">=</span> rows[rows.order_date <span class="op">==</span> rows.groupby(<span class="st">"c"</span>).order_date.transform(<span class="st">"max"</span>)]</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.last.update(last.groupby(<span class="st">"c"</span>).s.agg(<span class="bu">set</span>).to_dict())</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>History.add <span class="op">=</span> add</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><code>X.T @ X</code> is the pair count trick from <a href="ch25-items-bought-together.html" class="quarto-xref"><span>Chapter 25</span></a>: with one row per basket and a 1 for each style in it, the product counts, for every pair of styles, the baskets that hold both.</p>
+<p>Now the test cases. Each case has the context of one order, the styles the shopper bought (<code>target</code>) and the styles already on the screen or in the cart (<code>cart</code>). On the home page the cart is empty.</p>
+<div id="c3ed7ca7" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>returning_2025 <span class="op">=</span> bk[(bk.order_date <span class="op">&gt;=</span> <span class="st">"2025-01-01"</span>) <span class="op">&amp;</span> <span class="op">~</span>bk.new_customer]</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>test_ids <span class="op">=</span> returning_2025.order_id.drop_duplicates().sample(<span class="dv">3000</span>, random_state<span class="op">=</span><span class="dv">26</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>first <span class="op">=</span> returning_2025.drop_duplicates(<span class="st">"order_id"</span>).set_index(<span class="st">"order_id"</span>)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>home_cases <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"order_id"</span>: test_ids.values,</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"day"</span>: first.loc[test_ids, <span class="st">"order_date"</span>].values,</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"r"</span>: first.loc[test_ids, <span class="st">"r"</span>].values, <span class="st">"m"</span>: first.loc[test_ids, <span class="st">"m"</span>].values,</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"k"</span>: first.loc[test_ids, <span class="st">"k"</span>].values, <span class="st">"c"</span>: first.loc[test_ids, <span class="st">"c"</span>].values,</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"state"</span>: first.loc[test_ids, <span class="st">"ship_to_state"</span>].values,</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"target"</span>: returning_2025.groupby(<span class="st">"order_id"</span>).s.agg(<span class="bu">frozenset</span>).loc[test_ids].values})</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>home_cases[<span class="st">"cart"</span>] <span class="op">=</span> [<span class="bu">frozenset</span>()] <span class="op">*</span> <span class="bu">len</span>(home_cases)</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>home_cases.head(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="6">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">order_id</th>
+<th data-quarto-table-cell-role="th">day</th>
+<th data-quarto-table-cell-role="th">r</th>
+<th data-quarto-table-cell-role="th">m</th>
+<th data-quarto-table-cell-role="th">k</th>
+<th data-quarto-table-cell-role="th">c</th>
+<th data-quarto-table-cell-role="th">state</th>
+<th data-quarto-table-cell-role="th">target</th>
+<th data-quarto-table-cell-role="th">cart</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>SO-25097172</td>
+<td>2025-09-04</td>
+<td>3</td>
+<td>8</td>
+<td>0</td>
+<td>9358</td>
+<td>ID</td>
+<td>frozenset({12})</td>
+<td>frozenset()</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>SO-25074534</td>
+<td>2025-02-19</td>
+<td>4</td>
+<td>1</td>
+<td>1</td>
+<td>27708</td>
+<td>MI</td>
+<td>frozenset({16, 9, 24, 8})</td>
+<td>frozenset()</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>SO-25095722</td>
+<td>2025-08-22</td>
+<td>1</td>
+<td>7</td>
+<td>0</td>
+<td>43619</td>
+<td>FL</td>
+<td>frozenset({25, 10, 23})</td>
+<td>frozenset()</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The replay function walks through 2025 and returns the 5 styles each recommender picked for each case. It is the only place where time moves.</p>
+<div id="af8cd505" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> replay(cases, recommenders, start<span class="op">=</span><span class="st">"2025-01-01"</span>, end<span class="op">=</span><span class="st">"2025-12-31"</span>):</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    h <span class="op">=</span> History()</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    h.add(bk[bk.order_date <span class="op">&lt;</span> start])</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    picks <span class="op">=</span> {name: [<span class="va">None</span>] <span class="op">*</span> <span class="bu">len</span>(cases) <span class="cf">for</span> name <span class="kw">in</span> recommenders}</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    by_day <span class="op">=</span> cases.reset_index(drop<span class="op">=</span><span class="va">True</span>).groupby(<span class="st">"day"</span>).groups</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> day <span class="kw">in</span> pd.date_range(start, end):</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> by_day.get(day, []):</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>            ctx <span class="op">=</span> cases.iloc[i]</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> name, rec <span class="kw">in</span> recommenders.items():</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>                picks[name][i] <span class="op">=</span> rec(h, ctx)</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>        h.add(bk[bk.order_date <span class="op">==</span> day])              <span class="co"># only now does the day become the past</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pd.DataFrame(picks)</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> score(cases, picks):</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    hits <span class="op">=</span> {n: [<span class="bu">len</span>(<span class="bu">set</span>(p) <span class="op">&amp;</span> t) <span class="op">&gt;</span> <span class="dv">0</span> <span class="cf">for</span> p, t <span class="kw">in</span> <span class="bu">zip</span>(picks[n], cases.target)] <span class="cf">for</span> n <span class="kw">in</span> picks}</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pd.DataFrame({<span class="st">"hit_rate_at_5"</span>: pd.DataFrame(hits).mean(),</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>                         <span class="st">"coverage"</span>: [picks[n].explode().nunique() <span class="cf">for</span> n <span class="kw">in</span> picks]})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><code>top()</code> is a small helper every recommender uses: it takes one score per style and returns the best <code>k</code>, skipping any style we must not show.</p>
+<div id="5dfb3208" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> top(scores, k<span class="op">=</span><span class="dv">5</span>, skip<span class="op">=</span>()):</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    scores <span class="op">=</span> np.asarray(scores, <span class="bu">float</span>).copy()</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    scores[<span class="bu">list</span>(skip)] <span class="op">=</span> <span class="op">-</span>np.inf</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">list</span>(np.argsort(<span class="op">-</span>scores, kind<span class="op">=</span><span class="st">"stable"</span>)[:k])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="recommender-1-most-popular" class="level2" data-number="26.4">
+<h2 data-number="26.4" class="anchored" data-anchor-id="recommender-1-most-popular"><span class="header-section-number">26.4</span> Recommender 1: most popular</h2>
+<p>The <strong>baseline</strong> is the simplest recommender that could work: show the five styles that appear in the most orders so far. Everyone sees the same list. Every other recommender must beat it, or it is not worth its code.</p>
+<div id="ccf9809c" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> rec_popular(h, ctx):</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> top(h.pop, skip<span class="op">=</span>ctx[<span class="st">"cart"</span>])</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>h_2024 <span class="op">=</span> History()</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>h_2024.add(bk[bk.order_date <span class="op">&lt;</span> <span class="st">"2025-01-01"</span>])</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>styles.name.iloc[rec_popular(h_2024, {<span class="st">"cart"</span>: []})].tolist()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<pre><code>['Cascade rain jacket',
+ 'Summit 650 down jacket',
+ 'Merino hiking socks, 2 pack',
+ 'Packable rain poncho',
+ 'Insulated bottle, 32 oz']</code></pre>
+</div>
+</div>
+<p>These are the five best sellers of 2023 and 2024. Each has a high base popularity in the catalog, and two of them sell all year round.</p>
+</section>
+<section id="recommender-2-context" class="level2" data-number="26.5">
+<h2 data-number="26.5" class="anchored" data-anchor-id="recommender-2-context"><span class="header-section-number">26.5</span> Recommender 2: context</h2>
+<p>The context recommender asks: what sells <strong>here, this month, in this weather</strong>? It builds the score in two steps.</p>
+<ol type="1">
+<li>Start with each style’s share of orders in the shopper’s region and calendar month, from earlier years and earlier days of this month.</li>
+<li>Multiply by the <strong>weather lift</strong>: how much more (or less) the style sells in today’s weather state than region and month alone predict.</li>
+</ol>
+<p><span class="math display">\[
+\text{score}(s) = \underbrace{\frac{n_{r,m,s} + 1}{n_{r,m} + S}}_{\text{region and month share}}
+\times \underbrace{\frac{n_{w,s} + 1}{e_{w,s} + 1}}_{\text{weather lift}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(s\)</span> is a style, <span class="math inline">\(r\)</span> the shopper’s region, <span class="math inline">\(m\)</span> the month and <span class="math inline">\(w\)</span> today’s weather state there.</li>
+<li><span class="math inline">\(n_{r,m,s}\)</span> counts past orders in region <span class="math inline">\(r\)</span> and month <span class="math inline">\(m\)</span> that hold style <span class="math inline">\(s\)</span>. <span class="math inline">\(n_{r,m}\)</span> is the sum over all styles.</li>
+<li><span class="math inline">\(S = 30\)</span> is the number of styles. The <span class="math inline">\(+1\)</span> and <span class="math inline">\(+S\)</span> keep a style with no sales yet from getting a share of exactly zero. This is called <strong>smoothing</strong>.</li>
+<li><span class="math inline">\(n_{w,s}\)</span> counts past orders on days with weather <span class="math inline">\(w\)</span> that hold style <span class="math inline">\(s\)</span>, and <span class="math inline">\(e_{w,s}\)</span> is how many we expected from region and month alone (<code>wk_expected</code>).</li>
+</ul>
+<p>The weather lift is the same idea as the fair lift of <a href="../part3/ch16-weather-holidays-events.html" class="quarto-xref"><span>Chapter 16</span></a>. Rain falls more often in winter in the West, so a simple “rain day versus dry day” ratio would mix rain with winter. Comparing with the region-and-month expectation keeps the season out of the weather lift.</p>
+<div id="263db54e" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> context_scores(h, ctx):</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    share <span class="op">=</span> (h.rm[ctx[<span class="st">"r"</span>], ctx[<span class="st">"m"</span>]] <span class="op">+</span> <span class="dv">1</span>) <span class="op">/</span> (h.rm[ctx[<span class="st">"r"</span>], ctx[<span class="st">"m"</span>]].<span class="bu">sum</span>() <span class="op">+</span> S)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    weather_lift <span class="op">=</span> (h.wk[ctx[<span class="st">"k"</span>]] <span class="op">+</span> <span class="dv">1</span>) <span class="op">/</span> (h.wk_expected[ctx[<span class="st">"k"</span>]] <span class="op">+</span> <span class="dv">1</span>)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> share <span class="op">*</span> weather_lift</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> rec_context(h, ctx):</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> top(context_scores(h, ctx), skip<span class="op">=</span>ctx[<span class="st">"cart"</span>])</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>seattle <span class="op">=</span> {<span class="st">"r"</span>: <span class="dv">0</span>, <span class="st">"m"</span>: <span class="dv">10</span>, <span class="st">"k"</span>: WEATHER.index(<span class="st">"rain"</span>), <span class="st">"cart"</span>: []}   <span class="co"># West, November, rain</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>styles.name.iloc[rec_context(h_2024, seattle)].tolist()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="10">
+<pre><code>['Cascade rain jacket',
+ 'Packable rain poncho',
+ 'Cascade rain pants',
+ 'Summit 650 down jacket',
+ 'Trekking umbrella']</code></pre>
+</div>
+</div>
+<p>For a rainy November day in the West, the list changes. Four of the five are rain gear, and the down jacket stays because November is a cold month. The chart shows the weather lift that the history learned from 2023 and 2024, by category.</p>
+<div id="cell-fig-ch26-weather-lift" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>lift_style <span class="op">=</span> (h_2024.wk <span class="op">+</span> <span class="dv">1</span>) <span class="op">/</span> (h_2024.wk_expected <span class="op">+</span> <span class="dv">1</span>)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>lift_cat <span class="op">=</span> pd.DataFrame(lift_style.T, index<span class="op">=</span>styles.category, columns<span class="op">=</span>WEATHER).groupby(level<span class="op">=</span><span class="dv">0</span>).mean()</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">4.2</span>))</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>im <span class="op">=</span> ax.imshow(lift_cat.values, cmap<span class="op">=</span><span class="st">"RdPu"</span>, vmin<span class="op">=</span><span class="fl">0.6</span>, vmax<span class="op">=</span><span class="fl">1.8</span>, aspect<span class="op">=</span><span class="st">"auto"</span>)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">range</span>(<span class="dv">4</span>), WEATHER)</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(<span class="bu">range</span>(<span class="bu">len</span>(lift_cat)), lift_cat.index)</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i, j), v <span class="kw">in</span> np.ndenumerate(lift_cat.values):</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    ax.text(j, i, <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.2f}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>,</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>            color<span class="op">=</span><span class="st">"white"</span> <span class="cf">if</span> v <span class="op">&gt;</span> <span class="fl">1.45</span> <span class="cf">else</span> <span class="st">"#3b3042"</span>)</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>ax.grid(<span class="va">False</span>)</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Weather lift by category and weather state"</span>)</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>fig.colorbar(im, ax<span class="op">=</span>ax, label<span class="op">=</span><span class="st">"Weather lift"</span>)</span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch26-weather-lift" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch26-weather-lift-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch26-guided-buying_files/figure-html/fig-ch26-weather-lift-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch26-weather-lift-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;26.2: Weather lift by category, learned from 2023 and 2024. 1.0 means the weather changes nothing beyond the region and month. Rain lifts rain gear, snow lifts snow gear and insulation.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Snow lifts snow gear by about 70%, rain lifts rain gear by about half, and a cold snap lifts insulation by about a quarter. On dry days rain gear sells about 20% less than usual. The other categories lose a little share on wet days, because the rain gear takes it. These lifts are smaller than the day-level lifts of <a href="../part3/ch16-weather-holidays-events.html" class="quarto-xref"><span>Chapter 16</span></a>, because here we measure each style’s <em>share</em> of the orders, and shares must add up to the whole. The model did not get these numbers from a rule book. It counted them in the order history.</p>
+</section>
+<section id="recommender-3-item-to-item" class="level2" data-number="26.6">
+<h2 data-number="26.6" class="anchored" data-anchor-id="recommender-3-item-to-item"><span class="header-section-number">26.6</span> Recommender 3: item to item</h2>
+<p>The item-to-item recommender answers the product page question: “Shoppers who bought this also bought…”. It uses the pair counts in <code>h.co</code> and the <strong>lift</strong> of each pair, which <a href="ch25-items-bought-together.html" class="quarto-xref"><span>Chapter 25</span></a> explains in detail.</p>
+<p><span class="math display">\[
+\text{lift}(a, b) = \frac{n_{ab} \cdot N}{n_a \cdot n_b}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(n_{ab}\)</span> is the number of baskets that hold both styles <span class="math inline">\(a\)</span> and <span class="math inline">\(b\)</span>.</li>
+<li><span class="math inline">\(n_a\)</span> and <span class="math inline">\(n_b\)</span> are the baskets that hold each style, and <span class="math inline">\(N\)</span> is the number of baskets.</li>
+<li>A lift of 1 means the two styles meet as often as chance predicts. Above 1, they go together.</li>
+</ul>
+<p>The <strong>seed</strong> is the style on the screen, or the styles in the cart. On the home page a returning shopper has no cart yet, so we use the styles of their last order: “Because you bought…”. The score of a style is its average lift with the seed styles. Seed styles are never recommended.</p>
+<div id="a6e6abd7" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lift_matrix(h):</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> np.diag(h.co)</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    L <span class="op">=</span> h.co <span class="op">*</span> h.n_orders <span class="op">/</span> np.outer(n, n)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    np.fill_diagonal(L, <span class="dv">0</span>)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> L</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> rec_item(h, ctx):</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    seed <span class="op">=</span> <span class="bu">set</span>(ctx[<span class="st">"cart"</span>]) <span class="kw">or</span> h.last.get(ctx[<span class="st">"c"</span>], <span class="bu">set</span>())</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> seed:</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> rec_popular(h, ctx)</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> top(lift_matrix(h)[<span class="bu">list</span>(seed)].mean(axis<span class="op">=</span><span class="dv">0</span>), skip<span class="op">=</span>seed <span class="op">|</span> <span class="bu">set</span>(ctx[<span class="st">"cart"</span>]))</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>jacket <span class="op">=</span> s_of[<span class="st">"RJK-4001"</span>]</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>styles.name.iloc[rec_item(h_2024, {<span class="st">"cart"</span>: [jacket], <span class="st">"c"</span>: <span class="op">-</span><span class="dv">1</span>})].tolist()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<pre><code>['Trekking umbrella',
+ 'Packable rain poncho',
+ 'Cascade rain pants',
+ 'Camp lantern',
+ 'Summit 50L backpack']</code></pre>
+</div>
+</div>
+<p>On the jacket page, the top three partners are other rain styles. The last two, a lantern and a backpack, look like noise. Do any of these really belong together? Before we look, one warning. Most baskets hold a single style, and a one-style basket can never hold a pair. So even when two styles have no link at all, they meet less often than the simple chance formula says. We can compute that “no link” level from the basket sizes alone.</p>
+<div id="6af8c3de" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>k <span class="op">=</span> bk.groupby(<span class="st">"order_id"</span>).s.size()</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>no_link <span class="op">=</span> (k <span class="op">*</span> (k <span class="op">-</span> <span class="dv">1</span>)).mean() <span class="op">/</span> k.mean() <span class="op">**</span> <span class="dv">2</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Lift of two unrelated styles with our basket sizes: about </span><span class="sc">{</span>no_link<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Lift of two unrelated styles with our basket sizes: about 0.78</code></pre>
+</div>
+</div>
+<p>So in our data a lift of about 0.8 means “no link”, not 1. <a href="#fig-ch26-pair-lift" class="quarto-xref">Figure&nbsp;<span>26.3</span></a> shows the lift between categories.</p>
+<div id="cell-fig-ch26-pair-lift" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>L <span class="op">=</span> pd.DataFrame(lift_matrix(h_2024), index<span class="op">=</span>styles.category, columns<span class="op">=</span>styles.category)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>L <span class="op">=</span> L.replace(<span class="dv">0</span>, np.nan).T.groupby(level<span class="op">=</span><span class="dv">0</span>).mean().T.groupby(level<span class="op">=</span><span class="dv">0</span>).mean()</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="dv">5</span>))</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>im <span class="op">=</span> ax.imshow(L.values, cmap<span class="op">=</span><span class="st">"RdPu"</span>, vmin<span class="op">=</span><span class="fl">0.5</span>, vmax<span class="op">=</span><span class="fl">1.2</span>)</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">range</span>(<span class="bu">len</span>(L)), L.columns, rotation<span class="op">=</span><span class="dv">60</span>, ha<span class="op">=</span><span class="st">"right"</span>)</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(<span class="bu">range</span>(<span class="bu">len</span>(L)), L.index)</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>ax.grid(<span class="va">False</span>)</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Lift between categories"</span>)</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>fig.colorbar(im, ax<span class="op">=</span>ax, label<span class="op">=</span><span class="st">"Average lift"</span>)</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch26-pair-lift" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch26-pair-lift-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch26-guided-buying_files/figure-html/fig-ch26-pair-lift-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch26-pair-lift-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;26.3: Average lift between categories, 2023 and 2024. Styles of the same season go together (winter with winter, summer with summer) and winter and summer styles avoid each other. No pair is far above the no-link level.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The pattern is the season. Snow gear goes with insulation because both sell in winter, and tents go with camp kitchen because both sell in summer. Winter and summer styles meet less often than unrelated styles would. The highest category lifts are only a little above 1, against a no-link level of about 0.8. No pair is close to the strong pairs a real store sees, like a stove and fuel, or boots and socks. <a href="ch25-items-bought-together.html" class="quarto-xref"><span>Chapter 25</span></a> explains why: the simulator picks each item of a basket on its own, given the day.</p>
+</section>
+<section id="recommender-4-customer-to-customer" class="level2" data-number="26.7">
+<h2 data-number="26.7" class="anchored" data-anchor-id="recommender-4-customer-to-customer"><span class="header-section-number">26.7</span> Recommender 4: customer to customer</h2>
+<p>The last recommender is the most personal. For a returning shopper it asks: <strong>which shoppers bought like this one, and what else did they buy?</strong> This is called <strong>collaborative filtering</strong>. We describe each customer by a row of 30 numbers: how many orders held each style. Two customers are similar when their rows point in the same direction. We measure that with <strong>cosine similarity</strong>.</p>
+<p><span class="math display">\[
+\cos(u, v) = \frac{\sum_{s} u_s v_s}{\sqrt{\sum_s u_s^2}\,\sqrt{\sum_s v_s^2}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(u\)</span> and <span class="math inline">\(v\)</span> are the style rows of two customers. <span class="math inline">\(u_s\)</span> is how many of <span class="math inline">\(u\)</span>’s orders held style <span class="math inline">\(s\)</span>.</li>
+<li>The top is large when both bought the same styles. The bottom divides by the length of each row, so a customer with many orders does not look similar to everyone.</li>
+<li>The result runs from 0 (nothing in common) to 1 (the same mix of styles).</li>
+</ul>
+<p>We take the 50 most similar customers, the <strong>neighbours</strong>. Each style gets the sum of the neighbours’ counts, weighted by how similar each neighbour is. Styles the shopper already bought are skipped: they already have them.</p>
+<div id="f23fb923" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> rec_c2c(h, ctx, n_neighbours<span class="op">=</span><span class="dv">50</span>):</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>    c <span class="op">=</span> ctx[<span class="st">"c"</span>]</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>    me <span class="op">=</span> h.cust[c]</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> me.<span class="bu">sum</span>() <span class="op">==</span> <span class="dv">0</span>:                                  <span class="co"># no history yet: fall back</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> rec_popular(h, ctx)</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>    sims <span class="op">=</span> (h.cust <span class="op">@</span> me) <span class="op">/</span> (h.norm <span class="op">*</span> np.linalg.norm(me) <span class="op">+</span> <span class="fl">1e-9</span>)</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>    sims[c] <span class="op">=</span> <span class="dv">0</span>                                        <span class="co"># not my own neighbour</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>    nb <span class="op">=</span> np.argpartition(<span class="op">-</span>sims, n_neighbours)[:n_neighbours]</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>    scores <span class="op">=</span> sims[nb] <span class="op">@</span> h.cust[nb] <span class="op">+</span> <span class="fl">1e-6</span> <span class="op">*</span> h.pop      <span class="co"># popularity breaks ties</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>    owned <span class="op">=</span> <span class="bu">set</span>(np.flatnonzero(me))</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> top(scores, skip<span class="op">=</span>owned <span class="op">|</span> <span class="bu">set</span>(ctx[<span class="st">"cart"</span>]))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>The matrix has one row for each of the 56,000 customers, but only 30 columns, so one product with the shopper’s row takes about a millisecond. A real store with 100,000 products would store the matrix as a sparse matrix and precompute neighbours each night.</p>
+</section>
+<section id="running-the-replay" class="level2" data-number="26.8">
+<h2 data-number="26.8" class="anchored" data-anchor-id="running-the-replay"><span class="header-section-number">26.8</span> Running the replay</h2>
+<p>Now we replay 2025 once with all four recommenders on the same 3,000 home page cases.</p>
+<div id="fa5a7f32" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>recommenders <span class="op">=</span> {<span class="st">"most popular"</span>: rec_popular, <span class="st">"context"</span>: rec_context,</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>                <span class="st">"item to item"</span>: rec_item, <span class="st">"customer to customer"</span>: rec_c2c}</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> time.time()</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>home_picks <span class="op">=</span> replay(home_cases, recommenders)</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>home_score <span class="op">=</span> score(home_cases, home_picks)</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"replay took </span><span class="sc">{</span>time<span class="sc">.</span>time() <span class="op">-</span> t<span class="sc">:.1f}</span><span class="ss"> s"</span>)</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>home_score</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>replay took 4.0 s</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">hit_rate_at_5</th>
+<th data-quarto-table-cell-role="th">coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">most popular</td>
+<td>0.437</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">context</td>
+<td>0.479</td>
+<td>22</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">item to item</td>
+<td>0.244</td>
+<td>30</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">customer to customer</td>
+<td>0.346</td>
+<td>30</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The product page is a different test. There the shopper looks at one style, and we want the <em>other</em> styles of the order. We use 2,000 orders with at least two styles. The first style of the order is the page the shopper is on, and the rest is the target.</p>
+<div id="30095631" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>multi <span class="op">=</span> bk[bk.order_date <span class="op">&gt;=</span> <span class="st">"2025-01-01"</span>].groupby(<span class="st">"order_id"</span>).s.agg(<span class="bu">list</span>)</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>multi <span class="op">=</span> multi[multi.<span class="bu">str</span>.<span class="bu">len</span>() <span class="op">&gt;=</span> <span class="dv">2</span>].sample(<span class="dv">2000</span>, random_state<span class="op">=</span><span class="dv">7</span>)</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>info <span class="op">=</span> bk.drop_duplicates(<span class="st">"order_id"</span>).set_index(<span class="st">"order_id"</span>).loc[multi.index]</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>page_cases <span class="op">=</span> pd.DataFrame({<span class="st">"order_id"</span>: multi.index, <span class="st">"day"</span>: info.order_date.values,</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>                           <span class="st">"r"</span>: info.r.values, <span class="st">"m"</span>: info.m.values, <span class="st">"k"</span>: info.k.values,</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>                           <span class="st">"c"</span>: info.c.values,</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>                           <span class="st">"cart"</span>: [<span class="bu">frozenset</span>(x[:<span class="dv">1</span>]) <span class="cf">for</span> x <span class="kw">in</span> multi],</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>                           <span class="st">"target"</span>: [<span class="bu">frozenset</span>(x[<span class="dv">1</span>:]) <span class="op">-</span> <span class="bu">frozenset</span>(x[:<span class="dv">1</span>]) <span class="cf">for</span> x <span class="kw">in</span> multi]})</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>page_picks <span class="op">=</span> replay(page_cases, {k: recommenders[k] <span class="cf">for</span> k <span class="kw">in</span> [<span class="st">"most popular"</span>, <span class="st">"context"</span>, <span class="st">"item to item"</span>]})</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>page_score <span class="op">=</span> score(page_cases, page_picks)</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>page_score</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="17">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">hit_rate_at_5</th>
+<th data-quarto-table-cell-role="th">coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">most popular</td>
+<td>0.444</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">context</td>
+<td>0.477</td>
+<td>22</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">item to item</td>
+<td>0.292</td>
+<td>30</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div id="cell-fig-ch26-hit-rate" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>fig, (ax1, ax2) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.8</span>), gridspec_kw<span class="op">=</span>{<span class="st">"width_ratios"</span>: [<span class="fl">1.6</span>, <span class="dv">1</span>]})</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>names <span class="op">=</span> home_score.index</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.arange(<span class="bu">len</span>(names))</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>ax1.bar(x <span class="op">-</span> <span class="fl">0.2</span>, home_score.hit_rate_at_5, <span class="fl">0.4</span>, color<span class="op">=</span>PLUM, label<span class="op">=</span><span class="st">"Home page"</span>)</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>ax1.bar(x[:<span class="dv">3</span>] <span class="op">+</span> <span class="fl">0.2</span>, page_score.hit_rate_at_5, <span class="fl">0.4</span>, color<span class="op">=</span>CORAL, label<span class="op">=</span><span class="st">"Product page"</span>)</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>ax1.set_xticks(x, [n.replace(<span class="st">" to "</span>, <span class="st">"</span><span class="ch">\n</span><span class="st">to "</span>) <span class="cf">for</span> n <span class="kw">in</span> names])</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>ax1.set_ylabel(<span class="st">"Hit rate at 5"</span>)</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>ax1.set_ylim(<span class="dv">0</span>, <span class="fl">0.65</span>)</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>ax1.set_title(<span class="st">"Hit rate at 5"</span>)</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>ax1.legend(loc<span class="op">=</span><span class="st">"upper center"</span>, ncol<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>ax2.barh(names, home_score.coverage, color<span class="op">=</span>SAGE)</span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a>ax2.set_xlim(<span class="dv">0</span>, <span class="dv">30</span>)</span>
+<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a>ax2.set_xlabel(<span class="st">"Different styles shown"</span>)</span>
+<span id="cb25-14"><a href="#cb25-14" aria-hidden="true" tabindex="-1"></a>ax2.set_title(<span class="st">"Coverage, home page"</span>)</span>
+<span id="cb25-15"><a href="#cb25-15" aria-hidden="true" tabindex="-1"></a>ax2.invert_yaxis()</span>
+<span id="cb25-16"><a href="#cb25-16" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb25-17"><a href="#cb25-17" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch26-hit-rate" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch26-hit-rate-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch26-guided-buying_files/figure-html/fig-ch26-hit-rate-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch26-hit-rate-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;26.4: Offline test on 2025. Left: hit rate at 5 on the home page (3,000 returning shoppers) and the product page (2,000 orders). Right: how many of the 30 styles each recommender showed at least once.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="reading-the-scores-honestly" class="level2" data-number="26.9">
+<h2 data-number="26.9" class="anchored" data-anchor-id="reading-the-scores-honestly"><span class="header-section-number">26.9</span> Reading the scores honestly</h2>
+<div id="bc98854c" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>hr <span class="op">=</span> home_score.hit_rate_at_5</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Home page: context </span><span class="sc">{</span>hr[<span class="st">'context'</span>]<span class="sc">:.1%}</span><span class="ss">, most popular </span><span class="sc">{</span>hr[<span class="st">'most popular'</span>]<span class="sc">:.1%}</span><span class="ss">, "</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"customer to customer </span><span class="sc">{</span>hr[<span class="st">'customer to customer'</span>]<span class="sc">:.1%}</span><span class="ss">, "</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"item to item </span><span class="sc">{</span>hr[<span class="st">'item to item'</span>]<span class="sc">:.1%}</span><span class="ss">"</span>)</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>owned_before <span class="op">=</span> [<span class="bu">len</span>(<span class="bu">set</span>(np.flatnonzero(h_2024.cust[c])) <span class="op">&amp;</span> t) <span class="op">&gt;</span> <span class="dv">0</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>                <span class="cf">for</span> c, t <span class="kw">in</span> <span class="bu">zip</span>(home_cases.c, home_cases.target)]</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Test orders that repeat a style the shopper bought by the end of 2024: </span><span class="sc">{</span>np<span class="sc">.</span>mean(owned_before)<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Home page: context 47.9%, most popular 43.7%, customer to customer 34.6%, item to item 24.4%
+Test orders that repeat a style the shopper bought by the end of 2024: 19.5%</code></pre>
+</div>
+</div>
+<p>Three things stand out.</p>
+<p><strong>Context wins.</strong> It beats the most popular list on both pages, and it shows far more different styles, because each region, month and weather state gets its own list.</p>
+<p><strong>Customer to customer loses to the baseline.</strong> It shows many styles, but it hits less often than the most popular list.</p>
+<p><strong>Item to item is the weakest.</strong> Lift ranks the partners that go <em>unusually</em> well with the seed. Those are often small, seasonal styles. Lift is a good way to find links. Used alone, it is a poor way to rank what to show, because it ignores how much a style sells. Many stores rank by confidence, or mix lift with popularity, and require a minimum number of shared baskets.</p>
+<p>None of this is a surprise once we read the simulator.</p>
+<div class="callout callout-style-default callout-important callout-titled" title="What the simulator put in">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+What the simulator put in
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code>simulate_pinecrest()</code> picks the items of every web basket from one set of weights: popularity × season of the month × weather multiplier of the shopper’s region that day × local events. It draws them without looking at who the shopper is. A returning shopper is chosen only for <em>when</em> they come back, and their state. Their earlier orders do not change what they buy. So:</p>
+<ul>
+<li>Region, month and weather are the only real signal, and the context recommender uses exactly that. It should win, and it does.</li>
+<li>A shopper’s history is noise. Similar customers are similar by chance, so customer to customer cannot beat context. It also skips styles the shopper bought before, and in the sample data shoppers buy those again at the normal rate (the line above shows how often).</li>
+<li>Pairs exist only through the shared season and weather, so item-to-item lifts stay near 1.</li>
+</ul>
+</div>
+</div>
+<p>In a real shop the picture is usually the other way round. People have taste. A climber buys climbing gear again and again. A family that bought a four-person tent comes back for sleeping bags in four sizes. Many shops find that a shopper’s own history, and the history of similar shoppers, is the strongest signal of all, and that context mostly helps new visitors with no history. That is why large stores run customer-to-customer and item-to-item models side by side, and test them against each other on live traffic.</p>
+<section id="do-shoppers-keep-their-size" class="level3" data-number="26.9.1">
+<h3 data-number="26.9.1" class="anchored" data-anchor-id="do-shoppers-keep-their-size"><span class="header-section-number">26.9.1</span> Do shoppers keep their size?</h3>
+<p>One more test of personal taste is size. A real shopper who wears a medium jacket usually wears a medium fleece too. A store can then show the right size first. We check it in the sample data: for each customer, we compare the size of a sized item with the size they picked in their previous order with a sized item. Letter sizes (S to XL) and shoe sizes (8 to 11) are compared separately.</p>
+<div id="06eeca19" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>sized <span class="op">=</span> lines.merge(prod[[<span class="st">"sku"</span>, <span class="st">"size"</span>]], on<span class="op">=</span><span class="st">"sku"</span>)</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>sized <span class="op">=</span> sized[sized[<span class="st">"size"</span>] <span class="op">!=</span> <span class="st">""</span>].copy()</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>sized[<span class="st">"kind"</span>] <span class="op">=</span> np.where(sized[<span class="st">"size"</span>].<span class="bu">str</span>.isdigit(), <span class="st">"shoe size"</span>, <span class="st">"letter size"</span>)</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>per_order <span class="op">=</span> sized.sort_values(<span class="st">"order_date"</span>).drop_duplicates([<span class="st">"customer_id"</span>, <span class="st">"order_id"</span>, <span class="st">"kind"</span>])</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>per_order[<span class="st">"prev_size"</span>] <span class="op">=</span> per_order.groupby([<span class="st">"customer_id"</span>, <span class="st">"kind"</span>])[<span class="st">"size"</span>].shift()</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>pairs <span class="op">=</span> per_order.dropna(subset<span class="op">=</span>[<span class="st">"prev_size"</span>])</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>size_check <span class="op">=</span> pairs.groupby(<span class="st">"kind"</span>).<span class="bu">apply</span>(<span class="kw">lambda</span> g: pd.Series({</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"pairs"</span>: <span class="bu">len</span>(g),</span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"same_size"</span>: (g[<span class="st">"size"</span>] <span class="op">==</span> g.prev_size).mean(),</span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"if_random"</span>: (g[<span class="st">"size"</span>].value_counts(normalize<span class="op">=</span><span class="va">True</span>) <span class="op">**</span> <span class="dv">2</span>).<span class="bu">sum</span>()}))</span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>size_check</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="20">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">pairs</th>
+<th data-quarto-table-cell-role="th">same_size</th>
+<th data-quarto-table-cell-role="th">if_random</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">letter size</td>
+<td>12,545.000</td>
+<td>0.349</td>
+<td>0.344</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">shoe size</td>
+<td>849.000</td>
+<td>0.265</td>
+<td>0.263</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p><code>if_random</code> is the chance that two sizes match if each is drawn on its own from the overall size mix: the sum of the squared shares of each size. The observed share of same-size pairs is almost exactly that number. In the sample data, customers do not keep their size from one order to the next. The simulator draws every SKU from the size mix of the catalog. Real shoppers keep their size most of the time, and real stores use that.</p>
+<div id="cell-fig-ch26-size" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">6</span>, <span class="fl">3.2</span>))</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>xk <span class="op">=</span> np.arange(<span class="bu">len</span>(size_check))</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>ax.bar(xk <span class="op">-</span> <span class="fl">0.2</span>, size_check.same_size, <span class="fl">0.4</span>, color<span class="op">=</span>PLUM, label<span class="op">=</span><span class="st">"Observed: same size again"</span>)</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>ax.bar(xk <span class="op">+</span> <span class="fl">0.2</span>, size_check.if_random, <span class="fl">0.4</span>, color<span class="op">=</span>GREY, label<span class="op">=</span><span class="st">"Expected if random"</span>)</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(xk, size_check.index)</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, <span class="dv">1</span>)</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Share of repeat purchases"</span>)</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Do shoppers keep their size?"</span>)</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper right"</span>)</span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch26-size" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch26-size-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch26-guided-buying_files/figure-html/fig-ch26-size-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch26-size-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;26.5: Share of repeat sized purchases with the same size as the previous one, against the share we would expect if sizes were drawn at random. In the sample data the two are the same.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="business-rules-on-top-of-the-model" class="level2" data-number="26.10">
+<h2 data-number="26.10" class="anchored" data-anchor-id="business-rules-on-top-of-the-model"><span class="header-section-number">26.10</span> Business rules on top of the model</h2>
+<p>A model only ranks. A store also has rules that a model does not know. We add four.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Rule</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Never show a style that is out of stock at the shopper’s home center</td>
+<td>A click that ends in “out of stock” or a backorder is worse than no click</td>
+</tr>
+<tr class="even">
+<td>When two scores tie, prefer the higher margin</td>
+<td>The shopper does not lose anything, and the store earns more</td>
+</tr>
+<tr class="odd">
+<td>Never show a style that is already in the cart</td>
+<td>It wastes a slot</td>
+</tr>
+<tr class="even">
+<td>Keep one slot for a slow seller</td>
+<td>Slow styles never get shown, so they never sell, so they never get shown</td>
+</tr>
+</tbody>
+</table>
+<p>The last rule is about a loop that every recommender creates: what is shown sells, and what sells gets shown. Stores keep a small share of slots for new or slow items to break the loop. Pinecrest launched no new styles in the sample years, so we use slow sellers: the bottom third of styles by orders so far. The first edition’s “biased” guided buying, which pushed promoted items, is the same kind of rule: the store adds its own goals on top of the model.</p>
+<p>The stock rule needs the stock at the home center (<a href="../part2/ch09-sales-orders-reservation.html" class="quarto-xref"><span>Chapter 9</span></a>): Reno for western states, Denver for the rest. <code>stock_weekly</code> holds on-hand units every Sunday, so we look up the last Sunday on or before the day and sum the sizes of each style.</p>
+<div id="897fa122" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>sw <span class="op">=</span> sim[<span class="st">"stock_weekly"</span>].merge(prod[[<span class="st">"sku"</span>, <span class="st">"style_id"</span>]], on<span class="op">=</span><span class="st">"sku"</span>)</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>style_stock <span class="op">=</span> sw.pivot_table(index<span class="op">=</span>[<span class="st">"week"</span>, <span class="st">"location"</span>], columns<span class="op">=</span><span class="st">"style_id"</span>,</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>                             values<span class="op">=</span><span class="st">"on_hand"</span>, aggfunc<span class="op">=</span><span class="st">"sum"</span>)[STYLES]</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> in_stock(day, location):</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>    sunday <span class="op">=</span> day <span class="op">-</span> pd.Timedelta(days<span class="op">=</span>(day.weekday() <span class="op">+</span> <span class="dv">1</span>) <span class="op">%</span> <span class="dv">7</span>)</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> style_stock.loc[(sunday, location)].values <span class="op">&gt;</span> <span class="dv">0</span></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Style-weeks out of stock at a center, 2025: "</span></span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"</span><span class="sc">{</span>(style_stock.loc[<span class="st">'2025'</span>] <span class="op">==</span> <span class="dv">0</span>)<span class="sc">.</span>values<span class="sc">.</span>mean()<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Style-weeks out of stock at a center, 2025: 5.8%</code></pre>
+</div>
+</div>
+<p>Here is the final ranking function. It takes the context scores, removes what may not be shown, breaks ties by margin, and keeps one slot for the best slow seller.</p>
+<div id="a9f9698b" class="cell" data-execution_count="23">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>MARGIN <span class="op">=</span> styles.margin.values</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> guided_buying(h, ctx, k<span class="op">=</span><span class="dv">5</span>):</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>    scores <span class="op">=</span> context_scores(h, ctx)</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>    allowed <span class="op">=</span> in_stock(ctx[<span class="st">"day"</span>], home_location(ctx[<span class="st">"state"</span>]))</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>    allowed[<span class="bu">list</span>(ctx[<span class="st">"cart"</span>])] <span class="op">=</span> <span class="va">False</span></span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>    rel <span class="op">=</span> np.<span class="bu">round</span>(<span class="dv">50</span> <span class="op">*</span> scores <span class="op">/</span> scores[allowed].<span class="bu">max</span>())    <span class="co"># steps of 2%: a tie is the same step</span></span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>    order <span class="op">=</span> [s <span class="cf">for</span> s <span class="kw">in</span> np.lexsort((<span class="op">-</span>MARGIN, <span class="op">-</span>rel)) <span class="cf">if</span> allowed[s]]</span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>    picks <span class="op">=</span> order[:k]</span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a>    slow <span class="op">=</span> <span class="bu">set</span>(np.argsort(h.pop)[: S <span class="op">//</span> <span class="dv">3</span>])                 <span class="co"># bottom third by orders so far</span></span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> slow <span class="op">&amp;</span> <span class="bu">set</span>(picks):</span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a>        best_slow <span class="op">=</span> <span class="bu">next</span>((s <span class="cf">for</span> s <span class="kw">in</span> order <span class="cf">if</span> s <span class="kw">in</span> slow), <span class="va">None</span>)</span>
+<span id="cb32-13"><a href="#cb32-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> best_slow <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>:</span>
+<span id="cb32-14"><a href="#cb32-14" aria-hidden="true" tabindex="-1"></a>            picks[<span class="op">-</span><span class="dv">1</span>] <span class="op">=</span> best_slow</span>
+<span id="cb32-15"><a href="#cb32-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> picks</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<ul>
+<li><code>rel</code> puts each score on a scale of 0 to 50, where 50 is the best allowed style. Two styles on the same step are within 2% of each other, which we treat as a tie.</li>
+<li><code>np.lexsort</code> sorts by the last key first: highest step, then highest margin.</li>
+<li>If no slow seller made the list, the best slow seller (by context score) takes the fifth slot.</li>
+</ul>
+<p>We replay 2025 again for the home page cases, with the plain context recommender next to the final ranking, and count how often the plain one shows a style with no stock at the home center.</p>
+<div id="fe7ad50b" class="cell" data-execution_count="24">
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>final_picks <span class="op">=</span> replay(home_cases, {<span class="st">"context"</span>: rec_context, <span class="st">"context + rules"</span>: guided_buying})</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>final_score <span class="op">=</span> score(home_cases, final_picks)</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>out_of_stock <span class="op">=</span> [<span class="bu">sum</span>(<span class="kw">not</span> in_stock(d, home_location(st))[s] <span class="cf">for</span> s <span class="kw">in</span> p)</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>                <span class="cf">for</span> d, st, p <span class="kw">in</span> <span class="bu">zip</span>(home_cases.day, home_cases.state, final_picks[<span class="st">"context"</span>])]</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>final_score[<span class="st">"out_of_stock_shown"</span>] <span class="op">=</span> [<span class="bu">sum</span>(out_of_stock), <span class="dv">0</span>]</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>final_score</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="24">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">hit_rate_at_5</th>
+<th data-quarto-table-cell-role="th">coverage</th>
+<th data-quarto-table-cell-role="th">out_of_stock_shown</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">context</td>
+<td>0.479</td>
+<td>22</td>
+<td>833</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">context + rules</td>
+<td>0.455</td>
+<td>29</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The plain context recommender showed a style with no stock at the home center in 833 of its 15,000 slots. The rules remove all of them and raise coverage from 22 to 29 styles. They cost a little hit rate: 2.4 points. The next section looks at what they do to margin.</p>
+</section>
+<section id="following-the-money" class="level2" data-number="26.11">
+<h2 data-number="26.11" class="anchored" data-anchor-id="following-the-money"><span class="header-section-number">26.11</span> Following the money</h2>
+<p>Every slot on a page has a value: the margin of what it sells. Here margin is the list price minus the unit cost of one unit (<a href="../part1/ch06-catalog-prices.html" class="quarto-xref"><span>Chapter 6</span></a>). We compare the margin of the styles each recommender shows, and the margin of the styles that were shown <em>and</em> bought.</p>
+<div id="699eb4f6" class="cell" data-execution_count="25">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>all_picks <span class="op">=</span> pd.concat([home_picks[[<span class="st">"most popular"</span>, <span class="st">"context"</span>]], final_picks[[<span class="st">"context + rules"</span>]]], axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>money <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"avg_margin_shown"</span>: {n: MARGIN[np.concatenate(all_picks[n].values)].mean() <span class="cf">for</span> n <span class="kw">in</span> all_picks},</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"margin_hits_per_100_views"</span>: {n: <span class="dv">100</span> <span class="op">*</span> np.mean([MARGIN[<span class="bu">list</span>(<span class="bu">set</span>(p) <span class="op">&amp;</span> t)].<span class="bu">sum</span>()</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>                                                   <span class="cf">for</span> p, t <span class="kw">in</span> <span class="bu">zip</span>(all_picks[n], home_cases.target)])</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>                                  <span class="cf">for</span> n <span class="kw">in</span> all_picks}})</span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>money</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="25">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">avg_margin_shown</th>
+<th data-quarto-table-cell-role="th">margin_hits_per_100_views</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">most popular</td>
+<td>43.800</td>
+<td>2,408.800</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">context</td>
+<td>38.620</td>
+<td>2,505.827</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">context + rules</td>
+<td>42.213</td>
+<td>2,511.007</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The most popular list shows the highest margin per style. Its fixed five include the two jackets, with margins of $57 and $115 a unit. The context recommender often shows cheaper rain and summer items, so its average margin per shown style falls from $43.80 to $38.62. The margin rule wins most of that back: $42.21. On margin from shown styles that were bought, context with rules is highest: $2,511 per 100 views against $2,409 for the most popular list, about 4% more.</p>
+<p><code>margin_hits_per_100_views</code> adds up the margin of the shown styles that the shopper bought, per 100 home page views. It is only a rough guide. We do not know whether the shopper bought because of the recommendation, or would have bought anyway. Only a live test can tell, as the callout below explains.</p>
+<div id="cell-fig-ch26-margin" class="cell" data-execution_count="26">
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>fig, (a1, a2) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.4</span>))</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>colors <span class="op">=</span> [GREY, PLUM, CORAL]</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>a1.bar(money.index, money.avg_margin_shown, color<span class="op">=</span>colors)</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>a1.set_title(<span class="st">"Average margin of a shown style"</span>)</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>money_axis(a1)</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>a2.bar(money.index, money.margin_hits_per_100_views, color<span class="op">=</span>colors)</span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>a2.set_title(<span class="st">"Margin of hits per 100 views"</span>)</span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>money_axis(a2)</span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a <span class="kw">in</span> (a1, a2):</span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a>    a.tick_params(axis<span class="op">=</span><span class="st">"x"</span>, labelsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb35-12"><a href="#cb35-12" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch26-margin" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch26-margin-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch26-guided-buying_files/figure-html/fig-ch26-margin-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch26-margin-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;26.6: Margin per unit of the styles shown on the home page, and margin of shown styles that the shopper bought, per 100 views. 2025 replay, 3,000 returning shoppers.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<section id="one-recommended-add-on-into-the-ledger" class="level3" data-number="26.11.1">
+<h3 data-number="26.11.1" class="anchored" data-anchor-id="one-recommended-add-on-into-the-ledger"><span class="header-section-number">26.11.1</span> One recommended add-on, into the ledger</h3>
+<p>Back to the shopper in Seattle. We pick a rainy weekday in the West in November 2025 and ask the final ranking function what to show in the cart, with the Cascade rain jacket already in it.</p>
+<div id="ee48bb80" class="cell" data-execution_count="27">
+<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>west <span class="op">=</span> wx[(wx.region <span class="op">==</span> <span class="st">"West"</span>) <span class="op">&amp;</span> (wx.date.dt.month <span class="op">==</span> <span class="dv">11</span>) <span class="op">&amp;</span> (wx.date.dt.year <span class="op">==</span> <span class="dv">2025</span>)]</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>rainy_day <span class="op">=</span> west[west.rain <span class="op">&amp;</span> (west.date.dt.day_of_week <span class="op">&lt;</span> <span class="dv">5</span>)].date.iloc[<span class="dv">0</span>]</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>h_nov <span class="op">=</span> History()</span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>h_nov.add(bk[bk.order_date <span class="op">&lt;</span> rainy_day])</span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>cart_ctx <span class="op">=</span> {<span class="st">"r"</span>: <span class="dv">0</span>, <span class="st">"m"</span>: <span class="dv">10</span>, <span class="st">"k"</span>: WEATHER.index(<span class="st">"rain"</span>), <span class="st">"c"</span>: <span class="op">-</span><span class="dv">1</span>, <span class="st">"day"</span>: rainy_day,</span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>            <span class="st">"state"</span>: <span class="st">"WA"</span>, <span class="st">"cart"</span>: [s_of[<span class="st">"RJK-4001"</span>]]}</span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a>cart_recs <span class="op">=</span> guided_buying(h_nov, cart_ctx)</span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(rainy_day.date())</span>
+<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a>shown <span class="op">=</span> styles.iloc[cart_recs][[<span class="st">"name"</span>, <span class="st">"category"</span>, <span class="st">"list_price"</span>, <span class="st">"margin"</span>]].copy()</span>
+<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a>shown[<span class="st">"slow_seller"</span>] <span class="op">=</span> [s <span class="kw">in</span> <span class="bu">set</span>(np.argsort(h_nov.pop)[: S <span class="op">//</span> <span class="dv">3</span>]) <span class="cf">for</span> s <span class="kw">in</span> cart_recs]</span>
+<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a>shown</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>2025-11-05</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="27">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">name</th>
+<th data-quarto-table-cell-role="th">category</th>
+<th data-quarto-table-cell-role="th">list_price</th>
+<th data-quarto-table-cell-role="th">margin</th>
+<th data-quarto-table-cell-role="th">slow_seller</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">style_id</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">RJK-4002</td>
+<td>Packable rain poncho</td>
+<td>Rain Gear</td>
+<td>19.000</td>
+<td>12.000</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">DJK-5001</td>
+<td>Summit 650 down jacket</td>
+<td>Insulation</td>
+<td>189.000</td>
+<td>115.000</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">RPT-4003</td>
+<td>Cascade rain pants</td>
+<td>Rain Gear</td>
+<td>59.000</td>
+<td>33.000</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">UMB-4004</td>
+<td>Trekking umbrella</td>
+<td>Rain Gear</td>
+<td>25.000</td>
+<td>16.000</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">GLV-5004</td>
+<td>Insulated gloves</td>
+<td>Insulation</td>
+<td>34.000</td>
+<td>23.000</td>
+<td>True</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The cart row is all rain and cold-weather gear, with the jacket left out because it is already in the cart. The insulated gloves in the fifth slot are the slow-seller slot at work. The shopper takes the first suggestion, the packable rain poncho. If a style comes in sizes, we pick size M, else the only SKU. Then the cart goes through the order to cash steps of Part 2: <code>checkout()</code> places the order and authorizes the card (<a href="../part2/ch08-cart-checkout.html" class="quarto-xref"><span>Chapter 8</span></a>), and <code>fulfill()</code> ships, invoices and captures the card on the same day (<a href="../part2/ch11-invoices-revenue.html" class="quarto-xref"><span>Chapter 11</span></a>).</p>
+<div id="49fe412b" class="cell" data-execution_count="28">
+<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>add_on_style <span class="op">=</span> STYLES[cart_recs[<span class="dv">0</span>]]</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>add_on_skus <span class="op">=</span> prod[prod.style_id <span class="op">==</span> add_on_style].sku.tolist()</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>add_on <span class="op">=</span> <span class="bu">next</span>((s <span class="cf">for</span> s <span class="kw">in</span> add_on_skus <span class="cf">if</span> s.endswith(<span class="st">"-M"</span>)), add_on_skus[<span class="dv">0</span>])</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>ON <span class="op">=</span> rainy_day.date()</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>gl, o2c <span class="op">=</span> new_pinecrest(opening_date<span class="op">=</span>date(<span class="dv">2025</span>, <span class="dv">1</span>, <span class="dv">1</span>))</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>o2c.add_customer(Customer(<span class="st">"CUS-300101"</span>, <span class="st">"Jordan Lee"</span>, <span class="st">"web"</span>, <span class="st">"WA"</span>, <span class="st">"Seattle"</span>,</span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a>                          email<span class="op">=</span><span class="st">"jordan.lee@example.com"</span>))</span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a>cart <span class="op">=</span> o2c.new_cart(<span class="st">"CART-25110801"</span>, datetime(ON.year, ON.month, ON.day, <span class="dv">8</span>, <span class="dv">12</span>), customer_id<span class="op">=</span><span class="st">"CUS-300101"</span>)</span>
+<span id="cb38-10"><a href="#cb38-10" aria-hidden="true" tabindex="-1"></a>cart.add(<span class="st">"RJK-4001-M"</span>, <span class="dv">1</span>)</span>
+<span id="cb38-11"><a href="#cb38-11" aria-hidden="true" tabindex="-1"></a>cart.add(add_on, <span class="dv">1</span>)                                   <span class="co"># the recommended add-on</span></span>
+<span id="cb38-12"><a href="#cb38-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>({k: <span class="bu">str</span>(v) <span class="cf">for</span> k, v <span class="kw">in</span> o2c.cart_totals(cart, ON).items()})</span>
+<span id="cb38-13"><a href="#cb38-13" aria-hidden="true" tabindex="-1"></a>order <span class="op">=</span> o2c.checkout(<span class="st">"CART-25110801"</span>, <span class="st">"SO-25110801"</span>, ON)</span>
+<span id="cb38-14"><a href="#cb38-14" aria-hidden="true" tabindex="-1"></a>invoice <span class="op">=</span> o2c.fulfill(order.order_id, ON, n<span class="op">=</span><span class="dv">25110801</span>)</span>
+<span id="cb38-15"><a href="#cb38-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(order.order_id, order.location, invoice.invoice_id, invoice.total)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{'merchandise': '118.00', 'discount': '0.00', 'shipping': '0.00', 'tax': '7.68', 'total': '125.68', 'promo_applied': 'False'}
+SO-25110801 RNO INV-25110801 125.68</code></pre>
+</div>
+</div>
+<p>The order ships from Reno, the home center for Washington. Here are the journal entries it posted. Sales tax uses Washington’s simplified statewide rate, with no local taxes.</p>
+<div id="6a78aaea" class="cell" data-execution_count="29">
+<div class="sourceCode cell-code" id="cb40"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>je <span class="op">=</span> gl.lines_frame()</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>je <span class="op">=</span> je[je.source <span class="op">!=</span> <span class="st">"GL"</span>][[<span class="st">"date"</span>, <span class="st">"source"</span>, <span class="st">"reference"</span>, <span class="st">"account"</span>, <span class="st">"account_name"</span>, <span class="st">"debit"</span>, <span class="st">"credit"</span>]]</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>je</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="29">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">source</th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">account_name</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>2025-11-05</td>
+<td>OM</td>
+<td>SHP-25110801</td>
+<td>5000</td>
+<td>Cost of Goods Sold</td>
+<td>49.000</td>
+<td>0.000</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>2025-11-05</td>
+<td>OM</td>
+<td>SHP-25110801</td>
+<td>1300</td>
+<td>Inventory - Merchandise</td>
+<td>0.000</td>
+<td>49.000</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>2025-11-05</td>
+<td>AR</td>
+<td>INV-25110801</td>
+<td>1100</td>
+<td>Accounts Receivable - Trade</td>
+<td>125.680</td>
+<td>0.000</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>2025-11-05</td>
+<td>AR</td>
+<td>INV-25110801</td>
+<td>4000</td>
+<td>Product Sales - Web</td>
+<td>0.000</td>
+<td>118.000</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>2025-11-05</td>
+<td>AR</td>
+<td>INV-25110801</td>
+<td>2200</td>
+<td>Sales Tax Payable</td>
+<td>0.000</td>
+<td>7.680</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">9</td>
+<td>2025-11-05</td>
+<td>AR</td>
+<td>PMT-25110801</td>
+<td>1050</td>
+<td>Card Payments Clearing</td>
+<td>125.680</td>
+<td>0.000</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">10</td>
+<td>2025-11-05</td>
+<td>AR</td>
+<td>PMT-25110801</td>
+<td>1100</td>
+<td>Accounts Receivable - Trade</td>
+<td>0.000</td>
+<td>125.680</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Three entries, each balanced:</p>
+<ul>
+<li><strong>OM, the shipment:</strong> debit 5000 cost of goods sold, credit 1300 inventory, for both units at average cost.</li>
+<li><strong>AR, the invoice:</strong> debit 1100 accounts receivable for the total, credit 4000 web sales for the merchandise and credit 2200 sales tax payable.</li>
+<li><strong>AR, the card capture:</strong> debit 1050 card clearing, credit 1100, so the invoice is paid.</li>
+</ul>
+<p>The add-on line shows up in two places: in web sales, and in cost of goods sold. The difference is the margin we counted in the replay. This is the series’ promise: a recommendation is not just a number on a dashboard. When it sells, it reaches the general ledger.</p>
+<div id="a30b1c41" class="cell" data-execution_count="30">
+<div class="sourceCode cell-code" id="cb41"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>addon_line <span class="op">=</span> <span class="bu">next</span>(l <span class="cf">for</span> l <span class="kw">in</span> order.lines <span class="cf">if</span> l.sku <span class="op">==</span> add_on)</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>cost <span class="op">=</span> o2c.products[add_on].unit_cost</span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Add-on </span><span class="sc">{</span>add_on<span class="sc">}</span><span class="ss">: sold for </span><span class="sc">{</span>addon_line<span class="sc">.</span>amount<span class="sc">}</span><span class="ss">, cost </span><span class="sc">{</span>cost<span class="sc">}</span><span class="ss">, margin </span><span class="sc">{</span>addon_line<span class="sc">.</span>amount <span class="op">-</span> cost<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Add-on RJK-4002: sold for 19.00, cost 7.00, margin 12.00</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Offline tests come first, live tests decide.</strong> A replay like ours tells you which ideas are worth trying. Only an <strong>A/B test</strong> tells you what a recommender is worth: half the shoppers see the new list, half the old one, and you compare sales and margin per visit. A shopper who buys a recommended item might have bought it anyway.</li>
+<li><strong>Position matters.</strong> Shoppers click the first slot much more than the fifth. Many stores measure hits with a weight for the position.</li>
+<li><strong>Cold start.</strong> A brand-new shopper has no history and a brand-new product has no sales. Context and popularity cover the first case. A slot for new items, as in our rules, covers the second.</li>
+<li><strong>Explain the row.</strong> “Because it is raining in Seattle” or “Goes with your rain jacket” helps the shopper trust the list. Rules and models that you can explain are easier to fix, too.</li>
+<li><strong>Personal data.</strong> Purchase history is personal data (<a href="../part2/ch07-customers.html" class="quarto-xref"><span>Chapter 7</span></a>). Use customer ids in models, keep names and emails out, and follow the store’s privacy notice.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="summary" class="level2" data-number="26.12">
+<h2 data-number="26.12" class="anchored" data-anchor-id="summary"><span class="header-section-number">26.12</span> Summary</h2>
+<ul>
+<li>A <strong>recommender</strong> picks a short list of items for one shopper at one moment. Stores show them on the home page, the product page and in the cart. The first edition called this guided buying.</li>
+<li>We built four simple recommenders: most popular (the baseline), context (region and month share times a weather lift), item to item (lift of pairs) and customer to customer (cosine similarity between customers’ style rows, skipping what they own).</li>
+<li>A fair test <strong>replays time</strong>: every guess uses only data from before the order day. We score <strong>hit rate at 5</strong> and <strong>coverage</strong>.</li>
+<li>On the sample data, context wins and customer to customer does not beat it, because the simulator draws every basket from the day’s season, region, weather and events, with no personal taste. Shoppers in the sample data do not even keep their size. Real shops usually find personal history much stronger.</li>
+<li>Business rules sit on top of the model: in stock at the home center, not in the cart, margin on ties and one slot for a slow seller. Compared with the plain context list, they cost a little hit rate, show no empty shelves, raise coverage and win back margin.</li>
+<li>A recommended add-on that sells posts like any other line: web sales, sales tax and cost of goods sold in the general ledger.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="26.13">
+<h2 data-number="26.13" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">26.13</span> Try it yourself</h2>
+<ol type="1">
+<li>Add yesterday’s weather to the context. The simulator lifts rain gear the day after rain and snow gear the day after snow. Give each order a second weather state for the day before, and multiply by its lift too. Does the hit rate rise?</li>
+<li>Change the item-to-item score from lift to <strong>confidence</strong>, <span class="math inline">\(n_{ab} / n_a\)</span>. Run the product page test again. How close does it come to the most popular list, and why?</li>
+<li>Build customer to customer on a customer-by-<strong>category</strong> matrix (10 columns) instead of styles, and stop skipping owned styles. Does it get closer to the context recommender?</li>
+<li>Give the slow-seller slot to only one page view in five (use <code>np.random.default_rng(26)</code>). How do coverage and margin per 100 views change?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="26.14">
+<h2 data-number="26.14" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">26.14</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Guided buying</td>
+<td>The first edition’s name for showing each shopper the products that fit them</td>
+</tr>
+<tr class="even">
+<td>Recommender</td>
+<td>A program that picks a short list of items for one shopper at one moment</td>
+</tr>
+<tr class="odd">
+<td>Style</td>
+<td>What the shopper sees on the website; its sizes are separate SKUs</td>
+</tr>
+<tr class="even">
+<td>Baseline</td>
+<td>The simplest method that could work; a model must beat it</td>
+</tr>
+<tr class="odd">
+<td>Context</td>
+<td>What we know about the moment: region, month, weather</td>
+</tr>
+<tr class="even">
+<td>Weather lift</td>
+<td>How much more a style sells in a weather state than region and month alone predict</td>
+</tr>
+<tr class="odd">
+<td>Smoothing</td>
+<td>Adding a small count to every style so that no share is exactly zero</td>
+</tr>
+<tr class="even">
+<td>Lift (of a pair)</td>
+<td>How much more often two styles meet in one basket than chance predicts</td>
+</tr>
+<tr class="odd">
+<td>Collaborative filtering</td>
+<td>Recommending what similar customers bought</td>
+</tr>
+<tr class="even">
+<td>Cosine similarity</td>
+<td>How closely two rows of numbers point in the same direction, from 0 to 1</td>
+</tr>
+<tr class="odd">
+<td>Neighbours</td>
+<td>The customers most similar to the shopper</td>
+</tr>
+<tr class="even">
+<td>Hit rate at 5</td>
+<td>Share of orders where at least one of the 5 shown styles was bought</td>
+</tr>
+<tr class="odd">
+<td>Coverage</td>
+<td>How many different items a recommender shows across all shoppers</td>
+</tr>
+<tr class="even">
+<td>Slow seller</td>
+<td>A style with few orders; it needs a reserved slot to be seen at all</td>
+</tr>
+<tr class="odd">
+<td>A/B test</td>
+<td>A live test where two groups of shoppers see two versions and we compare results</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/ecommerce\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part5/ch25-items-bought-together.html" class="pagination-link" aria-label="Items bought together">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part5/ch27-who-will-buy-again.html" class="pagination-link" aria-label="Who will buy again">
+        <span class="nav-page-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Who will buy again</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

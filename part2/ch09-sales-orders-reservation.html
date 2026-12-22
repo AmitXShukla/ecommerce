@@ -1,0 +1,2104 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>9&nbsp; Sales orders and stock reservation – E-commerce from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part2/ch10-pick-pack-ship.html" rel="next">
+<link href="../part2/ch08-cart-checkout.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-0e35be057da232af0e20742afdc89ea5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part2/ch07-customers.html">Part 2: Selling and collecting</a></li><li class="breadcrumb-item"><a href="../part2/ch09-sales-orders-reservation.html"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Sales orders and stock reservation</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">E-commerce from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/ecommerce" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the process</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-black-friday.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The day the shop sold what it did not have</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-look-sales.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first look at sales data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-order-to-cash.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What is order to cash</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The order to cash data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-catalog-prices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The product catalog and prices</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Selling and collecting</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-customers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Customers and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-cart-checkout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The shopping cart and checkout</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-sales-orders-reservation.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Sales orders and stock reservation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-pick-pack-ship.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Pick, pack and ship</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-invoices-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Invoices and revenue recognition</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-card-payments-payouts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Card payments, payouts and fees</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-returns-refunds.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Returns, refunds and credit memos</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-credit-collections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Credit, terms and collections</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-aging-tax-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Receivables aging, sales tax and statements</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Demand and stock</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-weather-holidays-events.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Weather, holidays and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-inventory-online.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Inventory for online selling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-sample-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Sample data: three years of online selling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Analytics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-postgres-sales-questions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Postgres and sales questions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-customer-cohorts-clv.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Customers: cohorts, RFM and lifetime value</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-funnel-abandoned-carts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-promotions-pricing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Promotions and pricing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-dashboards-live-numbers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Sales dashboards and live numbers</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for e-commerce</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch24-forecasting-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Forecasting revenue with weather and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-items-bought-together.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-guided-buying.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Guided buying: product recommendations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-who-will-buy-again.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Who will buy again</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-spotting-fraud.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Spotting fraud orders</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-late-payments-cash-forecast.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Late payments and the cash forecast</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-rest-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">A REST API for the online store</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same module in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#black-friday-second-try" id="toc-black-friday-second-try" class="nav-link active" data-scroll-target="#black-friday-second-try"><span class="header-section-number">9.1</span> Black Friday, second try</a></li>
+  <li><a href="#four-stock-numbers" id="toc-four-stock-numbers" class="nav-link" data-scroll-target="#four-stock-numbers"><span class="header-section-number">9.2</span> Four stock numbers</a></li>
+  <li><a href="#available-to-promise" id="toc-available-to-promise" class="nav-link" data-scroll-target="#available-to-promise"><span class="header-section-number">9.3</span> Available to promise</a></li>
+  <li><a href="#the-morning-before-black-friday" id="toc-the-morning-before-black-friday" class="nav-link" data-scroll-target="#the-morning-before-black-friday"><span class="header-section-number">9.4</span> The morning before Black Friday</a></li>
+  <li><a href="#replaying-black-friday-morning" id="toc-replaying-black-friday-morning" class="nav-link" data-scroll-target="#replaying-black-friday-morning"><span class="header-section-number">9.5</span> Replaying Black Friday morning</a>
+  <ul class="collapse">
+  <li><a href="#the-shops-choice-when-available-reaches-zero" id="toc-the-shops-choice-when-available-reaches-zero" class="nav-link" data-scroll-target="#the-shops-choice-when-available-reaches-zero"><span class="header-section-number">9.5.1</span> The shop’s choice when available reaches zero</a></li>
+  </ul></li>
+  <li><a href="#which-center-ships-the-order" id="toc-which-center-ships-the-order" class="nav-link" data-scroll-target="#which-center-ships-the-order"><span class="header-section-number">9.6</span> Which center ships the order</a></li>
+  <li><a href="#backorders" id="toc-backorders" class="nav-link" data-scroll-target="#backorders"><span class="header-section-number">9.7</span> Backorders</a></li>
+  <li><a href="#cancellations" id="toc-cancellations" class="nav-link" data-scroll-target="#cancellations"><span class="header-section-number">9.8</span> Cancellations</a></li>
+  <li><a href="#new-stock-arrives" id="toc-new-stock-arrives" class="nav-link" data-scroll-target="#new-stock-arrives"><span class="header-section-number">9.9</span> New stock arrives</a></li>
+  <li><a href="#wholesale-orders-take-big-blocks" id="toc-wholesale-orders-take-big-blocks" class="nav-link" data-scroll-target="#wholesale-orders-take-big-blocks"><span class="header-section-number">9.10</span> Wholesale orders take big blocks</a>
+  <ul class="collapse">
+  <li><a href="#todays-fix-cut-the-order" id="toc-todays-fix-cut-the-order" class="nav-link" data-scroll-target="#todays-fix-cut-the-order"><span class="header-section-number">9.10.1</span> Today’s fix: cut the order</a></li>
+  <li><a href="#tomorrows-fix-a-rule" id="toc-tomorrows-fix-a-rule" class="nav-link" data-scroll-target="#tomorrows-fix-a-rule"><span class="header-section-number">9.10.2</span> Tomorrow’s fix: a rule</a></li>
+  </ul></li>
+  <li><a href="#the-order-log-and-the-life-of-an-order" id="toc-the-order-log-and-the-life-of-an-order" class="nav-link" data-scroll-target="#the-order-log-and-the-life-of-an-order"><span class="header-section-number">9.11</span> The order log and the life of an order</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">9.12</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">9.13</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">9.14</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part2/ch07-customers.html">Part 2: Selling and collecting</a></li><li class="breadcrumb-item"><a href="../part2/ch09-sales-orders-reservation.html"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Sales orders and stock reservation</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch09" class="quarto-section-identifier"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Sales orders and stock reservation</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>The four stock numbers that matter: on hand, reserved, available and backordered.</li>
+<li>What <strong>available to promise</strong> means, and why the web shop must ask for it at every order.</li>
+<li>How a sales order reserves stock in one fulfillment center, and how the center is chosen.</li>
+<li>What happens when stock runs out: sold out, or a backorder with a date.</li>
+<li>How new stock goes to waiting orders, how cancellations give stock back, and how to stop one wholesale order from emptying the shelf.</li>
+</ul>
+<section id="black-friday-second-try" class="level2" data-number="9.1">
+<h2 data-number="9.1" class="anchored" data-anchor-id="black-friday-second-try"><span class="header-section-number">9.1</span> Black Friday, second try</h2>
+<p>In <a href="../part1/ch01-black-friday.html" class="quarto-xref"><span>Chapter 1</span></a> we watched Pinecrest Outfitters sell jackets it did not have. On Black Friday 2024 the web shop read a stock file once a night. It kept saying “In stock” long after the shelves were empty. The week after was full of cancelled orders, refunds and angry emails.</p>
+<p>This chapter replays the same morning with the fix in place. The web shop now asks the ERP one question before every order: “How many can I still promise?” The ERP answers from its sales orders. Every order that is placed sets units aside on the shelf, so the next shopper sees a smaller number.</p>
+<p>We use the Summit 650 down jacket in size M, SKU <code>DJK-5001-M</code>, the best seller of the doorbuster. We follow it from 6 a.m. on Black Friday, through the moment it runs out, to the day new stock arrives from the supplier. Along the way we meet backorders, cancellations and a wholesale order that almost empties the Denver shelf.</p>
+</section>
+<section id="four-stock-numbers" class="level2" data-number="9.2">
+<h2 data-number="9.2" class="anchored" data-anchor-id="four-stock-numbers"><span class="header-section-number">9.2</span> Four stock numbers</h2>
+<p>A warehouse worker counts what is on the shelf. A shop needs more than that count. Some units on the shelf already belong to orders that have not shipped yet. Here are the four numbers, for one SKU in one fulfillment center.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Number</th>
+<th>Meaning</th>
+<th>Where it lives</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>On hand</strong></td>
+<td>Units physically on the shelf right now</td>
+<td><code>o2c.on_hand(sku, location)</code></td>
+</tr>
+<tr class="even">
+<td><strong>Reserved</strong></td>
+<td>Units on the shelf that are set aside for open orders</td>
+<td><code>o2c.reserved[(sku, location)]</code></td>
+</tr>
+<tr class="odd">
+<td><strong>Available</strong></td>
+<td>Units on the shelf that no order has claimed yet</td>
+<td><code>o2c.available(sku, location)</code></td>
+</tr>
+<tr class="even">
+<td><strong>Backordered</strong></td>
+<td>Units ordered by customers, with no stock set aside yet</td>
+<td><code>l.qty_backordered</code> on each order line</td>
+</tr>
+</tbody>
+</table>
+<p>A <strong>reservation</strong> is a promise inside the ERP: “these units are for order SO-24300001, do not give them to anyone else.” It moves no money, so it posts nothing to the general ledger. The units stay on the shelf until the order ships.</p>
+<p>The link between the first three numbers is one subtraction:</p>
+<p><span class="math display">\[
+A_{s,l} = H_{s,l} - R_{s,l}
+\]</span></p>
+<p>where:</p>
+<ul>
+<li><span class="math inline">\(A_{s,l}\)</span> is the available quantity of SKU <span class="math inline">\(s\)</span> in location <span class="math inline">\(l\)</span>,</li>
+<li><span class="math inline">\(H_{s,l}\)</span> is the on hand quantity,</li>
+<li><span class="math inline">\(R_{s,l}\)</span> is the reserved quantity, the sum of <code>qty_reserved</code> over all open order lines for <span class="math inline">\(s\)</span> at <span class="math inline">\(l\)</span>.</li>
+</ul>
+<p>In Python this is exactly what <code>o2c.available()</code> does:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>o2c.on_hand(sku, loc) <span class="op">-</span> o2c.reserved.get((sku, loc), <span class="dv">0</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Backordered units are not on the shelf at all. They live on order lines. In <a href="../part1/ch05-data-model.html" class="quarto-xref"><span>Chapter 5</span></a> we saw that every unit on an order line sits in exactly one bucket:</p>
+<p><span class="math display">\[
+q^{\text{ord}} = q^{\text{res}} + q^{\text{shp}} + q^{\text{can}} + q^{\text{bo}}
+\]</span></p>
+<p>where:</p>
+<ul>
+<li><span class="math inline">\(q^{\text{ord}}\)</span> is the quantity ordered (<code>qty</code>),</li>
+<li><span class="math inline">\(q^{\text{res}}\)</span> is reserved and not yet shipped (<code>qty_reserved</code>),</li>
+<li><span class="math inline">\(q^{\text{shp}}\)</span> is shipped (<code>qty_shipped</code>),</li>
+<li><span class="math inline">\(q^{\text{can}}\)</span> is cancelled (<code>qty_cancelled</code>),</li>
+<li><span class="math inline">\(q^{\text{bo}}\)</span> is backordered (<code>qty_backordered</code>), what is left.</li>
+</ul>
+<p>The module never stores the backordered quantity. It works it out from the other three, so the four buckets always add up:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>l.qty_backordered <span class="op">==</span> l.qty <span class="op">-</span> l.qty_shipped <span class="op">-</span> l.qty_cancelled <span class="op">-</span> l.qty_reserved</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</section>
+<section id="available-to-promise" class="level2" data-number="9.3">
+<h2 data-number="9.3" class="anchored" data-anchor-id="available-to-promise"><span class="header-section-number">9.3</span> Available to promise</h2>
+<p><strong>Available to promise</strong> (ATP) is the number of units we can still promise to a new customer. In its simplest form it is the available quantity above. Large ERPs go one step further. They also count stock that is on its way, such as a purchase order due next week, and they know the date of each delivery. Then ATP can answer two questions: “Can I ship it now?” and “If not, by which date?”</p>
+<p>The web shop must ask for <em>available</em>, not <em>on hand</em>. Think of a shelf with 98 jackets and two wholesale orders for 50 of them that ship on Monday. On hand says 98. Only 48 can be sold today. A shop that shows on hand promises the same jacket twice.</p>
+<p>The second rule is about time. The number must reach the product page fast. <a href="../part1/ch01-black-friday.html" class="quarto-xref"><span>Chapter 1</span></a> showed what a once-a-night file does on a busy day. There are two better ways:</p>
+<ul>
+<li><strong>Events.</strong> Each time available changes, the ERP sends a short message (“DJK-5001-M at DEN is now 12”) to the web shop. The page updates within seconds.</li>
+<li><strong>Frequent sync.</strong> The web shop asks the ERP for all available numbers every minute or two. It is simpler to build and good enough for most small stores.</li>
+</ul>
+<p>Either way, checkout makes one more live call, because the page can be a minute old. The ERP reserves the units and tells the web shop what it got.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">sequenceDiagram
+    participant S as Shopper
+    participant W as Web shop
+    participant E as ERP
+    E--&gt;&gt;W: event: DJK-5001-M available 12
+    S-&gt;&gt;W: Pay for 1 jacket
+    W-&gt;&gt;E: checkout (reserve 1)
+    E-&gt;&gt;E: available 12 - 1 = 11
+    E--&gt;&gt;W: order SO-24300150, 1 reserved
+    W--&gt;&gt;S: Thank you, ships Monday
+    E--&gt;&gt;W: event: DJK-5001-M available 11
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>The checkout call is the one that matters. Two shoppers may both see “1 left” on the page. Only one of them gets the reservation. The other gets a backorder or a “Sold out” message at checkout, before the card is charged.</p>
+</section>
+<section id="the-morning-before-black-friday" class="level2" data-number="9.4">
+<h2 data-number="9.4" class="anchored" data-anchor-id="the-morning-before-black-friday"><span class="header-section-number">9.4</span> The morning before Black Friday</h2>
+<p>We start with a fresh Pinecrest from <code>new_pinecrest()</code> and add 400 web shoppers from <code>web_customers()</code> (<a href="ch07-customers.html" class="quarto-xref"><span>Chapter 7</span></a>).</p>
+<div id="bf190331" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date, datetime, timedelta</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c <span class="im">import</span> to_frames</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.charts <span class="im">import</span> use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, GREY</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.sample_data <span class="im">import</span> new_pinecrest, web_customers, WEST, HOURS</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>gl, o2c <span class="op">=</span> new_pinecrest()</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>shoppers <span class="op">=</span> web_customers(<span class="dv">400</span>)</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> c <span class="kw">in</span> shoppers:</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    o2c.add_customer(c)</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>SKU <span class="op">=</span> <span class="st">"DJK-5001-M"</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>o2c.inventory_frame().query(<span class="st">"sku == @SKU"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">sku</th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">on_hand</th>
+<th data-quarto-table-cell-role="th">reserved</th>
+<th data-quarto-table-cell-role="th">available</th>
+<th data-quarto-table-cell-role="th">value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">22</td>
+<td>DJK-5001-M</td>
+<td>DEN</td>
+<td>147</td>
+<td>0</td>
+<td>147</td>
+<td>10878.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">23</td>
+<td>DJK-5001-M</td>
+<td>RNO</td>
+<td>98</td>
+<td>0</td>
+<td>98</td>
+<td>7252.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Denver holds 147 jackets in size M and Reno holds 98. Nothing is reserved yet. But on Monday 25 November two wholesale shops in the Northwest ordered the jacket for their own holiday sales. Their orders ship from Reno on 2 December. Until then the jackets stay on the Reno shelf, reserved.</p>
+<div id="4d1b66e3" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> order_id, customer_id, qty <span class="kw">in</span> [(<span class="st">"SO-W240901"</span>, <span class="st">"CUS-W005"</span>, <span class="dv">30</span>),    <span class="co"># Puget Sound Trailhead</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>                                   (<span class="st">"SO-W240902"</span>, <span class="st">"CUS-W004"</span>, <span class="dv">20</span>)]:   <span class="co"># Hood River Paddle and Pack</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    order <span class="op">=</span> o2c.new_order(order_id, date(<span class="dv">2024</span>, <span class="dv">11</span>, <span class="dv">25</span>), customer_id, {SKU: qty})</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    o2c.place_order(order, <span class="st">"RNO"</span>)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>o2c.inventory_frame().query(<span class="st">"sku == @SKU"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">sku</th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">on_hand</th>
+<th data-quarto-table-cell-role="th">reserved</th>
+<th data-quarto-table-cell-role="th">available</th>
+<th data-quarto-table-cell-role="th">value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">22</td>
+<td>DJK-5001-M</td>
+<td>DEN</td>
+<td>147</td>
+<td>0</td>
+<td>147</td>
+<td>10878.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">23</td>
+<td>DJK-5001-M</td>
+<td>RNO</td>
+<td>98</td>
+<td>50</td>
+<td>48</td>
+<td>7252.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Reno still has 98 jackets on hand, but only 48 are available. This is the gap a nightly on hand file cannot see.</p>
+</section>
+<section id="replaying-black-friday-morning" class="level2" data-number="9.5">
+<h2 data-number="9.5" class="anchored" data-anchor-id="replaying-black-friday-morning"><span class="header-section-number">9.5</span> Replaying Black Friday morning</h2>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters and its customers are not real. We generate the Black Friday orders with Python so they look like a real doorbuster morning: orders arrive one by one at random moments (a Poisson process), slowly at 6 a.m. and faster each hour, following the same daily shape (<code>HOURS</code>) as the rest of the sample data. Most shoppers buy one jacket, about one in ten buys two, and each shopper ships to their own state. Real web shops send the ERP orders of exactly this shape, so everything you learn here works on real data too.</p>
+</div>
+</div>
+<div id="2fbf7091" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">29</span>)                 <span class="co"># 29 November, a fixed seed</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> hour <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">6</span>, <span class="dv">12</span>):                        <span class="co"># 6 a.m. to noon</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> rng.poisson(<span class="dv">22</span> <span class="op">*</span> HOURS[hour])            <span class="co"># more orders each hour</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> second <span class="kw">in</span> <span class="bu">sorted</span>(rng.integers(<span class="dv">0</span>, <span class="dv">3600</span>, n)):</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        shopper <span class="op">=</span> shoppers[rng.integers(<span class="bu">len</span>(shoppers))]</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        qty <span class="op">=</span> <span class="dv">2</span> <span class="cf">if</span> rng.random() <span class="op">&lt;</span> <span class="fl">0.10</span> <span class="cf">else</span> <span class="dv">1</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        rows.append((datetime(<span class="dv">2024</span>, <span class="dv">11</span>, <span class="dv">29</span>, hour) <span class="op">+</span> timedelta(seconds<span class="op">=</span><span class="bu">int</span>(second)),</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>                     shopper.customer_id, shopper.state, qty))</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>arrivals <span class="op">=</span> pd.DataFrame(rows, columns<span class="op">=</span>[<span class="st">"order_ts"</span>, <span class="st">"customer_id"</span>, <span class="st">"ship_to_state"</span>, <span class="st">"qty"</span>])</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(arrivals)<span class="sc">}</span><span class="ss"> shoppers want </span><span class="sc">{</span>arrivals<span class="sc">.</span>qty<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">}</span><span class="ss"> jackets, "</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"we have </span><span class="sc">{</span>o2c<span class="sc">.</span>available(SKU)<span class="sc">}</span><span class="ss"> available"</span>)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>arrivals.head()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>405 shoppers want 434 jackets, we have 195 available</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="3">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">order_ts</th>
+<th data-quarto-table-cell-role="th">customer_id</th>
+<th data-quarto-table-cell-role="th">ship_to_state</th>
+<th data-quarto-table-cell-role="th">qty</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>2024-11-29 06:01:14</td>
+<td>CUS-100250</td>
+<td>NY</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2024-11-29 06:03:49</td>
+<td>CUS-100010</td>
+<td>OR</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>2024-11-29 06:07:45</td>
+<td>CUS-100048</td>
+<td>IL</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>2024-11-29 06:13:47</td>
+<td>CUS-100248</td>
+<td>NC</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>2024-11-29 06:15:54</td>
+<td>CUS-100395</td>
+<td>WA</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>More than 400 shoppers want more than 400 jackets. We can sell 195 from the shelf. What should the shop do with the rest?</p>
+<section id="the-shops-choice-when-available-reaches-zero" class="level3" data-number="9.5.1">
+<h3 data-number="9.5.1" class="anchored" data-anchor-id="the-shops-choice-when-available-reaches-zero"><span class="header-section-number">9.5.1</span> The shop’s choice when available reaches zero</h3>
+<p>There are two honest answers:</p>
+<ol type="1">
+<li><strong>Stop selling.</strong> The product page shows “Sold out”. Nobody gets a promise we cannot keep.</li>
+<li><strong>Take a backorder and tell the shopper a date.</strong> Pinecrest has a purchase order with its supplier for 200 more jackets in size M, due on 10 December (book 2 follows a purchase order from start to end). The page says “Backorder: ships by 12 December”. A shopper who accepts this knows what they are buying.</li>
+</ol>
+<p>Pinecrest does both, in that order. The planners do not want the web shop to promise the whole delivery, because the wholesale shops and the rest of December need jackets too. So they let the web shop promise 60 of the 120 jackets due in Denver and 40 of the 80 due in Reno. When those are gone too, the page says “Sold out”.</p>
+<div id="0fcfbadc" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>PROMISE <span class="op">=</span> {<span class="st">"DEN"</span>: <span class="dv">60</span>, <span class="st">"RNO"</span>: <span class="dv">40</span>}            <span class="co"># backorders the web shop may take, per center</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>PROMISE_DATE <span class="op">=</span> date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">12</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> backordered(o2c, sku, location):</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    b <span class="op">=</span> o2c.backorders()</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">int</span>(b[(b.sku <span class="op">==</span> sku) <span class="op">&amp;</span> (b.location <span class="op">==</span> location)].qty_backordered.<span class="bu">sum</span>())</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stock_message(o2c, sku, ship_to_state, qty):</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""What the product page and checkout tell the shopper."""</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> o2c.available(sku) <span class="op">&gt;=</span> qty:                        <span class="co"># any center</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">"in stock"</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    home <span class="op">=</span> o2c.preferred_location(ship_to_state)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> backordered(o2c, sku, home) <span class="op">+</span> qty <span class="op">&lt;=</span> PROMISE[home]:</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">"backorder"</span>                               <span class="co"># ships by PROMISE_DATE</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">"sold out"</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><code>stock_message()</code> is a small available to promise. The first test uses stock on the shelf. The second uses stock on its way, minus the backorders already promised against it. Backorders wait in the shopper’s <strong>home center</strong>, the one that normally serves their state, because that is where the new stock will help them.</p>
+<p>Now we replay the morning. Every shopper who gets “in stock” or “backorder” goes through checkout (<a href="ch08-cart-checkout.html" class="quarto-xref"><span>Chapter 8</span></a>), which picks the fulfillment center, places the order and authorizes the card. After each order we write down what is left.</p>
+<div id="83b7f9c1" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>log <span class="op">=</span> [{<span class="st">"order_ts"</span>: datetime(<span class="dv">2024</span>, <span class="dv">11</span>, <span class="dv">29</span>, <span class="dv">6</span>), <span class="st">"message"</span>: <span class="st">""</span>, <span class="st">"order_id"</span>: <span class="st">""</span>,</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>        <span class="st">"DEN"</span>: o2c.available(SKU, <span class="st">"DEN"</span>), <span class="st">"RNO"</span>: o2c.available(SKU, <span class="st">"RNO"</span>), <span class="st">"backordered"</span>: <span class="dv">0</span>}]</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> n, a <span class="kw">in</span> <span class="bu">enumerate</span>(arrivals.itertuples(), start<span class="op">=</span><span class="dv">1</span>):</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    message, order_id <span class="op">=</span> stock_message(o2c, SKU, a.ship_to_state, a.qty), <span class="st">""</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> message <span class="op">!=</span> <span class="st">"sold out"</span>:</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        cart <span class="op">=</span> o2c.new_cart(<span class="ss">f"CART-</span><span class="sc">{</span>n<span class="sc">:05d}</span><span class="ss">"</span>, a.order_ts, a.customer_id, a.ship_to_state)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        cart.add(SKU, a.qty, at<span class="op">=</span>a.order_ts)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>        cart.promo_code <span class="op">=</span> <span class="st">"BLACKFRIDAY25"</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>        order_id <span class="op">=</span> <span class="ss">f"SO-24</span><span class="sc">{</span><span class="dv">300000</span> <span class="op">+</span> n<span class="sc">}</span><span class="ss">"</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>        o2c.checkout(cart.cart_id, order_id, a.order_ts.date())</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    log.append({<span class="st">"order_ts"</span>: a.order_ts, <span class="st">"message"</span>: message, <span class="st">"order_id"</span>: order_id,</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>                <span class="st">"DEN"</span>: o2c.available(SKU, <span class="st">"DEN"</span>), <span class="st">"RNO"</span>: o2c.available(SKU, <span class="st">"RNO"</span>),</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>                <span class="st">"backordered"</span>: backordered(o2c, SKU, <span class="st">"DEN"</span>) <span class="op">+</span> backordered(o2c, SKU, <span class="st">"RNO"</span>)})</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>log <span class="op">=</span> pd.DataFrame(log)</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>log[log.message <span class="op">!=</span> <span class="st">""</span>].groupby(<span class="st">"message"</span>).order_ts.agg([<span class="st">"count"</span>, <span class="st">"min"</span>, <span class="st">"max"</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="5">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">count</th>
+<th data-quarto-table-cell-role="th">min</th>
+<th data-quarto-table-cell-role="th">max</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">message</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">backorder</td>
+<td>93</td>
+<td>2024-11-29 09:32:03</td>
+<td>2024-11-29 10:41:00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">in stock</td>
+<td>184</td>
+<td>2024-11-29 06:01:14</td>
+<td>2024-11-29 09:31:22</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">sold out</td>
+<td>128</td>
+<td>2024-11-29 10:28:06</td>
+<td>2024-11-29 11:59:37</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Read the rows in time order: “in stock”, “backorder”, then “sold out”. About 180 shoppers got a jacket from the shelf, until a little after 9:30. Then about 90 shoppers accepted a backorder. From about 10:30 the page said “Sold out”, and well over 100 shoppers left without an order. Not one of them was promised a jacket that does not exist.</p>
+<div id="cell-fig-available" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>sold_out_at <span class="op">=</span> log.loc[log.DEN <span class="op">+</span> log.RNO <span class="op">==</span> <span class="dv">0</span>, <span class="st">"order_ts"</span>].<span class="bu">min</span>()</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>closed_at <span class="op">=</span> log.loc[log.message <span class="op">==</span> <span class="st">"sold out"</span>, <span class="st">"order_ts"</span>].<span class="bu">min</span>()</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">4</span>))</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>ax.step(log.order_ts, log.DEN, where<span class="op">=</span><span class="st">"post"</span>, color<span class="op">=</span>CORAL, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"Available in Denver (DEN)"</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>ax.step(log.order_ts, log.RNO, where<span class="op">=</span><span class="st">"post"</span>, color<span class="op">=</span>SKY, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"Available in Reno (RNO)"</span>)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>ax.step(log.order_ts, log.backordered, where<span class="op">=</span><span class="st">"post"</span>, color<span class="op">=</span>PLUM, lw<span class="op">=</span><span class="dv">2</span>, ls<span class="op">=</span><span class="st">"--"</span>,</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="st">"Units on backorder"</span>)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>ax.axhline(<span class="bu">sum</span>(PROMISE.values()), color<span class="op">=</span>GREY, lw<span class="op">=</span><span class="dv">1</span>, ls<span class="op">=</span><span class="st">":"</span>)</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t, text, side <span class="kw">in</span> [(sold_out_at, <span class="st">"shelves empty"</span>, <span class="st">"right"</span>), (closed_at, <span class="st">"first 'Sold out'"</span>, <span class="st">"left"</span>)]:</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    ax.axvline(t, color<span class="op">=</span>GREY, lw<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    ax.text(t, <span class="dv">195</span>, <span class="ss">f" </span><span class="sc">{</span>text<span class="sc">}</span><span class="ss"> </span><span class="sc">{</span>t<span class="sc">:</span><span class="op">%</span>H<span class="sc">:</span><span class="op">%</span>M<span class="sc">}</span><span class="ss"> "</span>, color<span class="op">=</span>GREY, fontsize<span class="op">=</span><span class="dv">9</span>, va<span class="op">=</span><span class="st">"top"</span>, ha<span class="op">=</span>side)</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Available falls, then backorders fill the promise"</span>)</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Time on 29 November 2024"</span>)</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Jackets, size M"</span>)</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_formatter(plt.matplotlib.dates.DateFormatter(<span class="st">"%H:%M"</span>))</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="op">-</span><span class="dv">5</span>, <span class="dv">200</span>)</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper right"</span>, bbox_to_anchor<span class="op">=</span>(<span class="dv">1</span>, <span class="fl">0.86</span>))</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-available" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-available-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch09-sales-orders-reservation_files/figure-html/fig-available-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-available-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;9.1: Summit 650 down jacket, size M, on Black Friday morning: available units in each fulfillment center and units on backorder (sample data).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The two solid lines fall as orders come in. Reno, with only 48 to sell, hits zero first. Denver keeps selling for a while longer, and then it hits zero too. At that moment the dashed line starts to climb. It stops near 100, the dotted line, which is the number of backorders the planners allowed. Compare this with the coral line in <a href="../part1/ch01-black-friday.html" class="quarto-xref"><span>Chapter 1</span></a> that climbed all day.</p>
+</section>
+</section>
+<section id="which-center-ships-the-order" class="level2" data-number="9.6">
+<h2 data-number="9.6" class="anchored" data-anchor-id="which-center-ships-the-order"><span class="header-section-number">9.6</span> Which center ships the order</h2>
+<p>Reno hit zero before Denver. What happened to shoppers in California after that? <code>checkout()</code> calls <code>choose_location()</code>, which follows three rules:</p>
+<ol type="1">
+<li>Ship from the <strong>home center</strong>: Reno for the western states (CA, OR, WA, NV, AZ, ID, AK), Denver for all others, if it can fill every line.</li>
+<li>Otherwise ship from the other center, if it can fill every line.</li>
+<li>Otherwise place the order at the home center. The lines it cannot fill there become backorders.</li>
+</ol>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A["New order with ship-to state"] --&gt; B{"Home center can fill every line?"}
+    B -- "yes" --&gt; H["Reserve at home center"]
+    B -- "no" --&gt; C{"Other center can fill every line?"}
+    C -- "yes" --&gt; O["Reserve at other center"]
+    C -- "no" --&gt; K["Place at home center, rest is backordered"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Let us find the first western order that shipped from Denver.</p>
+<div id="34305944" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>west_from_den <span class="op">=</span> [o <span class="cf">for</span> o <span class="kw">in</span> o2c.orders.values()</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>                 <span class="cf">if</span> o.ship_to_state <span class="kw">in</span> WEST <span class="kw">and</span> o.location <span class="op">==</span> <span class="st">"DEN"</span>]</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>first <span class="op">=</span> west_from_den[<span class="dv">0</span>]</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(first.order_id, first.customer.name, <span class="st">"ships to"</span>, first.ship_to_state,</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>      <span class="st">"| home:"</span>, o2c.preferred_location(first.ship_to_state), <span class="st">"| placed at:"</span>, first.location)</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>log[log.order_id <span class="op">==</span> first.order_id][[<span class="st">"order_ts"</span>, <span class="st">"DEN"</span>, <span class="st">"RNO"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>SO-24300149 Brianna Baker ships to CA | home: RNO | placed at: DEN</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">order_ts</th>
+<th data-quarto-table-cell-role="th">DEN</th>
+<th data-quarto-table-cell-role="th">RNO</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">149</td>
+<td>2024-11-29 09:16:26</td>
+<td>38</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>This shopper lives in California, so Reno is home. At that moment Reno had nothing left, while Denver still had jackets. Rule 2 sent the order to Denver. The box travels further and costs more to ship (we price carrier zones in <a href="ch10-pick-pack-ship.html" class="quarto-xref"><span>Chapter 10</span></a>), but the shopper gets the jacket on time. That is almost always the better trade.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world: split shipments">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world: split shipments
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Rule 2 asks for one center that can fill <em>every</em> line. Many large retailers also allow a <strong>split shipment</strong>: the boots ship from Denver and the jacket from Reno, in two boxes. The shopper gets everything sooner, but the store pays for two boxes. Order management systems decide this with a cost rule for each order. Our module does not split orders. One order has one location.</p>
+</div>
+</div>
+</section>
+<section id="backorders" class="level2" data-number="9.7">
+<h2 data-number="9.7" class="anchored" data-anchor-id="backorders"><span class="header-section-number">9.7</span> Backorders</h2>
+<p>Now look at the orders that are waiting. <code>o2c.backorders()</code> lists every open line with backordered units.</p>
+<div id="9e056470" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>waiting <span class="op">=</span> o2c.backorders()</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(waiting), <span class="st">"lines waiting,"</span>, waiting.qty_backordered.<span class="bu">sum</span>(), <span class="st">"jackets"</span>)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(waiting.groupby(<span class="st">"location"</span>).qty_backordered.<span class="bu">sum</span>().to_string())</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>waiting.head()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>93 lines waiting, 100 jackets
+location
+DEN    60
+RNO    40</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="8">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">order_id</th>
+<th data-quarto-table-cell-role="th">order_date</th>
+<th data-quarto-table-cell-role="th">customer_id</th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">line_no</th>
+<th data-quarto-table-cell-role="th">sku</th>
+<th data-quarto-table-cell-role="th">qty</th>
+<th data-quarto-table-cell-role="th">qty_backordered</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>SO-24300185</td>
+<td>2024-11-29</td>
+<td>CUS-100087</td>
+<td>DEN</td>
+<td>1</td>
+<td>DJK-5001-M</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>SO-24300186</td>
+<td>2024-11-29</td>
+<td>CUS-100351</td>
+<td>DEN</td>
+<td>1</td>
+<td>DJK-5001-M</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>SO-24300187</td>
+<td>2024-11-29</td>
+<td>CUS-100399</td>
+<td>DEN</td>
+<td>1</td>
+<td>DJK-5001-M</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>SO-24300188</td>
+<td>2024-11-29</td>
+<td>CUS-100139</td>
+<td>DEN</td>
+<td>1</td>
+<td>DJK-5001-M</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>SO-24300189</td>
+<td>2024-11-29</td>
+<td>CUS-100023</td>
+<td>RNO</td>
+<td>1</td>
+<td>DJK-5001-M</td>
+<td>1</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Each row is a promise with a date: “ships by 12 December”. When stock comes back, who gets it first? This is a <strong>business rule</strong>, a decision the company makes, not something the software can know. Common rules:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Rule</th>
+<th>Who gets stock first</th>
+<th>Good for</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>First come, first served</td>
+<td>The oldest order</td>
+<td>Fairness; easy to explain to shoppers</td>
+</tr>
+<tr class="even">
+<td>Channel priority</td>
+<td>Web first, or wholesale first</td>
+<td>Protecting the channel with the best margin or the biggest contracts</td>
+</tr>
+<tr class="odd">
+<td>Promise date</td>
+<td>The order with the earliest promised date</td>
+<td>Keeping every promise you made</td>
+</tr>
+<tr class="even">
+<td>Customer priority</td>
+<td>Loyalty members or big accounts first</td>
+<td>Rewarding your best customers</td>
+</tr>
+</tbody>
+</table>
+<p>Pinecrest uses first come, first served. Our order numbers grow with time, so sorting by order date and then order id puts the oldest order first. A small helper walks down the list and calls <code>reserve()</code> for each order. <code>reserve()</code> tries again to reserve stock for the backordered part of an order and returns how many units it got.</p>
+<div id="7202af0a" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fill_backorders(o2c, sku, on):</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Reserve stock for waiting orders, oldest first (first come, first served)."""</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    queue <span class="op">=</span> o2c.backorders().query(<span class="st">"sku == @sku"</span>).sort_values([<span class="st">"order_date"</span>, <span class="st">"order_id"</span>])</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    filled <span class="op">=</span> []</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> order_id <span class="kw">in</span> queue.order_id.unique():</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> o2c.reserve(order_id, on) <span class="op">&gt;</span> <span class="dv">0</span>:</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>            filled.append(order_id)</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> filled</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>We need it sooner than you might think.</p>
+</section>
+<section id="cancellations" class="level2" data-number="9.8">
+<h2 data-number="9.8" class="anchored" data-anchor-id="cancellations"><span class="header-section-number">9.8</span> Cancellations</h2>
+<p>At 2 p.m. on Black Friday, the very first shopper of the morning changes their mind. Their jacket is still on the Denver shelf, reserved. We cancel the whole order with <code>cancel_order()</code>.</p>
+<div id="eb6ef96a" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>early <span class="op">=</span> o2c.orders[<span class="st">"SO-24300001"</span>]</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Denver available before:"</span>, o2c.available(SKU, <span class="st">"DEN"</span>))</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>o2c.cancel_order(early.order_id, date(<span class="dv">2024</span>, <span class="dv">11</span>, <span class="dv">29</span>), reason<span class="op">=</span><span class="st">"changed mind"</span>, by<span class="op">=</span><span class="st">"customer"</span>)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(early.order_id, early.status, <span class="st">"| authorization"</span>, o2c.authorizations[early.order_id].status)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Denver available after: "</span>, o2c.available(SKU, <span class="st">"DEN"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Denver available before: 0
+SO-24300001 cancelled | authorization voided
+Denver available after:  1</code></pre>
+</div>
+</div>
+<p>Three things happened. The line’s quantity moved to <code>qty_cancelled</code>. The reserved unit went back to available. And because nothing is left to ship, the card <strong>authorization</strong> was voided. An authorization is the bank’s hold on the shopper’s money from checkout (<a href="ch08-cart-checkout.html" class="quarto-xref"><span>Chapter 8</span></a>). Voiding it lets the hold drop, so the shopper is never charged.</p>
+<p>Now Denver has one jacket available, and 60 people are waiting for Denver stock. If we do nothing, the next shopper on the web page gets it. That would break first come, first served. So we give it to the oldest backorder right away.</p>
+<div id="3e2e808c" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>filled <span class="op">=</span> fill_backorders(o2c, SKU, date(<span class="dv">2024</span>, <span class="dv">11</span>, <span class="dv">29</span>))</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Filled:"</span>, filled, <span class="st">"| Denver available:"</span>, o2c.available(SKU, <span class="st">"DEN"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Filled: ['SO-24300185'] | Denver available: 0</code></pre>
+</div>
+</div>
+<p>Many ERPs run a job like this every few minutes, or each time stock moves. It is often called backorder rescheduling or allocation.</p>
+<p>On 3 December a shopper at the end of the Denver queue writes in. “Ships by 12 December” is too late for their gift. Their line has nothing reserved, so the cancel only removes the backorder and voids the authorization.</p>
+<div id="2c6355ac" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>last_in_line <span class="op">=</span> o2c.backorders().query(<span class="st">"location == 'DEN'"</span>).iloc[<span class="op">-</span><span class="dv">1</span>].order_id</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>o2c.cancel_order(last_in_line, date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">3</span>), reason<span class="op">=</span><span class="st">"cannot wait"</span>, by<span class="op">=</span><span class="st">"customer"</span>)</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(last_in_line, o2c.orders[last_in_line].status,</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>      <span class="st">"| authorization"</span>, o2c.authorizations[last_in_line].status)</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Denver backordered:"</span>, backordered(o2c, SKU, <span class="st">"DEN"</span>), <span class="st">"of"</span>, PROMISE[<span class="st">"DEN"</span>], <span class="st">"promised"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>SO-24300270 cancelled | authorization voided
+Denver backordered: 58 of 60 promised</code></pre>
+</div>
+</div>
+<p>Two slots in the promise are free again, so <code>stock_message()</code> would let two more shoppers take a backorder.</p>
+</section>
+<section id="new-stock-arrives" class="level2" data-number="9.9">
+<h2 data-number="9.9" class="anchored" data-anchor-id="new-stock-arrives"><span class="header-section-number">9.9</span> New stock arrives</h2>
+<p>On 10 December the supplier’s truck arrives: 120 jackets in Denver and 80 in Reno. <code>receive_stock()</code> adds them to on hand and posts the receipt: debit 1300 Inventory, credit 2010 GR/IR. <strong>GR/IR</strong> (goods received, invoice received) is a clearing account. It holds the value of goods we received but have not been billed for yet. When the supplier’s invoice arrives, accounts payable clears it. Book 2 tells that side of the story.</p>
+<div id="96028d1d" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> location, qty, po <span class="kw">in</span> [(<span class="st">"DEN"</span>, <span class="dv">120</span>, <span class="st">"PO-104511"</span>), (<span class="st">"RNO"</span>, <span class="dv">80</span>, <span class="st">"PO-104512"</span>)]:</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>    o2c.receive_stock(SKU, location, qty, on<span class="op">=</span>date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">10</span>), reference<span class="op">=</span>po)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>gl.lines_frame().tail(<span class="dv">4</span>)[[<span class="st">"date"</span>, <span class="st">"source"</span>, <span class="st">"reference"</span>, <span class="st">"account"</span>, <span class="st">"account_name"</span>,</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>                          <span class="st">"location"</span>, <span class="st">"debit"</span>, <span class="st">"credit"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">source</th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">account_name</th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>2024-12-10</td>
+<td>IN</td>
+<td>PO-104511</td>
+<td>1300</td>
+<td>Inventory - Merchandise</td>
+<td>DEN</td>
+<td>8880.0</td>
+<td>0.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>2024-12-10</td>
+<td>IN</td>
+<td>PO-104511</td>
+<td>2010</td>
+<td>GR/IR Clearing</td>
+<td>DEN</td>
+<td>0.0</td>
+<td>8880.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>2024-12-10</td>
+<td>IN</td>
+<td>PO-104512</td>
+<td>1300</td>
+<td>Inventory - Merchandise</td>
+<td>RNO</td>
+<td>5920.0</td>
+<td>0.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>2024-12-10</td>
+<td>IN</td>
+<td>PO-104512</td>
+<td>2010</td>
+<td>GR/IR Clearing</td>
+<td>RNO</td>
+<td>0.0</td>
+<td>5920.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Now we fill the backorders, oldest first, in both centers.</p>
+<div id="73563a85" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>filled <span class="op">=</span> fill_backorders(o2c, SKU, date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">10</span>))</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(filled), <span class="st">"orders filled,"</span>, <span class="bu">len</span>(o2c.backorders()), <span class="st">"lines still waiting"</span>)</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>o2c.inventory_frame().query(<span class="st">"sku == @SKU"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>91 orders filled, 0 lines still waiting</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="14">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">sku</th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">on_hand</th>
+<th data-quarto-table-cell-role="th">reserved</th>
+<th data-quarto-table-cell-role="th">available</th>
+<th data-quarto-table-cell-role="th">value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">22</td>
+<td>DJK-5001-M</td>
+<td>DEN</td>
+<td>267</td>
+<td>205</td>
+<td>62</td>
+<td>19758.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">23</td>
+<td>DJK-5001-M</td>
+<td>RNO</td>
+<td>178</td>
+<td>138</td>
+<td>40</td>
+<td>13172.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Every waiting order now has its jacket reserved. <a href="ch10-pick-pack-ship.html" class="quarto-xref"><span>Chapter 10</span></a> picks, packs and ships them in time for the 12 December promise. After the backorders, Denver has 62 jackets available and Reno has 40, for the rest of December.</p>
+</section>
+<section id="wholesale-orders-take-big-blocks" class="level2" data-number="9.10">
+<h2 data-number="9.10" class="anchored" data-anchor-id="wholesale-orders-take-big-blocks"><span class="header-section-number">9.10</span> Wholesale orders take big blocks</h2>
+<p>On 11 December Wasatch Trail Supply in Salt Lake City calls. Its jackets sold out over the weekend, and it wants 120 more in size M. Utah is not a western state in our rule, so the order goes to Denver. Wholesale orders have the same reservation rules as web orders, so let us place it.</p>
+<div id="0c712d42" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>big <span class="op">=</span> o2c.new_order(<span class="st">"SO-W241201"</span>, date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">11</span>), <span class="st">"CUS-W002"</span>, {SKU: <span class="dv">120</span>})</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>o2c.place_order(big, <span class="st">"DEN"</span>)</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>line <span class="op">=</span> big.lines[<span class="dv">0</span>]</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>big<span class="sc">.</span>order_id<span class="sc">}</span><span class="ss">  reserved </span><span class="sc">{</span>line<span class="sc">.</span>qty_reserved<span class="sc">}</span><span class="ss">, backordered </span><span class="sc">{</span>line<span class="sc">.</span>qty_backordered<span class="sc">}</span><span class="ss">, "</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"value $</span><span class="sc">{</span>big<span class="sc">.</span>merchandise<span class="sc">:,}</span><span class="ss">"</span>)</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Denver available for the web:"</span>, o2c.available(SKU, <span class="st">"DEN"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>SO-W241201  reserved 62, backordered 58, value $12,474.00
+Denver available for the web: 0</code></pre>
+</div>
+</div>
+<p>One phone call took every jacket in Denver. The next web shopper in Texas still gets a jacket, but from Reno.</p>
+<div id="6f2f4b02" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>probe <span class="op">=</span> o2c.new_order(<span class="st">"PREVIEW"</span>, date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">11</span>), shoppers[<span class="dv">0</span>].customer_id, {SKU: <span class="dv">1</span>})</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"A one-jacket web order to TX would ship from:"</span>, o2c.choose_location(probe.lines, <span class="st">"TX"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>A one-jacket web order to TX would ship from: RNO</code></pre>
+</div>
+</div>
+<p>Reno has 40. When those are gone, the web shop says “Sold out” in the middle of the gift season, while Denver’s shelf is full of jackets waiting for one shop. Nothing in the code is wrong. The rules simply treat a 120-unit order and a one-unit order the same way.</p>
+<section id="todays-fix-cut-the-order" class="level3" data-number="9.10.1">
+<h3 data-number="9.10.1" class="anchored" data-anchor-id="todays-fix-cut-the-order"><span class="header-section-number">9.10.1</span> Today’s fix: cut the order</h3>
+<p>Pinecrest’s sales team calls Wasatch back. The shop agrees to take 50 jackets now and order again in January. We cancel 70 units of the line.</p>
+<div id="e13b8220" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>o2c.cancel_order(big.order_id, date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">11</span>), reason<span class="op">=</span><span class="st">"agreed cut to 50"</span>,</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>                 line_no<span class="op">=</span><span class="dv">1</span>, qty<span class="op">=</span><span class="dv">70</span>, by<span class="op">=</span><span class="st">"wholesale sales"</span>)</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"ordered </span><span class="sc">{</span>line<span class="sc">.</span>qty<span class="sc">}</span><span class="ss">, reserved </span><span class="sc">{</span>line<span class="sc">.</span>qty_reserved<span class="sc">}</span><span class="ss">, backordered </span><span class="sc">{</span>line<span class="sc">.</span>qty_backordered<span class="sc">}</span><span class="ss">, "</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"cancelled </span><span class="sc">{</span>line<span class="sc">.</span>qty_cancelled<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Denver available for the web:"</span>, o2c.available(SKU, <span class="st">"DEN"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>ordered 120, reserved 50, backordered 0, cancelled 70
+Denver available for the web: 12</code></pre>
+</div>
+</div>
+<p>Look at the order of the cancel. <code>cancel_order()</code> cancels the backordered part first: 58 units that were only a promise. Then it releases 12 reserved units back to available. This is the right order. A customer who cuts an order would rather lose the units that were not coming soon anyway.</p>
+</section>
+<section id="tomorrows-fix-a-rule" class="level3" data-number="9.10.2">
+<h3 data-number="9.10.2" class="anchored" data-anchor-id="tomorrows-fix-a-rule"><span class="header-section-number">9.10.2</span> Tomorrow’s fix: a rule</h3>
+<p>A phone call works once. A rule works every day. Two simple rules are common:</p>
+<ul>
+<li><strong>A cap per order.</strong> No single wholesale line takes more than a set number of units from the shelf. The rest waits for the next delivery.</li>
+<li><strong>Safety stock for the web.</strong> A wholesale order may only take stock above a floor that is kept for web shoppers. <strong>Safety stock</strong> is a buffer you keep on purpose, so a surprise does not leave you empty.</li>
+</ul>
+<p>Here are both, in a few lines.</p>
+<div id="c86a0253" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>WEB_SAFETY <span class="op">=</span> <span class="dv">25</span>            <span class="co"># units per center kept for web shoppers</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>WHOLESALE_CAP <span class="op">=</span> <span class="dv">48</span>         <span class="co"># most units one wholesale line may take from the shelf</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> wholesale_qty(o2c, sku, location, qty, safety<span class="op">=</span>WEB_SAFETY, cap<span class="op">=</span>WHOLESALE_CAP):</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""How many units a wholesale line may reserve now."""</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>    above_floor <span class="op">=</span> <span class="bu">max</span>(o2c.available(sku, location) <span class="op">-</span> safety, <span class="dv">0</span>)</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">min</span>(qty, cap, above_floor)</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"With 62 available, a 120-unit request may take:"</span>, <span class="bu">min</span>(<span class="dv">120</span>, WHOLESALE_CAP, <span class="dv">62</span> <span class="op">-</span> WEB_SAFETY))</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Right now, after the cut, a new 120-unit request may take:"</span>,</span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>      wholesale_qty(o2c, SKU, <span class="st">"DEN"</span>, <span class="dv">120</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>With 62 available, a 120-unit request may take: 37
+Right now, after the cut, a new 120-unit request may take: 0</code></pre>
+</div>
+</div>
+<p>With the rule in place on 11 December, Wasatch would have been offered 37 jackets now, and Denver would have kept 25 for the web. The sales team can still override it, but now it is a decision a person makes, not an accident.</p>
+<div id="cell-fig-wholesale" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>cases <span class="op">=</span> pd.Series({<span class="st">"Full order</span><span class="ch">\n</span><span class="st">(120 asked)"</span>: <span class="dv">0</span>,</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>                   <span class="st">"Order cut</span><span class="ch">\n</span><span class="st">by phone (50)"</span>: o2c.available(SKU, <span class="st">"DEN"</span>),</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>                   <span class="st">"Cap and safety</span><span class="ch">\n</span><span class="st">rule (37)"</span>: <span class="dv">62</span> <span class="op">-</span> <span class="bu">min</span>(<span class="dv">120</span>, WHOLESALE_CAP, <span class="dv">62</span> <span class="op">-</span> WEB_SAFETY)})</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.4</span>))</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>bars <span class="op">=</span> ax.bar(cases.index, cases.values, color<span class="op">=</span>[CORAL, GOLD, SAGE])</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>ax.bar_label(bars, padding<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"What is left for the web in Denver"</span>)</span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Jackets available, size M"</span>)</span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, <span class="dv">35</span>)</span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-wholesale" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-wholesale-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch09-sales-orders-reservation_files/figure-html/fig-wholesale-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-wholesale-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;9.2: Jackets left for web shoppers in Denver after the Wasatch order, under three ways of handling it (sample data).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>In a real store you would also look at the other side. Wholesale shops buy many units at once and pay on terms. Some months they matter more than the web. The rule should come from a conversation between sales, the web team and finance, and its numbers should be reviewed each season.</p>
+</section>
+</section>
+<section id="the-order-log-and-the-life-of-an-order" class="level2" data-number="9.11">
+<h2 data-number="9.11" class="anchored" data-anchor-id="the-order-log-and-the-life-of-an-order"><span class="header-section-number">9.11</span> The order log and the life of an order</h2>
+<p>Every placement, reservation and cancellation writes a row to <code>o2c.order_log</code>: the order, the date, the event, a detail and who did it. This is the <strong>audit trail</strong>: the record that lets anyone see later what happened to an order, when, and on whose request.</p>
+<div id="ec1ce3ff" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>order_log <span class="op">=</span> to_frames(o2c)[<span class="st">"order_log"</span>]</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>order_log[order_log.order_id.isin([early.order_id, last_in_line, filled[<span class="dv">0</span>], big.order_id])]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="20">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">order_id</th>
+<th data-quarto-table-cell-role="th">on</th>
+<th data-quarto-table-cell-role="th">event</th>
+<th data-quarto-table-cell-role="th">detail</th>
+<th data-quarto-table-cell-role="th">by</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>SO-24300001</td>
+<td>2024-11-29</td>
+<td>placed</td>
+<td>at DEN</td>
+<td>system</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">187</td>
+<td>SO-24300186</td>
+<td>2024-11-29</td>
+<td>placed</td>
+<td>at DEN</td>
+<td>system</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">271</td>
+<td>SO-24300270</td>
+<td>2024-11-29</td>
+<td>placed</td>
+<td>at DEN</td>
+<td>system</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">279</td>
+<td>SO-24300001</td>
+<td>2024-11-29</td>
+<td>cancelled</td>
+<td>line 1 x1 changed mind</td>
+<td>customer</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">281</td>
+<td>SO-24300270</td>
+<td>2024-12-03</td>
+<td>cancelled</td>
+<td>line 1 x1 cannot wait</td>
+<td>customer</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">282</td>
+<td>SO-24300186</td>
+<td>2024-12-10</td>
+<td>reserved</td>
+<td>2 units</td>
+<td>system</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">373</td>
+<td>SO-W241201</td>
+<td>2024-12-11</td>
+<td>placed</td>
+<td>at DEN</td>
+<td>system</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">374</td>
+<td>SO-W241201</td>
+<td>2024-12-11</td>
+<td>cancelled</td>
+<td>line 1 x70 agreed cut to 50</td>
+<td>wholesale sales</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>When a shopper asks “where is my jacket?”, customer service reads these rows. When an auditor asks why 70 units disappeared from a wholesale order, the log answers: the sales team cut it on 11 December.</p>
+<p>Here are the statuses a sales order can have. Notice that “backordered” is not one of them. A backorder is a quantity on a line, not the state of the whole order. An open order can be fully reserved, fully backordered, or a mix.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">stateDiagram-v2
+  [*] --&gt; open : placed, stock reserved or backordered
+  [*] --&gt; credit_hold : over the credit limit
+  credit_hold --&gt; open : hold released
+  open --&gt; partially_shipped : some units shipped
+  open --&gt; shipped : everything shipped
+  partially_shipped --&gt; shipped : last units shipped or rest cancelled
+  open --&gt; cancelled : every open unit cancelled
+  credit_hold --&gt; cancelled : order cancelled
+  shipped --&gt; [*]
+  cancelled --&gt; [*]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>The <code>credit_hold</code> status is for customers who buy on terms. If an order would take a wholesale shop over its credit limit, <code>place_order()</code> reserves nothing and holds the order until someone in finance releases it. <a href="ch14-credit-collections.html" class="quarto-xref"><span>Chapter 14</span></a> covers credit limits.</p>
+<p>Last, a check. The four buckets must add up on every line we created today.</p>
+<div id="fa588d85" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> to_frames(o2c)[<span class="st">"order_line"</span>]</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>check <span class="op">=</span> lines.qty <span class="op">==</span> lines.qty_reserved <span class="op">+</span> lines.qty_shipped <span class="op">+</span> lines.qty_cancelled <span class="op">+</span> lines.qty_backordered</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(lines)<span class="sc">}</span><span class="ss"> order lines, all buckets add up: </span><span class="sc">{</span>check<span class="sc">.</span><span class="bu">all</span>()<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>lines[[<span class="st">"qty"</span>, <span class="st">"qty_reserved"</span>, <span class="st">"qty_shipped"</span>, <span class="st">"qty_cancelled"</span>, <span class="st">"qty_backordered"</span>]].<span class="bu">sum</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>280 order lines, all buckets add up: True</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="21">
+<pre><code>qty                465
+qty_reserved       393
+qty_shipped          0
+qty_cancelled       72
+qty_backordered      0
+dtype: int64</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Showing on hand on the web page.</strong> On hand includes units that are already sold. Always show available.</li>
+<li><strong>Reserving at “add to cart”.</strong> A cart is not an order (<a href="ch08-cart-checkout.html" class="quarto-xref"><span>Chapter 8</span></a>). If carts reserve stock, abandoned carts hide stock from real buyers. Some shops hold stock for a few minutes during payment, then let it go.</li>
+<li><strong>Silent backorders.</strong> A backorder without a date shown to the shopper is just a delayed apology.</li>
+<li><strong>Releasing stock without checking the queue.</strong> When a cancellation frees a unit, waiting orders should get it before new shoppers do.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="9.12">
+<h2 data-number="9.12" class="anchored" data-anchor-id="summary"><span class="header-section-number">9.12</span> Summary</h2>
+<ul>
+<li><strong>On hand</strong> is on the shelf. <strong>Reserved</strong> is set aside for open orders. <strong>Available</strong> = on hand − reserved. <strong>Backordered</strong> units are ordered but have no stock set aside.</li>
+<li>On every order line, ordered = reserved + shipped + cancelled + backordered.</li>
+<li><strong>Available to promise</strong> is what we can still promise a new customer, from the shelf and, with a date, from stock on its way. The web shop must ask for it, by events or frequent sync, and once more at checkout.</li>
+<li><code>place_order()</code> reserves what it can and backorders the rest. A sales order posts nothing to the ledger.</li>
+<li><code>choose_location()</code> ships from the home center, then the other center, else backorders at home. Our module does not split shipments.</li>
+<li>When available reaches zero, the shop either says “Sold out” or takes a backorder with a clear date, up to what is on its way.</li>
+<li>New stock (Dr 1300, Cr 2010 GR/IR) goes to waiting orders by a business rule. Pinecrest uses first come, first served with <code>reserve()</code>.</li>
+<li><code>cancel_order()</code> cancels the backordered part first, returns reserved units to available and voids the card authorization when nothing is left. <code>order_log</code> is the audit trail.</li>
+<li>A cap per wholesale order and a safety stock for the web stop one big order from emptying the shelf.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="9.13">
+<h2 data-number="9.13" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">9.13</span> Try it yourself</h2>
+<ol type="1">
+<li>Set <code>PROMISE = {"DEN": 0, "RNO": 0}</code> and replay the morning on a fresh <code>new_pinecrest()</code>. At what time does the first shopper see “Sold out”? How many shoppers leave without an order?</li>
+<li>Change <code>fill_backorders()</code> to serve orders for two jackets before orders for one. Who waits longer now? Would you explain this rule to a shopper?</li>
+<li>Count the orders in the replay that shipped from a center other than their home center. Use <code>carrier_rate()</code> from <code>erp_o2c.geo</code> with a weight of 1.1 lb to estimate what those longer trips cost compared with shipping from home.</li>
+<li>Change <code>wholesale_qty()</code> so that the web keeps 20% of available stock instead of a fixed 25 units. What would Wasatch get on 11 December?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="9.14">
+<h2 data-number="9.14" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">9.14</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>On hand</td>
+<td>Units physically on the shelf</td>
+</tr>
+<tr class="even">
+<td>Reservation</td>
+<td>Units on the shelf set aside for one open order</td>
+</tr>
+<tr class="odd">
+<td>Available</td>
+<td>On hand minus reserved: units no order has claimed</td>
+</tr>
+<tr class="even">
+<td>Backorder</td>
+<td>Units ordered with no stock set aside yet, filled when new stock arrives</td>
+</tr>
+<tr class="odd">
+<td>Available to promise (ATP)</td>
+<td>What we can still promise a new customer, now or by a date</td>
+</tr>
+<tr class="even">
+<td>Home center</td>
+<td>The fulfillment center that normally serves a state</td>
+</tr>
+<tr class="odd">
+<td>Split shipment</td>
+<td>One order sent in boxes from more than one center</td>
+</tr>
+<tr class="even">
+<td>First come, first served</td>
+<td>A rule that gives new stock to the oldest waiting order</td>
+</tr>
+<tr class="odd">
+<td>Business rule</td>
+<td>A decision the company makes and the system follows</td>
+</tr>
+<tr class="even">
+<td>Authorization</td>
+<td>The bank’s hold on the shopper’s money, voided if the order is cancelled</td>
+</tr>
+<tr class="odd">
+<td>GR/IR</td>
+<td>A clearing account for goods received but not yet billed by the supplier</td>
+</tr>
+<tr class="even">
+<td>Safety stock</td>
+<td>A buffer of stock kept on purpose for surprises or for one channel</td>
+</tr>
+<tr class="odd">
+<td>Audit trail</td>
+<td>The log that shows what happened to a document, when and by whom</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/ecommerce\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part2/ch08-cart-checkout.html" class="pagination-link" aria-label="The shopping cart and checkout">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The shopping cart and checkout</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part2/ch10-pick-pack-ship.html" class="pagination-link" aria-label="Pick, pack and ship">
+        <span class="nav-page-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Pick, pack and ship</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

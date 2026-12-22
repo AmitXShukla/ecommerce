@@ -1,0 +1,2285 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>7&nbsp; Customers and accounts – E-commerce from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part2/ch08-cart-checkout.html" rel="next">
+<link href="../part1/ch06-catalog-prices.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-0e35be057da232af0e20742afdc89ea5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part2/ch07-customers.html">Part 2: Selling and collecting</a></li><li class="breadcrumb-item"><a href="../part2/ch07-customers.html"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Customers and accounts</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">E-commerce from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/ecommerce" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the process</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-black-friday.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The day the shop sold what it did not have</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-look-sales.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first look at sales data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-order-to-cash.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What is order to cash</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The order to cash data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-catalog-prices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The product catalog and prices</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Selling and collecting</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-customers.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Customers and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-cart-checkout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The shopping cart and checkout</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-sales-orders-reservation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Sales orders and stock reservation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-pick-pack-ship.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Pick, pack and ship</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-invoices-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Invoices and revenue recognition</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-card-payments-payouts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Card payments, payouts and fees</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-returns-refunds.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Returns, refunds and credit memos</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-credit-collections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Credit, terms and collections</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-aging-tax-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Receivables aging, sales tax and statements</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Demand and stock</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-weather-holidays-events.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Weather, holidays and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-inventory-online.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Inventory for online selling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-sample-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Sample data: three years of online selling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Analytics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-postgres-sales-questions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Postgres and sales questions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-customer-cohorts-clv.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Customers: cohorts, RFM and lifetime value</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-funnel-abandoned-carts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-promotions-pricing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Promotions and pricing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-dashboards-live-numbers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Sales dashboards and live numbers</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for e-commerce</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch24-forecasting-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Forecasting revenue with weather and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-items-bought-together.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-guided-buying.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Guided buying: product recommendations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-who-will-buy-again.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Who will buy again</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-spotting-fraud.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Spotting fraud orders</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-late-payments-cash-forecast.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Late payments and the cash forecast</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-rest-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">A REST API for the online store</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same module in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#you-have-me-three-times" id="toc-you-have-me-three-times" class="nav-link active" data-scroll-target="#you-have-me-three-times"><span class="header-section-number">7.1</span> “You have me three times”</a></li>
+  <li><a href="#two-kinds-of-customer" id="toc-two-kinds-of-customer" class="nav-link" data-scroll-target="#two-kinds-of-customer"><span class="header-section-number">7.2</span> Two kinds of customer</a></li>
+  <li><a href="#the-customer-master" id="toc-the-customer-master" class="nav-link" data-scroll-target="#the-customer-master"><span class="header-section-number">7.3</span> The customer master</a></li>
+  <li><a href="#guest-checkout-and-accounts" id="toc-guest-checkout-and-accounts" class="nav-link" data-scroll-target="#guest-checkout-and-accounts"><span class="header-section-number">7.4</span> Guest checkout and accounts</a></li>
+  <li><a href="#where-customer-data-lives" id="toc-where-customer-data-lives" class="nav-link" data-scroll-target="#where-customer-data-lives"><span class="header-section-number">7.5</span> Where customer data lives</a></li>
+  <li><a href="#personal-data-keep-little-show-little" id="toc-personal-data-keep-little-show-little" class="nav-link" data-scroll-target="#personal-data-keep-little-show-little"><span class="header-section-number">7.6</span> Personal data: keep little, show little</a>
+  <ul class="collapse">
+  <li><a href="#masking-for-screens" id="toc-masking-for-screens" class="nav-link" data-scroll-target="#masking-for-screens"><span class="header-section-number">7.6.1</span> Masking for screens</a></li>
+  <li><a href="#keys-for-analytics-tables" id="toc-keys-for-analytics-tables" class="nav-link" data-scroll-target="#keys-for-analytics-tables"><span class="header-section-number">7.6.2</span> Keys for analytics tables</a></li>
+  </ul></li>
+  <li><a href="#cleaning-the-customer-list" id="toc-cleaning-the-customer-list" class="nav-link" data-scroll-target="#cleaning-the-customer-list"><span class="header-section-number">7.7</span> Cleaning the customer list</a></li>
+  <li><a href="#changing-a-customer-and-keeping-a-trail" id="toc-changing-a-customer-and-keeping-a-trail" class="nav-link" data-scroll-target="#changing-a-customer-and-keeping-a-trail"><span class="header-section-number">7.8</span> Changing a customer and keeping a trail</a>
+  <ul class="collapse">
+  <li><a href="#a-credit-limit-change" id="toc-a-credit-limit-change" class="nav-link" data-scroll-target="#a-credit-limit-change"><span class="header-section-number">7.8.1</span> A credit limit change</a></li>
+  <li><a href="#putting-a-customer-on-hold" id="toc-putting-a-customer-on-hold" class="nav-link" data-scroll-target="#putting-a-customer-on-hold"><span class="header-section-number">7.8.2</span> Putting a customer on hold</a></li>
+  </ul></li>
+  <li><a href="#a-first-look-at-customer-value" id="toc-a-first-look-at-customer-value" class="nav-link" data-scroll-target="#a-first-look-at-customer-value"><span class="header-section-number">7.9</span> A first look at customer value</a>
+  <ul class="collapse">
+  <li><a href="#new-and-returning-orders-by-month" id="toc-new-and-returning-orders-by-month" class="nav-link" data-scroll-target="#new-and-returning-orders-by-month"><span class="header-section-number">7.9.1</span> New and returning orders by month</a></li>
+  <li><a href="#orders-per-customer" id="toc-orders-per-customer" class="nav-link" data-scroll-target="#orders-per-customer"><span class="header-section-number">7.9.2</span> Orders per customer</a></li>
+  <li><a href="#top-customers-by-revenue" id="toc-top-customers-by-revenue" class="nav-link" data-scroll-target="#top-customers-by-revenue"><span class="header-section-number">7.9.3</span> Top customers by revenue</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">7.10</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">7.11</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">7.12</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part2/ch07-customers.html">Part 2: Selling and collecting</a></li><li class="breadcrumb-item"><a href="../part2/ch07-customers.html"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Customers and accounts</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch07" class="quarto-section-identifier"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Customers and accounts</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>The two kinds of customer at Pinecrest Outfitters, web shoppers and wholesale shops, and the fields of the customer master.</li>
+<li>Guest checkout and accounts, and why one customer id must connect the shop platform, the ERP and the email tool.</li>
+<li>How to keep personal data small: masked emails for screens and salted keys for analytics tables.</li>
+<li>How to find and merge duplicate customers, and how to log every change to a customer.</li>
+<li>A first look at customer value in pandas: new and returning shoppers, orders per customer and top customers.</li>
+</ul>
+<section id="you-have-me-three-times" class="level2" data-number="7.1">
+<h2 data-number="7.1" class="anchored" data-anchor-id="you-have-me-three-times"><span class="header-section-number">7.1</span> “You have me three times”</h2>
+<p>It is Monday, 6 January 2025, at Pinecrest Outfitters. The holiday rush is over. The customer service team reads the messages that came in over the weekend. One of them says:</p>
+<blockquote class="blockquote">
+<p>“I bought a rain jacket as a guest in November, then made an account in December, then ordered again from my phone. Now I got three welcome emails with three WELCOME10 codes. Your system has me three times.”</p>
+</blockquote>
+<p>The agent looks the shopper up. There are three customer records with the same name in the same state. The emails look different on the screen. One is in lower case. One has capital letters and a space in front. One is all capitals.</p>
+<p>Customer service thinks of a customer as a person who calls about an order. Marketing thinks of a customer as an address in its email tool. Neither view is wrong. But if nobody owns one true list of customers, one person becomes three: three welcome emails, three discount codes, and three short order histories instead of one long one.</p>
+<p>In this chapter we build that one list, the customer master, and learn to protect it, clean it and change it safely.</p>
+</section>
+<section id="two-kinds-of-customer" class="level2" data-number="7.2">
+<h2 data-number="7.2" class="anchored" data-anchor-id="two-kinds-of-customer"><span class="header-section-number">7.2</span> Two kinds of customer</h2>
+<p>A <strong>customer</strong> is anyone who buys from us. Pinecrest has two kinds, and they work very differently.</p>
+<ul>
+<li>A <strong>web shopper</strong> is a person who buys on the website and pays by card at checkout. The store has thousands of them, and more every day.</li>
+<li>A <strong>wholesale shop</strong> is a business that buys in bulk to sell again in its own store. Pinecrest has six. They get an invoice and pay later.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Web shopper</th>
+<th>Wholesale shop</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Who</td>
+<td>A person</td>
+<td>A business</td>
+</tr>
+<tr class="even">
+<td>How many</td>
+<td>Thousands, growing daily</td>
+<td>Six</td>
+</tr>
+<tr class="odd">
+<td>Customer id</td>
+<td>CUS-100245</td>
+<td>CUS-W001</td>
+</tr>
+<tr class="even">
+<td>How they pay</td>
+<td>Card at checkout</td>
+<td>Invoice on terms: net 30 or net 45</td>
+</tr>
+<tr class="odd">
+<td>Credit limit</td>
+<td>None, the card pays first</td>
+<td>$15,000 to $60,000</td>
+</tr>
+<tr class="even">
+<td>Sales tax</td>
+<td>Yes, by ship-to state</td>
+<td>No, they hold a resale certificate</td>
+</tr>
+<tr class="odd">
+<td>Early payment discount</td>
+<td>No</td>
+<td>Two shops: 2% if paid within 10 days</td>
+</tr>
+<tr class="even">
+<td>Price list</td>
+<td>WEB (100% of list)</td>
+<td>WHOLESALE (55% of list)</td>
+</tr>
+<tr class="odd">
+<td>Sales account</td>
+<td>4000 Product Sales - Web</td>
+<td>4010 Product Sales - Wholesale</td>
+</tr>
+<tr class="even">
+<td>Department</td>
+<td>D100 Online Store</td>
+<td>D200 Wholesale</td>
+</tr>
+<tr class="odd">
+<td>Who creates the record</td>
+<td>The shopper, at checkout</td>
+<td>The wholesale and credit team, after a review</td>
+</tr>
+</tbody>
+</table>
+<p>A few words need a short explanation.</p>
+<ul>
+<li><strong>Terms</strong> say when an invoice must be paid. “Net 30” means within 30 days of the invoice date. <a href="ch14-credit-collections.html" class="quarto-xref"><span>Chapter 14</span></a> covers terms and collections.</li>
+<li>A <strong>credit limit</strong> is the most a customer may owe us at one time. Above it, new orders wait for a credit manager.</li>
+<li>A <strong>resale certificate</strong> is a form from the state that says the buyer will sell the goods again. Sales tax is paid once, by the final buyer, so the shop pays no tax to us. We keep the certificate on file to show a tax auditor why we charged no tax.</li>
+<li>An <strong>early payment discount</strong> gives the shop 2% off if it pays within 10 days. Terms like this are written “2/10 net 30”.</li>
+</ul>
+</section>
+<section id="the-customer-master" class="level2" data-number="7.3">
+<h2 data-number="7.3" class="anchored" data-anchor-id="the-customer-master"><span class="header-section-number">7.3</span> The customer master</h2>
+<p>The <strong>customer master</strong> is the table with one row per customer. Like the product catalog in <a href="../part1/ch06-catalog-prices.html" class="quarto-xref"><span>Chapter 6</span></a>, it is <strong>master data</strong>: it changes slowly, and every order, invoice and payment points to it by <code>customer_id</code>. We start with a fresh Pinecrest and look at the fields of a <code>Customer</code>.</p>
+<div id="92248b0f" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> dataclasses</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> hashlib</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c <span class="im">import</span> Customer</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.charts <span class="im">import</span> use_book_style, CORAL, PLUM, SAGE, GREY</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.customers <span class="im">import</span> normalize_email, mask_email, email_key, duplicate_customers</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.sample_data <span class="im">import</span> (new_pinecrest, WHOLESALE_CUSTOMERS, customers_frame,</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>                                 web_customers, sample_orders)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>gl, o2c <span class="op">=</span> new_pinecrest()</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>[f.name <span class="cf">for</span> f <span class="kw">in</span> dataclasses.fields(Customer)]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>['customer_id',
+ 'name',
+ 'channel',
+ 'state',
+ 'city',
+ 'email',
+ 'terms_days',
+ 'credit_limit',
+ 'tax_exempt',
+ 'discount_pct',
+ 'discount_days',
+ 'status']</code></pre>
+</div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 18%">
+<col style="width: 27%">
+<col style="width: 39%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Field</th>
+<th>Meaning</th>
+<th>Web example</th>
+<th>Wholesale example</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>customer_id</code></td>
+<td>Our own number for the customer</td>
+<td>CUS-100002</td>
+<td>CUS-W002</td>
+</tr>
+<tr class="even">
+<td><code>name</code></td>
+<td>Person or company name</td>
+<td>a made-up shopper</td>
+<td>Wasatch Trail Supply</td>
+</tr>
+<tr class="odd">
+<td><code>channel</code></td>
+<td><code>web</code> or <code>wholesale</code></td>
+<td>web</td>
+<td>wholesale</td>
+</tr>
+<tr class="even">
+<td><code>state</code>, <code>city</code></td>
+<td>Where we ship to</td>
+<td>GA, Atlanta</td>
+<td>UT, Salt Lake City</td>
+</tr>
+<tr class="odd">
+<td><code>email</code></td>
+<td>Where we send order emails</td>
+<td>…<span class="citation" data-cites="example.com">@example.com</span></td>
+<td>blank</td>
+</tr>
+<tr class="even">
+<td><code>terms_days</code></td>
+<td>Days to pay an invoice, 0 means pay now</td>
+<td>0</td>
+<td>30</td>
+</tr>
+<tr class="odd">
+<td><code>credit_limit</code></td>
+<td>Most the customer may owe us</td>
+<td>0</td>
+<td>60,000</td>
+</tr>
+<tr class="even">
+<td><code>tax_exempt</code></td>
+<td>True if we charge no sales tax</td>
+<td>False</td>
+<td>True</td>
+</tr>
+<tr class="odd">
+<td><code>discount_pct</code>, <code>discount_days</code></td>
+<td>Early payment discount</td>
+<td>0, 0</td>
+<td>0.02, 10</td>
+</tr>
+<tr class="even">
+<td><code>status</code></td>
+<td><code>active</code>, <code>on_hold</code> or <code>closed</code></td>
+<td>active</td>
+<td>active</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>channel</code> picks the price list, the sales account and the department. The <code>status</code> decides whether we accept new orders at all.</p>
+<p>Here are the six wholesale shops, as <code>customers_frame()</code> shows them.</p>
+<div id="51992030" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>cols <span class="op">=</span> [<span class="st">"customer_id"</span>, <span class="st">"name"</span>, <span class="st">"state"</span>, <span class="st">"terms_days"</span>, <span class="st">"credit_limit"</span>,</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>        <span class="st">"discount_pct"</span>, <span class="st">"discount_days"</span>, <span class="st">"tax_exempt"</span>]</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>customers_frame(WHOLESALE_CUSTOMERS)[cols]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">customer_id</th>
+<th data-quarto-table-cell-role="th">name</th>
+<th data-quarto-table-cell-role="th">state</th>
+<th data-quarto-table-cell-role="th">terms_days</th>
+<th data-quarto-table-cell-role="th">credit_limit</th>
+<th data-quarto-table-cell-role="th">discount_pct</th>
+<th data-quarto-table-cell-role="th">discount_days</th>
+<th data-quarto-table-cell-role="th">tax_exempt</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>CUS-W001</td>
+<td>Timberline Mountain Shop</td>
+<td>MT</td>
+<td>30</td>
+<td>40000.0</td>
+<td>0.00</td>
+<td>0</td>
+<td>True</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>CUS-W002</td>
+<td>Wasatch Trail Supply</td>
+<td>UT</td>
+<td>30</td>
+<td>60000.0</td>
+<td>0.02</td>
+<td>10</td>
+<td>True</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>CUS-W003</td>
+<td>Front Range Climbing Co.</td>
+<td>CO</td>
+<td>30</td>
+<td>35000.0</td>
+<td>0.00</td>
+<td>0</td>
+<td>True</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>CUS-W004</td>
+<td>Hood River Paddle and Pack</td>
+<td>OR</td>
+<td>30</td>
+<td>25000.0</td>
+<td>0.00</td>
+<td>0</td>
+<td>True</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>CUS-W005</td>
+<td>Puget Sound Trailhead</td>
+<td>WA</td>
+<td>45</td>
+<td>50000.0</td>
+<td>0.02</td>
+<td>10</td>
+<td>True</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>CUS-W006</td>
+<td>Lake Champlain Outdoor</td>
+<td>VT</td>
+<td>30</td>
+<td>15000.0</td>
+<td>0.00</td>
+<td>0</td>
+<td>True</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Every shop is tax exempt and on net 30, except Puget Sound Trailhead on net 45. Two shops get the early payment discount. The credit limits differ because the shops differ in size and in how reliably they pay.</p>
+<p>Now the web shoppers. <code>web_customers(200)</code> makes 200 of them.</p>
+<div id="71a36cd4" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>web <span class="op">=</span> web_customers(<span class="dv">200</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> c <span class="kw">in</span> web:</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    o2c.add_customer(c)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>shoppers <span class="op">=</span> customers_frame(web)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(o2c.customers), <span class="st">"customers in the master"</span>)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>shoppers[[<span class="st">"customer_id"</span>, <span class="st">"name"</span>, <span class="st">"email"</span>, <span class="st">"city"</span>, <span class="st">"state"</span>]].head()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>206 customers in the master</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="3">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">customer_id</th>
+<th data-quarto-table-cell-role="th">name</th>
+<th data-quarto-table-cell-role="th">email</th>
+<th data-quarto-table-cell-role="th">city</th>
+<th data-quarto-table-cell-role="th">state</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>CUS-100001</td>
+<td>Mario Hernandez</td>
+<td>mario.hernandez0@example.com</td>
+<td>Phoenix</td>
+<td>AZ</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>CUS-100002</td>
+<td>Debra Jones</td>
+<td>debra.jones1@example.com</td>
+<td>Chattanooga</td>
+<td>TN</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>CUS-100003</td>
+<td>Amanda Diaz</td>
+<td>amanda.diaz2@example.com</td>
+<td>Atlanta</td>
+<td>GA</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>CUS-100004</td>
+<td>Brian Romero</td>
+<td>brian.romero3@example.com</td>
+<td>Denver</td>
+<td>CO</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>CUS-100005</td>
+<td>Benjamin Hamilton</td>
+<td>benjamin.hamilton4@example.com</td>
+<td>Seattle</td>
+<td>WA</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters and its customers are not real. The shopper names come from the Faker library, which makes up realistic names. Every email uses <code>example.com</code>, a domain kept for examples, so no real person gets mail. States follow the same weights as our sales data: more shoppers in large states like California and Texas, and many in the mountain states where people hike and camp. Each shopper lives in one large city of their state. Real customer masters have the same shape, so everything you learn here works on real data too.</p>
+</div>
+</div>
+<p>A web shopper has no terms and no credit limit. The card pays before anything ships, so we give no credit. That is why the web side can open thousands of accounts without a review, and the wholesale side cannot.</p>
+</section>
+<section id="guest-checkout-and-accounts" class="level2" data-number="7.4">
+<h2 data-number="7.4" class="anchored" data-anchor-id="guest-checkout-and-accounts"><span class="header-section-number">7.4</span> Guest checkout and accounts</h2>
+<p>A web shopper can buy in two ways.</p>
+<ul>
+<li><strong>Guest checkout.</strong> The shopper types an email, an address and a card, and buys. No password, no account.</li>
+<li><strong>Registered account.</strong> The shopper makes an account with an email and a password. Next time the address is already there, and they can see their past orders.</li>
+</ul>
+<p>Many shoppers leave if they must make an account first, so most online stores allow guest checkout. Chapter 21 measures where shoppers leave.</p>
+<p>But the ERP needs a customer on every order. At Pinecrest, a guest checkout still creates or finds a customer record. The checkout looks for an existing customer with the same email. If it finds one, the order goes to that customer. If not, it creates a new customer id.</p>
+<p>That rule only works if the email comparison is right. Our shopper typed the email with capital letters once and with a space once. The old checkout compared the raw text, found no match, and made a new customer each time.</p>
+</section>
+<section id="where-customer-data-lives" class="level2" data-number="7.5">
+<h2 data-number="7.5" class="anchored" data-anchor-id="where-customer-data-lives"><span class="header-section-number">7.5</span> Where customer data lives</h2>
+<p>A customer is not stored in one system only. An online store usually keeps customer data in at least three places.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+  S["Shop platform: account, password, saved addresses"] -- "order with customer_id" --&gt; E["ERP: customer master, orders, invoices, AR"]
+  E -- "customer_id and email" --&gt; M["Email tool: subscribers, welcome and promo emails"]
+  S -- "card token" --&gt; P["Card processor: card details"]
+  E -- "customer_key only" --&gt; A["Analytics tables: no names, no emails"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<ul>
+<li>The <strong>shop platform</strong> runs the website. It holds accounts, passwords and saved addresses.</li>
+<li>The <strong>ERP</strong> holds the customer master, orders, invoices and <strong>accounts receivable</strong> (money customers owe us).</li>
+<li>The <strong>email tool</strong> sends welcome emails, order emails and promotions.</li>
+<li>The <strong>card processor</strong> holds the card numbers. The store keeps only a <strong>token</strong>, a stand-in value that means “this card” to the processor and nothing to anyone else. <a href="ch12-card-payments-payouts.html" class="quarto-xref"><span>Chapter 12</span></a> covers card payments.</li>
+</ul>
+<p>The systems agree only if they share <strong>one id</strong>. At Pinecrest the ERP is the <strong>system of record</strong> for customers: the one place that decides who a customer is. The other systems store its <code>customer_id</code> next to their own records.</p>
+<p>At Pinecrest, the email tool had no <code>customer_id</code>. It used the email text as the key. Three spellings meant three subscribers and three welcome emails.</p>
+</section>
+<section id="personal-data-keep-little-show-little" class="level2" data-number="7.6">
+<h2 data-number="7.6" class="anchored" data-anchor-id="personal-data-keep-little-show-little"><span class="header-section-number">7.6</span> Personal data: keep little, show little</h2>
+<p>A customer record is <strong>personal data</strong>: information about a person who can be identified, such as a name, an email or a home address. Two simple rules protect it.</p>
+<ol type="1">
+<li><strong>Keep little.</strong> Store only what the business needs. Pinecrest does not need a birthday to sell a tent.</li>
+<li><strong>Show little.</strong> Show each person only what their job needs. A packer needs the address on the label, not the email. An analyst counting repeat buyers needs neither.</li>
+</ol>
+<p>Many places have privacy laws. Two well known ones are the <strong>GDPR</strong> in the European Union and the <strong>CCPA</strong> in California. They give people rights over their data, such as the right to see it and to ask for it to be deleted. The details differ by law. This book does not give legal advice: ask a privacy lawyer before you design a real system.</p>
+<section id="masking-for-screens" class="level3" data-number="7.6.1">
+<h3 data-number="7.6.1" class="anchored" data-anchor-id="masking-for-screens"><span class="header-section-number">7.6.1</span> Masking for screens</h3>
+<p><code>mask_email</code> shows enough of an email to recognise it, and not enough to use it. A customer service screen can show the masked email next to the order. The agent asks the shopper to confirm the full address.</p>
+<div id="24501f61" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>service_view <span class="op">=</span> shoppers[[<span class="st">"customer_id"</span>, <span class="st">"name"</span>, <span class="st">"email"</span>, <span class="st">"state"</span>]].head(<span class="dv">4</span>).copy()</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>service_view[<span class="st">"email"</span>] <span class="op">=</span> service_view[<span class="st">"email"</span>].<span class="bu">map</span>(mask_email)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>service_view</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="4">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">customer_id</th>
+<th data-quarto-table-cell-role="th">name</th>
+<th data-quarto-table-cell-role="th">email</th>
+<th data-quarto-table-cell-role="th">state</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>CUS-100001</td>
+<td>Mario Hernandez</td>
+<td>m***@example.com</td>
+<td>AZ</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>CUS-100002</td>
+<td>Debra Jones</td>
+<td>d***@example.com</td>
+<td>TN</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>CUS-100003</td>
+<td>Amanda Diaz</td>
+<td>a***@example.com</td>
+<td>GA</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>CUS-100004</td>
+<td>Brian Romero</td>
+<td>b***@example.com</td>
+<td>CO</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+</section>
+<section id="keys-for-analytics-tables" class="level3" data-number="7.6.2">
+<h3 data-number="7.6.2" class="anchored" data-anchor-id="keys-for-analytics-tables"><span class="header-section-number">7.6.2</span> Keys for analytics tables</h3>
+<p>An analyst wants to count how often the same person buys. Joining on the email works, but then the analytics tables are full of emails, and many more people read analytics tables than the customer master.</p>
+<p>The answer is a <strong>hash</strong>. A hash function turns any text into a fixed string of letters and digits. The same input always gives the same output, and you cannot run it backwards. <code>email_key</code> uses SHA-256, a standard hash function, on the normalized email with a <strong>salt</strong> in front:</p>
+<p><span class="math display">\[
+k = \mathrm{SHA256}(s \,\|\, \mathrm{norm}(e))_{1..16}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(e\)</span> is the email as the shopper typed it.</li>
+<li><span class="math inline">\(\mathrm{norm}(e)\)</span> is the email in lower case with spaces removed.</li>
+<li><span class="math inline">\(s\)</span> is the salt, a secret text that only our system knows.</li>
+<li><span class="math inline">\(\|\)</span> means “put the two texts together”.</li>
+<li><span class="math inline">\(_{1..16}\)</span> means we keep the first 16 characters of the result.</li>
+<li><span class="math inline">\(k\)</span> is the customer key we store instead of the email.</li>
+</ul>
+<p>In Python it is one line, and it gives the same key as the package.</p>
+<div id="74b47d7c" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> my_email_key(email, salt<span class="op">=</span><span class="st">"pinecrest"</span>):</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> hashlib.sha256((salt <span class="op">+</span> normalize_email(email)).encode()).hexdigest()[:<span class="dv">16</span>]</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>e <span class="op">=</span> shoppers.loc[<span class="dv">1</span>, <span class="st">"email"</span>]</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(my_email_key(e), email_key(e), email_key(<span class="st">" "</span> <span class="op">+</span> e.upper()))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>870ecae4e028ec52 870ecae4e028ec52 870ecae4e028ec52</code></pre>
+</div>
+</div>
+<p>The three keys are equal. The capital letters and the space do not matter, because <code>email_key</code> normalizes first.</p>
+<p>Why the salt? A plain hash, with no salt, is easy to undo by guessing. Anyone can take a list of email addresses, hash each one, and look for matches. This is called a <strong>dictionary attack</strong>. Here an attacker guesses three emails and finds our shopper in an analytics table that used plain hashes.</p>
+<div id="e553768b" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>plain <span class="op">=</span> <span class="kw">lambda</span> email: hashlib.sha256(normalize_email(email).encode()).hexdigest()[:<span class="dv">16</span>]</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>leaked_keys <span class="op">=</span> {plain(x) <span class="cf">for</span> x <span class="kw">in</span> shoppers.email}              <span class="co"># a table with plain hashes</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>guesses <span class="op">=</span> [<span class="st">"chad.davis5@example.com"</span>, <span class="st">"chad.davis@example.com"</span>, <span class="st">"cdavis@example.com"</span>]</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"plain hash:"</span>, [g <span class="cf">for</span> g <span class="kw">in</span> guesses <span class="cf">if</span> plain(g) <span class="kw">in</span> leaked_keys])</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>salted_keys <span class="op">=</span> {email_key(x) <span class="cf">for</span> x <span class="kw">in</span> shoppers.email}</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"salted, attacker has no salt:"</span>, [g <span class="cf">for</span> g <span class="kw">in</span> guesses <span class="cf">if</span> plain(g) <span class="kw">in</span> salted_keys])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>plain hash: ['chad.davis5@example.com']
+salted, attacker has no salt: []</code></pre>
+</div>
+</div>
+<p>With plain hashes, the guess finds the person. With a secret salt, the attacker’s hashes match nothing. Two notes for real systems:</p>
+<ul>
+<li>The salt must be secret and stored away from the data, for example in a secrets vault. The default salt in our package is for the book only. Many teams use HMAC, a standard way to hash with a secret key.</li>
+<li>A key like this is <strong>pseudonymous</strong>, not anonymous. Our own system can still link it back to the person. Privacy laws like the GDPR still treat such data as personal data.</li>
+</ul>
+</section>
+</section>
+<section id="cleaning-the-customer-list" class="level2" data-number="7.7">
+<h2 data-number="7.7" class="anchored" data-anchor-id="cleaning-the-customer-list"><span class="header-section-number">7.7</span> Cleaning the customer list</h2>
+<p>Back to the three records. We rebuild the problem with our 200 shoppers and five extra rows, the way they could arrive from guest checkouts and phone orders. Two extra rows belong to our shopper, CUS-100002. One belongs to CUS-100004. One shares a name and state with CUS-100006. One is clean and new.</p>
+<div id="7868bd63" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>extra <span class="op">=</span> pd.DataFrame([</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"CUS-100201"</span>, <span class="st">"Debra Jones"</span>,  <span class="st">" Debra.Jones1@Example.com"</span>, <span class="st">"TN"</span>),</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"CUS-100202"</span>, <span class="st">"DEBRA JONES"</span>,  <span class="st">"DEBRA.JONES1@EXAMPLE.COM "</span>, <span class="st">"TN"</span>),</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"CUS-100203"</span>, <span class="st">"Brian Romero"</span>, <span class="st">"BRIAN.ROMERO3@example.com"</span>, <span class="st">"CO"</span>),</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"CUS-100204"</span>, <span class="st">"Chad Davis"</span>,   <span class="st">"chad.d.outdoors@example.com"</span>, <span class="st">"MT"</span>),</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"CUS-100205"</span>, <span class="st">"Nora Quinn"</span>,   <span class="st">"nora.quinn@example.com"</span>, <span class="st">"OR"</span>),</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>], columns<span class="op">=</span>[<span class="st">"customer_id"</span>, <span class="st">"name"</span>, <span class="st">"email"</span>, <span class="st">"state"</span>])</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>messy <span class="op">=</span> pd.concat([shoppers[[<span class="st">"customer_id"</span>, <span class="st">"name"</span>, <span class="st">"email"</span>, <span class="st">"state"</span>]], extra],</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>                  ignore_index<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>messy[messy.name.<span class="bu">str</span>.lower().isin([<span class="st">"debra jones"</span>, <span class="st">"brian romero"</span>, <span class="st">"chad davis"</span>])]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">customer_id</th>
+<th data-quarto-table-cell-role="th">name</th>
+<th data-quarto-table-cell-role="th">email</th>
+<th data-quarto-table-cell-role="th">state</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">1</td>
+<td>CUS-100002</td>
+<td>Debra Jones</td>
+<td>debra.jones1@example.com</td>
+<td>TN</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>CUS-100004</td>
+<td>Brian Romero</td>
+<td>brian.romero3@example.com</td>
+<td>CO</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">5</td>
+<td>CUS-100006</td>
+<td>Chad Davis</td>
+<td>chad.davis5@example.com</td>
+<td>MT</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">200</td>
+<td>CUS-100201</td>
+<td>Debra Jones</td>
+<td>Debra.Jones1@Example.com</td>
+<td>TN</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">201</td>
+<td>CUS-100202</td>
+<td>DEBRA JONES</td>
+<td>DEBRA.JONES1@EXAMPLE.COM</td>
+<td>TN</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">202</td>
+<td>CUS-100203</td>
+<td>Brian Romero</td>
+<td>BRIAN.ROMERO3@example.com</td>
+<td>CO</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">203</td>
+<td>CUS-100204</td>
+<td>Chad Davis</td>
+<td>chad.d.outdoors@example.com</td>
+<td>MT</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>First we count. How many different emails does the list have, before and after <code>normalize_email</code>?</p>
+<div id="1b0260dc" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>before <span class="op">=</span> messy.email.nunique()</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>after <span class="op">=</span> messy.email.<span class="bu">map</span>(normalize_email).nunique()</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"rows: </span><span class="sc">{</span><span class="bu">len</span>(messy)<span class="sc">}</span><span class="ss">, distinct raw emails: </span><span class="sc">{</span>before<span class="sc">}</span><span class="ss">, distinct normalized: </span><span class="sc">{</span>after<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>rows: 205, distinct raw emails: 205, distinct normalized: 202</code></pre>
+</div>
+</div>
+<p>The raw text says 205 different emails. After lower case and trimming, there are 202. The three extra ones were the same addresses written in another way. This is exactly the mistake the email tool made.</p>
+<p><code>normalize_email</code> does only two safe things: lower case and no spaces. We do not guess other rules, such as <code>+</code> tags that some mail providers ignore. A wrong merge is worse than a missed one, because it mixes two people’s orders.</p>
+<p>Now <code>duplicate_customers</code> looks for two kinds of match: the same normalized email, or the same name in the same state.</p>
+<div id="1a6f7646" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>dups <span class="op">=</span> duplicate_customers(messy)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>dups</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">customer_id</th>
+<th data-quarto-table-cell-role="th">name</th>
+<th data-quarto-table-cell-role="th">email</th>
+<th data-quarto-table-cell-role="th">state</th>
+<th data-quarto-table-cell-role="th">match</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>CUS-100004</td>
+<td>Brian Romero</td>
+<td>brian.romero3@example.com</td>
+<td>CO</td>
+<td>email</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>CUS-100203</td>
+<td>Brian Romero</td>
+<td>BRIAN.ROMERO3@example.com</td>
+<td>CO</td>
+<td>email</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>CUS-100002</td>
+<td>Debra Jones</td>
+<td>debra.jones1@example.com</td>
+<td>TN</td>
+<td>email</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>CUS-100201</td>
+<td>Debra Jones</td>
+<td>Debra.Jones1@Example.com</td>
+<td>TN</td>
+<td>email</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>CUS-100202</td>
+<td>DEBRA JONES</td>
+<td>DEBRA.JONES1@EXAMPLE.COM</td>
+<td>TN</td>
+<td>email</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>CUS-100004</td>
+<td>Brian Romero</td>
+<td>brian.romero3@example.com</td>
+<td>CO</td>
+<td>name and state</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>CUS-100203</td>
+<td>Brian Romero</td>
+<td>BRIAN.ROMERO3@example.com</td>
+<td>CO</td>
+<td>name and state</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>CUS-100204</td>
+<td>Chad Davis</td>
+<td>chad.d.outdoors@example.com</td>
+<td>MT</td>
+<td>name and state</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>CUS-100006</td>
+<td>Chad Davis</td>
+<td>chad.davis5@example.com</td>
+<td>MT</td>
+<td>name and state</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">9</td>
+<td>CUS-100002</td>
+<td>Debra Jones</td>
+<td>debra.jones1@example.com</td>
+<td>TN</td>
+<td>name and state</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">10</td>
+<td>CUS-100201</td>
+<td>Debra Jones</td>
+<td>Debra.Jones1@Example.com</td>
+<td>TN</td>
+<td>name and state</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">11</td>
+<td>CUS-100202</td>
+<td>DEBRA JONES</td>
+<td>DEBRA.JONES1@EXAMPLE.COM</td>
+<td>TN</td>
+<td>name and state</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The check finds three groups. A pair that matches in both ways appears twice, once for each kind of match. Each group needs a decision.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 29%">
+<col style="width: 29%">
+<col style="width: 41%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Group</th>
+<th>Match</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>CUS-100002, -100201, -100202</td>
+<td>Same email and same name and state</td>
+<td>Merge into CUS-100002</td>
+</tr>
+<tr class="even">
+<td>CUS-100004, -100203</td>
+<td>Same email and same name and state</td>
+<td>Merge into CUS-100004</td>
+</tr>
+<tr class="odd">
+<td>CUS-100006, -100204</td>
+<td>Same name and state, different email</td>
+<td>Do not merge without proof</td>
+</tr>
+</tbody>
+</table>
+<p>An email match is strong: one address belongs to one person. A name and state match is weak. An agent compares the two addresses, or asks the shopper. In our story the addresses differ, so these are two people. A flag is a question for a person, not an answer.</p>
+<p>To <strong>merge</strong> means to keep one <strong>surviving customer</strong> and point the others to it. We pick the oldest id as the survivor, because it has the longest history. The other ids are not deleted. Old orders point to them. They get the status <code>closed</code> and a note that names the survivor.</p>
+<div id="ec4cceda" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>email_dups <span class="op">=</span> dups[dups.match <span class="op">==</span> <span class="st">"email"</span>].copy()</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>email_dups[<span class="st">"email_norm"</span>] <span class="op">=</span> email_dups.email.<span class="bu">map</span>(normalize_email)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>survivor <span class="op">=</span> email_dups.groupby(<span class="st">"email_norm"</span>).customer_id.transform(<span class="st">"min"</span>)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>merge_map <span class="op">=</span> <span class="bu">dict</span>(<span class="bu">zip</span>(email_dups.customer_id, survivor))</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>merge_map <span class="op">=</span> {old: new <span class="cf">for</span> old, new <span class="kw">in</span> merge_map.items() <span class="cf">if</span> old <span class="op">!=</span> new}</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(merge_map)</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>clean <span class="op">=</span> messy.assign(customer_id<span class="op">=</span>messy.customer_id.replace(merge_map))</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>clean <span class="op">=</span> clean.drop_duplicates(<span class="st">"customer_id"</span>)</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"before: </span><span class="sc">{</span>messy<span class="sc">.</span>customer_id<span class="sc">.</span>nunique()<span class="sc">}</span><span class="ss"> customers, after: </span><span class="sc">{</span>clean<span class="sc">.</span>customer_id<span class="sc">.</span>nunique()<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{'CUS-100203': 'CUS-100004', 'CUS-100201': 'CUS-100002', 'CUS-100202': 'CUS-100002'}
+before: 205 customers, after: 202</code></pre>
+</div>
+</div>
+<p>We go from 205 customer records to 202. The <code>merge_map</code> also fixes the order history: an old order of CUS-100201 now reads as an order of CUS-100002, so three short histories become one.</p>
+<p>Cleaning once is not enough. The real fix is at the door: the checkout and the email tool must normalize the email before they compare, and the email tool must store <code>customer_id</code>.</p>
+</section>
+<section id="changing-a-customer-and-keeping-a-trail" class="level2" data-number="7.8">
+<h2 data-number="7.8" class="anchored" data-anchor-id="changing-a-customer-and-keeping-a-trail"><span class="header-section-number">7.8</span> Changing a customer and keeping a trail</h2>
+<p>Customers change. People move and change emails. Shops grow and ask for more credit. Every change to master data should leave an <strong>audit trail</strong>: a record of who changed which field, from what, to what, and when.</p>
+<p>A <code>Customer</code> in our package is frozen, so you cannot edit a field in place. <code>update_customer</code> makes a new copy, swaps it in, and writes one row per changed field into <code>customer_log</code>.</p>
+<p>Our shopper writes back: please use a new email from now on, and by the way, they moved from Tennessee to Georgia. Agent <code>tbrooks</code> in customer service makes the change.</p>
+<div id="0fcf040a" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>o2c.update_customer(<span class="st">"CUS-100002"</span>, changed_by<span class="op">=</span><span class="st">"tbrooks"</span>, on<span class="op">=</span>date(<span class="dv">2025</span>, <span class="dv">1</span>, <span class="dv">6</span>),</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>                    email<span class="op">=</span><span class="st">"debra.trails@example.com"</span>, state<span class="op">=</span><span class="st">"GA"</span>, city<span class="op">=</span><span class="st">"Atlanta"</span>)</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(o2c.customer_log)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="11">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">customer_id</th>
+<th data-quarto-table-cell-role="th">field</th>
+<th data-quarto-table-cell-role="th">old</th>
+<th data-quarto-table-cell-role="th">new</th>
+<th data-quarto-table-cell-role="th">changed_by</th>
+<th data-quarto-table-cell-role="th">changed_on</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>CUS-100002</td>
+<td>email</td>
+<td>debra.jones1@example.com</td>
+<td>debra.trails@example.com</td>
+<td>tbrooks</td>
+<td>2025-01-06</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>CUS-100002</td>
+<td>state</td>
+<td>TN</td>
+<td>GA</td>
+<td>tbrooks</td>
+<td>2025-01-06</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>CUS-100002</td>
+<td>city</td>
+<td>Chattanooga</td>
+<td>Atlanta</td>
+<td>tbrooks</td>
+<td>2025-01-06</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Three fields changed, so the log has three rows. Open orders now point to the new record. Shipped orders keep the old one, which is correct: they really went to Tennessee.</p>
+<section id="a-credit-limit-change" class="level3" data-number="7.8.1">
+<h3 data-number="7.8.1" class="anchored" data-anchor-id="a-credit-limit-change"><span class="header-section-number">7.8.1</span> A credit limit change</h3>
+<p>Credit limits are the wholesale side of the same idea. Hood River Paddle and Pack buys more before the summer paddling season. The shop asks for a higher limit, from $25,000 to $35,000. The <strong>credit manager</strong>, user <code>lnguyen</code>, reviews how the shop has paid and approves it.</p>
+<div id="50cbb2ba" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>o2c.update_customer(<span class="st">"CUS-W004"</span>, changed_by<span class="op">=</span><span class="st">"lnguyen"</span>, on<span class="op">=</span>date(<span class="dv">2025</span>, <span class="dv">1</span>, <span class="dv">8</span>),</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>                    credit_limit<span class="op">=</span><span class="dv">35000</span>)</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(o2c.customers[<span class="st">"CUS-W004"</span>].credit_limit)</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(o2c.customer_log).tail(<span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>35000.00</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">customer_id</th>
+<th data-quarto-table-cell-role="th">field</th>
+<th data-quarto-table-cell-role="th">old</th>
+<th data-quarto-table-cell-role="th">new</th>
+<th data-quarto-table-cell-role="th">changed_by</th>
+<th data-quarto-table-cell-role="th">changed_on</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">3</td>
+<td>CUS-W004</td>
+<td>credit_limit</td>
+<td>25000.00</td>
+<td>35000.00</td>
+<td>lnguyen</td>
+<td>2025-01-08</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>In a real ERP only the credit team can change a limit. A salesperson who wants a bigger order should not be able to raise it alone. <a href="ch14-credit-collections.html" class="quarto-xref"><span>Chapter 14</span></a> shows the credit check that uses this limit.</p>
+</section>
+<section id="putting-a-customer-on-hold" class="level3" data-number="7.8.2">
+<h3 data-number="7.8.2" class="anchored" data-anchor-id="putting-a-customer-on-hold"><span class="header-section-number">7.8.2</span> Putting a customer on hold</h3>
+<p>Every customer has a status.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">stateDiagram-v2
+  [*] --&gt; active : created
+  active --&gt; on_hold : certificate expired, unpaid bills, suspected fraud
+  on_hold --&gt; active : problem fixed
+  active --&gt; closed : merged or no longer a customer
+  on_hold --&gt; closed : relationship ended
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Lake Champlain Outdoor’s resale certificate has expired. Without a valid certificate, we cannot sell to the shop tax free. The credit manager puts the shop <code>on_hold</code> until a new certificate arrives. Now the shop’s buyer sends an order.</p>
+<div id="417eaffc" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>o2c.update_customer(<span class="st">"CUS-W006"</span>, changed_by<span class="op">=</span><span class="st">"lnguyen"</span>, on<span class="op">=</span>date(<span class="dv">2025</span>, <span class="dv">1</span>, <span class="dv">9</span>),</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>                    status<span class="op">=</span><span class="st">"on_hold"</span>)</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>order <span class="op">=</span> o2c.new_order(<span class="st">"SO-W250001"</span>, date(<span class="dv">2025</span>, <span class="dv">1</span>, <span class="dv">10</span>), <span class="st">"CUS-W006"</span>,</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>                      {<span class="st">"SNW-7001"</span>: <span class="dv">6</span>, <span class="st">"SNW-7002"</span>: <span class="dv">12</span>})</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>    o2c.place_order(order, <span class="st">"DEN"</span>)</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">PermissionError</span> <span class="im">as</span> e:</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"PermissionError:"</span>, e)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>PermissionError: Customer CUS-W006 is on_hold.</code></pre>
+</div>
+</div>
+<p><code>place_order</code> refuses the order. Nothing is reserved, and nothing is posted. The order desk tells the shop what is missing. Two days later the new certificate arrives and the hold is lifted. The order desk enters the same order again, and this time it goes through.</p>
+<div id="4438d0ee" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>o2c.update_customer(<span class="st">"CUS-W006"</span>, changed_by<span class="op">=</span><span class="st">"lnguyen"</span>, on<span class="op">=</span>date(<span class="dv">2025</span>, <span class="dv">1</span>, <span class="dv">12</span>),</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>                    status<span class="op">=</span><span class="st">"active"</span>)</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>order <span class="op">=</span> o2c.new_order(<span class="st">"SO-W250001"</span>, date(<span class="dv">2025</span>, <span class="dv">1</span>, <span class="dv">12</span>), <span class="st">"CUS-W006"</span>,</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>                      {<span class="st">"SNW-7001"</span>: <span class="dv">6</span>, <span class="st">"SNW-7002"</span>: <span class="dv">12</span>})</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>placed <span class="op">=</span> o2c.place_order(order, <span class="st">"DEN"</span>)</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(placed.order_id, placed.status, [l.qty_reserved <span class="cf">for</span> l <span class="kw">in</span> placed.lines])</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(o2c.customer_log).tail(<span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>SO-W250001 open [6, 12]</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="14">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">customer_id</th>
+<th data-quarto-table-cell-role="th">field</th>
+<th data-quarto-table-cell-role="th">old</th>
+<th data-quarto-table-cell-role="th">new</th>
+<th data-quarto-table-cell-role="th">changed_by</th>
+<th data-quarto-table-cell-role="th">changed_on</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>CUS-W006</td>
+<td>status</td>
+<td>active</td>
+<td>on_hold</td>
+<td>lnguyen</td>
+<td>2025-01-09</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>CUS-W006</td>
+<td>status</td>
+<td>on_hold</td>
+<td>active</td>
+<td>lnguyen</td>
+<td>2025-01-12</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The log now tells the full story of the shop: who put it on hold, when, and who released it. An auditor can read it in seconds.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>SAP keeps customers as business partners. Oracle and PeopleSoft keep a customer table with separate bill-to and ship-to sites. Platforms such as Shopify, Magento and Salesforce Commerce keep their own customer accounts and send them to the ERP. Many companies add a <strong>master data management</strong> tool that matches records from many systems into one “golden record” per customer. The ideas stay the same: one id, clean matching keys, masked personal data and a log of every change.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li>Comparing emails as raw text, so capital letters and spaces create new customers.</li>
+<li>Merging on a name and state match alone.</li>
+<li>Deleting merged customers instead of closing them, which breaks old orders.</li>
+<li>Copying names and emails into analytics tables, or hashing them with no secret salt.</li>
+<li>Letting the person who wants a bigger order also raise the credit limit.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="a-first-look-at-customer-value" class="level2" data-number="7.9">
+<h2 data-number="7.9" class="anchored" data-anchor-id="a-first-look-at-customer-value"><span class="header-section-number">7.9</span> A first look at customer value</h2>
+<p>Who are our best customers, and do shoppers come back? These questions need a full year of orders. We generate 2024 once and keep the web orders.</p>
+<div id="00d450ce" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>oh, ol <span class="op">=</span> sample_orders()          <span class="co"># about 3 seconds for a full year</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>web_orders <span class="op">=</span> oh[oh.channel <span class="op">==</span> <span class="st">"web"</span>]</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(web_orders)<span class="sc">:,}</span><span class="ss"> web orders from </span><span class="sc">{</span>web_orders<span class="sc">.</span>customer_id<span class="sc">.</span>nunique()<span class="sc">:,}</span><span class="ss"> shoppers"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>42,565 web orders from 23,261 shoppers</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>These are the same made-up 2024 orders as in <a href="../part1/ch02-first-look-sales.html" class="quarto-xref"><span>Chapter 2</span></a>. A bit more than half of the web orders come from a first-time buyer, and the rest from someone who bought before, picked at random. The order sample has its own customer ids, so CUS-100002 here is not the shopper from earlier in this chapter. Every shopper in the sample made their first order in 2024. Real data has the same columns, so the same code works on it.</p>
+</div>
+</div>
+<section id="new-and-returning-orders-by-month" class="level3" data-number="7.9.1">
+<h3 data-number="7.9.1" class="anchored" data-anchor-id="new-and-returning-orders-by-month"><span class="header-section-number">7.9.1</span> New and returning orders by month</h3>
+<p>The <code>new_customer</code> column is True when the order is the shopper’s first. Its mean by month is the share of orders from new customers.</p>
+<div id="cell-fig-ch07-new-share" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>share <span class="op">=</span> (web_orders.groupby(web_orders.order_date.dt.month)[<span class="st">"new_customer"</span>]</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>         .mean().mul(<span class="dv">100</span>))</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>ax.bar(share.index, share, color<span class="op">=</span>CORAL, label<span class="op">=</span><span class="st">"New customers"</span>)</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>ax.bar(share.index, <span class="dv">100</span> <span class="op">-</span> share, bottom<span class="op">=</span>share, color<span class="op">=</span>PLUM, label<span class="op">=</span><span class="st">"Returning customers"</span>)</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">13</span>), [<span class="st">"Jan"</span>, <span class="st">"Feb"</span>, <span class="st">"Mar"</span>, <span class="st">"Apr"</span>, <span class="st">"May"</span>, <span class="st">"Jun"</span>,</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>                             <span class="st">"Jul"</span>, <span class="st">"Aug"</span>, <span class="st">"Sep"</span>, <span class="st">"Oct"</span>, <span class="st">"Nov"</span>, <span class="st">"Dec"</span>])</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Share of web orders (%)"</span>)</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"New and returning orders by month"</span>)</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower right"</span>)</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch07-new-share" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch07-new-share-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch07-customers_files/figure-html/fig-ch07-new-share-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch07-new-share-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;7.1: Share of web orders from new and returning customers by month, 2024.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>About 55% of orders come from new shoppers in every month. Our generator keeps this share flat. In real data it moves with marketing and the seasons, so it is worth watching.</p>
+</section>
+<section id="orders-per-customer" class="level3" data-number="7.9.2">
+<h3 data-number="7.9.2" class="anchored" data-anchor-id="orders-per-customer"><span class="header-section-number">7.9.2</span> Orders per customer</h3>
+<p>How many times does one shopper order in a year? We count orders per <code>customer_id</code>.</p>
+<div id="cell-fig-ch07-orders-per-customer" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>per_customer <span class="op">=</span> web_orders.groupby(<span class="st">"customer_id"</span>).size()</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>counts <span class="op">=</span> per_customer.value_counts().sort_index()</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>ax.bar(counts.index, counts.values, color<span class="op">=</span>SAGE)</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Orders in 2024"</span>)</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Shoppers"</span>)</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Orders per shopper"</span>)</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(plt.FuncFormatter(<span class="kw">lambda</span> v, _: <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>))</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch07-orders-per-customer" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch07-orders-per-customer-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch07-customers_files/figure-html/fig-ch07-orders-per-customer-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch07-orders-per-customer-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;7.2: Number of web orders per shopper in 2024. Most shoppers order once.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The shape is typical for online stores: a tall bar at one order and a long tail to the right. A useful number is the <strong>repeat rate</strong>, the share of shoppers who ordered more than once:</p>
+<p><span class="math display">\[
+r = \frac{\left|\{\, c \in C : n_c \ge 2 \,\}\right|}{|C|}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(C\)</span> is the set of shoppers who ordered in the period.</li>
+<li><span class="math inline">\(n_c\)</span> is the number of orders of shopper <span class="math inline">\(c\)</span>.</li>
+<li><span class="math inline">\(|\cdot|\)</span> means “how many”.</li>
+<li><span class="math inline">\(r\)</span> is the repeat rate, between 0 and 1.</li>
+</ul>
+<div id="1d57c301" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>repeat_rate <span class="op">=</span> (per_customer <span class="op">&gt;=</span> <span class="dv">2</span>).mean()</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"shoppers: </span><span class="sc">{</span><span class="bu">len</span>(per_customer)<span class="sc">:,}</span><span class="ss">  repeat rate: </span><span class="sc">{</span>repeat_rate<span class="sc">:.1%}</span><span class="ss">  "</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"average orders: </span><span class="sc">{</span>per_customer<span class="sc">.</span>mean()<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>shoppers: 23,261  repeat rate: 45.4%  average orders: 1.83</code></pre>
+</div>
+</div>
+<p>About 45% of shoppers ordered at least twice. Duplicate customers push this number down: our shopper with three records counts as three one-time buyers instead of one loyal buyer.</p>
+</section>
+<section id="top-customers-by-revenue" class="level3" data-number="7.9.3">
+<h3 data-number="7.9.3" class="anchored" data-anchor-id="top-customers-by-revenue"><span class="header-section-number">7.9.3</span> Top customers by revenue</h3>
+<p>Revenue here is the <code>merchandise</code> column: what the products sold for, after discounts, without shipping and tax. We list the top 10 shoppers by id only. A sales report does not need their names.</p>
+<div id="9f02ddf9" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>top10 <span class="op">=</span> (web_orders.groupby(<span class="st">"customer_id"</span>)</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>         .agg(orders<span class="op">=</span>(<span class="st">"order_id"</span>, <span class="st">"count"</span>), revenue<span class="op">=</span>(<span class="st">"merchandise"</span>, <span class="st">"sum"</span>))</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>         .nlargest(<span class="dv">10</span>, <span class="st">"revenue"</span>))</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>top10.style.<span class="bu">format</span>({<span class="st">"revenue"</span>: <span class="st">"$</span><span class="sc">{:,.2f}</span><span class="st">"</span>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="19">
+<style type="text/css">
+</style>
+
+<table id="T_cfe21" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th class="blank level0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th id="T_cfe21_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">orders</th>
+<th id="T_cfe21_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">revenue</th>
+</tr>
+<tr class="even">
+<th class="index_name level0" data-quarto-table-cell-role="th">customer_id</th>
+<th class="blank col0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col1" data-quarto-table-cell-role="th">&nbsp;</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_cfe21_level0_row0" class="row_heading level0 row0" data-quarto-table-cell-role="th">CUS-100048</td>
+<td id="T_cfe21_row0_col0" class="data row0 col0">12</td>
+<td id="T_cfe21_row0_col1" class="data row0 col1">$3,041.40</td>
+</tr>
+<tr class="even">
+<td id="T_cfe21_level0_row1" class="row_heading level0 row1" data-quarto-table-cell-role="th">CUS-100361</td>
+<td id="T_cfe21_row1_col0" class="data row1 col0">7</td>
+<td id="T_cfe21_row1_col1" class="data row1 col1">$2,588.10</td>
+</tr>
+<tr class="odd">
+<td id="T_cfe21_level0_row2" class="row_heading level0 row2" data-quarto-table-cell-role="th">CUS-102775</td>
+<td id="T_cfe21_row2_col0" class="data row2 col0">5</td>
+<td id="T_cfe21_row2_col1" class="data row2 col1">$2,504.95</td>
+</tr>
+<tr class="even">
+<td id="T_cfe21_level0_row3" class="row_heading level0 row3" data-quarto-table-cell-role="th">CUS-103437</td>
+<td id="T_cfe21_row3_col0" class="data row3 col0">8</td>
+<td id="T_cfe21_row3_col1" class="data row3 col1">$2,395.95</td>
+</tr>
+<tr class="odd">
+<td id="T_cfe21_level0_row4" class="row_heading level0 row4" data-quarto-table-cell-role="th">CUS-100039</td>
+<td id="T_cfe21_row4_col0" class="data row4 col0">8</td>
+<td id="T_cfe21_row4_col1" class="data row4 col1">$2,395.15</td>
+</tr>
+<tr class="even">
+<td id="T_cfe21_level0_row5" class="row_heading level0 row5" data-quarto-table-cell-role="th">CUS-101666</td>
+<td id="T_cfe21_row5_col0" class="data row5 col0">8</td>
+<td id="T_cfe21_row5_col1" class="data row5 col1">$2,223.75</td>
+</tr>
+<tr class="odd">
+<td id="T_cfe21_level0_row6" class="row_heading level0 row6" data-quarto-table-cell-role="th">CUS-100015</td>
+<td id="T_cfe21_row6_col0" class="data row6 col0">11</td>
+<td id="T_cfe21_row6_col1" class="data row6 col1">$2,146.00</td>
+</tr>
+<tr class="even">
+<td id="T_cfe21_level0_row7" class="row_heading level0 row7" data-quarto-table-cell-role="th">CUS-100317</td>
+<td id="T_cfe21_row7_col0" class="data row7 col0">8</td>
+<td id="T_cfe21_row7_col1" class="data row7 col1">$2,126.00</td>
+</tr>
+<tr class="odd">
+<td id="T_cfe21_level0_row8" class="row_heading level0 row8" data-quarto-table-cell-role="th">CUS-101077</td>
+<td id="T_cfe21_row8_col0" class="data row8 col0">8</td>
+<td id="T_cfe21_row8_col1" class="data row8 col1">$2,124.00</td>
+</tr>
+<tr class="even">
+<td id="T_cfe21_level0_row9" class="row_heading level0 row9" data-quarto-table-cell-role="th">CUS-100518</td>
+<td id="T_cfe21_row9_col0" class="data row9 col0">6</td>
+<td id="T_cfe21_row9_col1" class="data row9 col1">$2,110.00</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The best web shopper spent about $3,000 in 2024. Each wholesale shop bought about $200,000, so we keep the channels apart here. In one list, the six shops would fill the top six places.</p>
+<p>This is only a first look. Chapter 20 goes deep into customer value: <strong>cohorts</strong> (groups of shoppers by the month of their first order), <strong>RFM</strong> (recency, frequency and money spent) and <strong>lifetime value</strong> (what a customer is worth over the whole relationship).</p>
+</section>
+</section>
+<section id="summary" class="level2" data-number="7.10">
+<h2 data-number="7.10" class="anchored" data-anchor-id="summary"><span class="header-section-number">7.10</span> Summary</h2>
+<ul>
+<li>Pinecrest has two kinds of customer. <strong>Web shoppers</strong> pay by card at checkout. <strong>Wholesale shops</strong> buy on terms, with a credit limit, a resale certificate instead of sales tax, and sometimes an early payment discount.</li>
+<li>The <strong>customer master</strong> is master data: one row per customer, and every order, invoice and payment points to it by <code>customer_id</code>.</li>
+<li>Guest checkout still needs a customer. The checkout finds an existing customer by normalized email or creates a new one.</li>
+<li>Customer data lives in the shop platform, the ERP, the email tool and the card processor. The ERP’s <code>customer_id</code> is the one id that ties them together.</li>
+<li>Keep little and show little. <code>mask_email</code> hides emails on screens. <code>email_key</code> replaces emails in analytics tables with a salted hash. A plain hash falls to a dictionary attack.</li>
+<li><code>normalize_email</code> and <code>duplicate_customers</code> find duplicates. Merge email matches into a surviving customer. Treat name and state matches as questions for a person.</li>
+<li><code>update_customer</code> logs every change in <code>customer_log</code>. A customer <code>on_hold</code> cannot place orders.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="7.11">
+<h2 data-number="7.11" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">7.11</span> Try it yourself</h2>
+<ol type="1">
+<li>Add a row for CUS-100206 with the email <code>Nora.Quinn@Example.com</code> and the name “Nora Quinn” in WA. Which check in <code>duplicate_customers</code> finds it? Would you merge it?</li>
+<li>Write a function <code>mask_name("Debra Jones")</code> that returns <code>"Debra J."</code>. Use it to build a customer service view with masked names and emails.</li>
+<li>Compute <code>email_key</code> for every shopper with the salt <code>"pinecrest"</code> and again with another salt. Do the keys match? What does that mean if two teams use different salts?</li>
+<li>Put Timberline Mountain Shop (CUS-W001) on hold, try an order, then set it back to active. Print the log rows for CUS-W001 only.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="7.12">
+<h2 data-number="7.12" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">7.12</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Customer master</td>
+<td>The table with one row per customer</td>
+</tr>
+<tr class="even">
+<td>Web shopper</td>
+<td>A person who buys on the website and pays by card</td>
+</tr>
+<tr class="odd">
+<td>Wholesale shop</td>
+<td>A business that buys in bulk to sell again</td>
+</tr>
+<tr class="even">
+<td>Terms</td>
+<td>When an invoice must be paid, such as net 30</td>
+</tr>
+<tr class="odd">
+<td>Credit limit</td>
+<td>The most a customer may owe us at one time</td>
+</tr>
+<tr class="even">
+<td>Resale certificate</td>
+<td>A form that says the buyer will resell, so no sales tax is charged</td>
+</tr>
+<tr class="odd">
+<td>Early payment discount</td>
+<td>A small discount for paying early, such as 2/10 net 30</td>
+</tr>
+<tr class="even">
+<td>Guest checkout</td>
+<td>Buying without making an account</td>
+</tr>
+<tr class="odd">
+<td>System of record</td>
+<td>The one system that decides the truth for some data</td>
+</tr>
+<tr class="even">
+<td>Personal data</td>
+<td>Information about a person who can be identified</td>
+</tr>
+<tr class="odd">
+<td>Token</td>
+<td>A stand-in value for a card number that only the processor understands</td>
+</tr>
+<tr class="even">
+<td>Hash</td>
+<td>A one-way function that turns text into a fixed string</td>
+</tr>
+<tr class="odd">
+<td>Salt</td>
+<td>A secret text added before hashing, so guesses do not match</td>
+</tr>
+<tr class="even">
+<td>Dictionary attack</td>
+<td>Hashing a list of guesses to undo a plain hash</td>
+</tr>
+<tr class="odd">
+<td>Pseudonymous</td>
+<td>Data with names replaced by keys that can still be linked back</td>
+</tr>
+<tr class="even">
+<td>Merge</td>
+<td>Keep one surviving customer and point the duplicates to it</td>
+</tr>
+<tr class="odd">
+<td>Audit trail</td>
+<td>A record of who changed what, from what, to what, and when</td>
+</tr>
+<tr class="even">
+<td>Repeat rate</td>
+<td>The share of customers who ordered more than once</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/ecommerce\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part1/ch06-catalog-prices.html" class="pagination-link" aria-label="The product catalog and prices">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The product catalog and prices</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part2/ch08-cart-checkout.html" class="pagination-link" aria-label="The shopping cart and checkout">
+        <span class="nav-page-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The shopping cart and checkout</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

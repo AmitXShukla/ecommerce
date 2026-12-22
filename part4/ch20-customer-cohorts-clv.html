@@ -1,0 +1,2288 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>20&nbsp; Customers: cohorts, RFM and lifetime value – E-commerce from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch21-funnel-abandoned-carts.html" rel="next">
+<link href="../part4/ch19-postgres-sales-questions.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-0e35be057da232af0e20742afdc89ea5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch19-postgres-sales-questions.html">Part 4: Analytics</a></li><li class="breadcrumb-item"><a href="../part4/ch20-customer-cohorts-clv.html"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Customers: cohorts, RFM and lifetime value</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">E-commerce from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/ecommerce" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the process</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-black-friday.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The day the shop sold what it did not have</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-look-sales.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first look at sales data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-order-to-cash.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What is order to cash</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The order to cash data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-catalog-prices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The product catalog and prices</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Selling and collecting</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-customers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Customers and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-cart-checkout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The shopping cart and checkout</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-sales-orders-reservation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Sales orders and stock reservation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-pick-pack-ship.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Pick, pack and ship</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-invoices-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Invoices and revenue recognition</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-card-payments-payouts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Card payments, payouts and fees</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-returns-refunds.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Returns, refunds and credit memos</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-credit-collections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Credit, terms and collections</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-aging-tax-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Receivables aging, sales tax and statements</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Demand and stock</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-weather-holidays-events.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Weather, holidays and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-inventory-online.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Inventory for online selling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-sample-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Sample data: three years of online selling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Analytics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-postgres-sales-questions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Postgres and sales questions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-customer-cohorts-clv.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Customers: cohorts, RFM and lifetime value</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-funnel-abandoned-carts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-promotions-pricing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Promotions and pricing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-dashboards-live-numbers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Sales dashboards and live numbers</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for e-commerce</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch24-forecasting-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Forecasting revenue with weather and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-items-bought-together.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-guided-buying.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Guided buying: product recommendations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-who-will-buy-again.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Who will buy again</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-spotting-fraud.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Spotting fraud orders</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-late-payments-cash-forecast.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Late payments and the cash forecast</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-rest-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">A REST API for the online store</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same module in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#do-they-ever-come-back" id="toc-do-they-ever-come-back" class="nav-link active" data-scroll-target="#do-they-ever-come-back"><span class="header-section-number">20.1</span> “Do they ever come back?”</a></li>
+  <li><a href="#getting-the-orders" id="toc-getting-the-orders" class="nav-link" data-scroll-target="#getting-the-orders"><span class="header-section-number">20.2</span> Getting the orders</a>
+  <ul class="collapse">
+  <li><a href="#first-check-the-claim" id="toc-first-check-the-claim" class="nav-link" data-scroll-target="#first-check-the-claim"><span class="header-section-number">20.2.1</span> First, check the claim</a></li>
+  </ul></li>
+  <li><a href="#cohorts" id="toc-cohorts" class="nav-link" data-scroll-target="#cohorts"><span class="header-section-number">20.3</span> Cohorts</a>
+  <ul class="collapse">
+  <li><a href="#why-one-average-is-not-enough" id="toc-why-one-average-is-not-enough" class="nav-link" data-scroll-target="#why-one-average-is-not-enough"><span class="header-section-number">20.3.1</span> Why one average is not enough</a></li>
+  <li><a href="#the-retention-matrix" id="toc-the-retention-matrix" class="nav-link" data-scroll-target="#the-retention-matrix"><span class="header-section-number">20.3.2</span> The retention matrix</a></li>
+  <li><a href="#cumulative-repeat-how-many-ever-come-back" id="toc-cumulative-repeat-how-many-ever-come-back" class="nav-link" data-scroll-target="#cumulative-repeat-how-many-ever-come-back"><span class="header-section-number">20.3.3</span> Cumulative repeat: how many ever come back</a></li>
+  <li><a href="#repeat-rate-by-channel-and-device" id="toc-repeat-rate-by-channel-and-device" class="nav-link" data-scroll-target="#repeat-rate-by-channel-and-device"><span class="header-section-number">20.3.4</span> Repeat rate by channel and device</a></li>
+  </ul></li>
+  <li><a href="#rfm-recency-frequency-monetary" id="toc-rfm-recency-frequency-monetary" class="nav-link" data-scroll-target="#rfm-recency-frequency-monetary"><span class="header-section-number">20.4</span> RFM: recency, frequency, monetary</a>
+  <ul class="collapse">
+  <li><a href="#segments-with-friendly-names" id="toc-segments-with-friendly-names" class="nav-link" data-scroll-target="#segments-with-friendly-names"><span class="header-section-number">20.4.1</span> Segments with friendly names</a></li>
+  <li><a href="#what-a-store-does-with-each-segment" id="toc-what-a-store-does-with-each-segment" class="nav-link" data-scroll-target="#what-a-store-does-with-each-segment"><span class="header-section-number">20.4.2</span> What a store does with each segment</a></li>
+  </ul></li>
+  <li><a href="#customer-lifetime-value" id="toc-customer-lifetime-value" class="nav-link" data-scroll-target="#customer-lifetime-value"><span class="header-section-number">20.5</span> Customer lifetime value</a>
+  <ul class="collapse">
+  <li><a href="#margin-per-order" id="toc-margin-per-order" class="nav-link" data-scroll-target="#margin-per-order"><span class="header-section-number">20.5.1</span> Margin per order</a></li>
+  <li><a href="#historical-clv-what-customers-really-brought" id="toc-historical-clv-what-customers-really-brought" class="nav-link" data-scroll-target="#historical-clv-what-customers-really-brought"><span class="header-section-number">20.5.2</span> Historical CLV: what customers really brought</a></li>
+  <li><a href="#a-simple-formula" id="toc-a-simple-formula" class="nav-link" data-scroll-target="#a-simple-formula"><span class="header-section-number">20.5.3</span> A simple formula</a></li>
+  <li><a href="#the-retention-form" id="toc-the-retention-form" class="nav-link" data-scroll-target="#the-retention-form"><span class="header-section-number">20.5.4</span> The retention form</a></li>
+  </ul></li>
+  <li><a href="#clv-against-the-cost-of-a-customer" id="toc-clv-against-the-cost-of-a-customer" class="nav-link" data-scroll-target="#clv-against-the-cost-of-a-customer"><span class="header-section-number">20.6</span> CLV against the cost of a customer</a></li>
+  <li><a href="#the-answer-for-the-finance-director" id="toc-the-answer-for-the-finance-director" class="nav-link" data-scroll-target="#the-answer-for-the-finance-director"><span class="header-section-number">20.7</span> The answer for the finance director</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">20.8</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">20.9</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">20.10</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch19-postgres-sales-questions.html">Part 4: Analytics</a></li><li class="breadcrumb-item"><a href="../part4/ch20-customer-cohorts-clv.html"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Customers: cohorts, RFM and lifetime value</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch20" class="quarto-section-identifier"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Customers: cohorts, RFM and lifetime value</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What a <strong>cohort</strong> is, and why an average over all customers can hide what is really happening.</li>
+<li>How to build a retention matrix and a cohort heatmap from one SQL query and a few lines of pandas.</li>
+<li>How to compare repeat rates by marketing channel and device in a fair way.</li>
+<li>How to score customers on recency, frequency and money spent (RFM), and turn the scores into segments a store can act on.</li>
+<li>How to measure customer lifetime value (CLV), compare it with the cost of winning a customer, and answer a budget question with numbers.</li>
+</ul>
+<section id="do-they-ever-come-back" class="level2" data-number="20.1">
+<h2 data-number="20.1" class="anchored" data-anchor-id="do-they-ever-come-back"><span class="header-section-number">20.1</span> “Do they ever come back?”</h2>
+<p>It is the first week of January 2026 at Pinecrest Outfitters. The books for 2025 are closed. The marketing lead brings a plan to the budget meeting. Social media ads, the lead says, bring in the most new shoppers. The plan is to spend much more on them in 2026.</p>
+<p>The finance director has two questions:</p>
+<blockquote class="blockquote">
+<p>“Do those shoppers ever come back? And what is one of them worth to us, compared with what we pay to get them?”</p>
+</blockquote>
+<p>Both questions are about the life of a customer: the first order, the orders that follow, and the day they stop buying. Monthly order reports (<a href="../part1/ch02-first-look-sales.html" class="quarto-xref"><span>Chapter 2</span></a>) cannot answer them, because they mix old and new customers. This chapter builds three standard tools of customer analytics:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Tool</th>
+<th>Question it answers</th>
+<th>Who uses it</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Cohorts and retention</td>
+<td>Do new shoppers come back, and how fast do they drift away?</td>
+<td>Marketing, finance, the founder</td>
+</tr>
+<tr class="even">
+<td>RFM segments</td>
+<td>Which customers are active, which are slipping, and what should we send each group?</td>
+<td>Email and loyalty teams</td>
+</tr>
+<tr class="odd">
+<td>Lifetime value (CLV)</td>
+<td>What is a new customer worth, and how much may we pay to win one?</td>
+<td>Finance, marketing budget owners</td>
+</tr>
+</tbody>
+</table>
+<p>At the end we answer the finance director with numbers.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-ch20-flow" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch20-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-ch20-flow">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A["order_header and customers (SQL)"] --&gt; B["One row per order, with customer_id and channel"]
+    B --&gt; C["Cohorts: retention by month since the first order"]
+    B --&gt; D["RFM: recency, frequency, money as of 31 Dec 2025"]
+    B --&gt; E["CLV: margin per customer in 12 and 24 months"]
+    C --&gt; F["Is the store keeping its customers?"]
+    D --&gt; G["Who gets which email or offer?"]
+    E --&gt; H["How much may we pay for a new customer?"]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch20-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;20.1: From the order table to three views of the customer. Each view feeds a different decision.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="getting-the-orders" class="level2" data-number="20.2">
+<h2 data-number="20.2" class="anchored" data-anchor-id="getting-the-orders"><span class="header-section-number">20.2</span> Getting the orders</h2>
+<p>We use the same database as <a href="ch19-postgres-sales-questions.html" class="quarto-xref"><span>Chapter 19</span></a>: SQLite by default, or Postgres when <code>O2C_DATABASE_URL</code> points to a server. <code>ensure_loaded(engine)</code> loads the simulated tables once.</p>
+<div id="6ebe2f2b" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.colors <span class="im">import</span> LinearSegmentedColormap</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.db <span class="im">import</span> get_engine, ensure_loaded, query</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.charts <span class="im">import</span> use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.width"</span>, <span class="dv">120</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.max_columns"</span>, <span class="dv">14</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.float_format"</span>, <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>.<span class="bu">format</span>)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>engine <span class="op">=</span> get_engine()</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>ensure_loaded(engine)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>AS_OF <span class="op">=</span> pd.Timestamp(<span class="st">"2025-12-31"</span>)     <span class="co"># the last day of our data</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(engine.dialect.name)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>postgresql</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters and its 56,139 web customers are not real. The orders come from the simulator in <a href="../part3/ch18-sample-data.html" class="quarto-xref"><span>Chapter 18</span></a>, which plays out three years of an online store day by day. Each shopper arrives through a marketing channel, uses a usual device, and comes back at a personal pace. Shoppers who bought lately are more likely to buy again, December is busy, and Black Friday brings a crowd of bargain hunters. Real ERP data has the same tables and the same kinds of patterns, so everything you learn here works on real data too. The numbers are not facts about any real store.</p>
+</div>
+</div>
+<p>We need one row per web order with the customer, date, money and acquisition channel. The order is in <code>order_header</code>, the channel and usual device in <code>customers</code>. One join brings them together.</p>
+<div id="1b5a3895" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>orders <span class="op">=</span> query(engine, <span class="st">"""</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT h.customer_id, h.order_id, h.order_date, h.merchandise,</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="st">           c.acquisition_channel AS channel, c.device</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="st">    FROM order_header h</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="st">    JOIN customers c ON c.customer_id = h.customer_id</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="st">    WHERE h.channel = 'web'</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="st">      AND h.status &lt;&gt; 'cancelled'</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="st">      AND h.customer_id NOT IN (</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="st">          SELECT customer_id FROM order_header WHERE CAST(is_fraud AS INTEGER) = 1)</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="st">"""</span>)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>orders[<span class="st">"order_date"</span>] <span class="op">=</span> pd.to_datetime(orders.order_date)</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(orders)<span class="sc">:,}</span><span class="ss"> orders from </span><span class="sc">{</span>orders<span class="sc">.</span>customer_id<span class="sc">.</span>nunique()<span class="sc">:,}</span><span class="ss"> customers"</span>)</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>orders.head(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>110,581 orders from 55,086 customers</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">customer_id</th>
+<th data-quarto-table-cell-role="th">order_id</th>
+<th data-quarto-table-cell-role="th">order_date</th>
+<th data-quarto-table-cell-role="th">merchandise</th>
+<th data-quarto-table-cell-role="th">channel</th>
+<th data-quarto-table-cell-role="th">device</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>CUS-200001</td>
+<td>SO-23000001</td>
+<td>2023-01-01</td>
+<td>53.10</td>
+<td>referral</td>
+<td>mobile</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>CUS-200002</td>
+<td>SO-23000002</td>
+<td>2023-01-01</td>
+<td>218.00</td>
+<td>email</td>
+<td>mobile</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>CUS-200003</td>
+<td>SO-23000003</td>
+<td>2023-01-01</td>
+<td>170.10</td>
+<td>social</td>
+<td>desktop</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Three filters keep the data honest:</p>
+<ul>
+<li><code>h.channel = 'web'</code> leaves out the six wholesale shops, which buy on terms (<a href="../part2/ch14-credit-collections.html" class="quarto-xref"><span>Chapter 14</span></a>) and need their own analysis.</li>
+<li><code>h.status &lt;&gt; 'cancelled'</code> drops orders cancelled for lack of stock. Nobody paid for them.</li>
+<li>The <code>NOT IN</code> subquery drops every customer who placed a fraud order. A fraud order uses stolen card details, so the “customer” is not a real shopper.</li>
+</ul>
+<p><code>CAST(is_fraud AS INTEGER)</code> works on both databases: Postgres stores a boolean and SQLite stores 0 or 1. Everything after this query happens in pandas.</p>
+<div class="callout callout-style-default callout-important callout-titled" title="Privacy: ids, not people">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Privacy: ids, not people
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Customer analytics is about behaviour, not about who a person is. This chapter uses only <code>customer_id</code>, dates, amounts, channel and device. We never load names, emails or addresses. In a real store, analysts work on ids too. Only the email tool, which must send the message, joins the id back to an address. Privacy laws such as the GDPR (<a href="../part2/ch07-customers.html" class="quarto-xref"><span>Chapter 7</span></a>) ask for the least personal data the job needs.</p>
+</div>
+</div>
+<section id="first-check-the-claim" class="level3" data-number="20.2.1">
+<h3 data-number="20.2.1" class="anchored" data-anchor-id="first-check-the-claim"><span class="header-section-number">20.2.1</span> First, check the claim</h3>
+<p>The <code>marketing</code> table holds spend and new customers per month and channel, so we can check the claim that social brings the most new shoppers.</p>
+<div id="87e485b2" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>mk <span class="op">=</span> query(engine, <span class="st">"""</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT channel, SUM(spend) AS spend, SUM(new_customers) AS new_customers</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="st">    FROM marketing</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="st">    GROUP BY channel</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="st">    ORDER BY SUM(new_customers) DESC"""</span>).set_index(<span class="st">"channel"</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>mk[<span class="st">"share"</span>] <span class="op">=</span> mk.new_customers <span class="op">/</span> mk.new_customers.<span class="bu">sum</span>()</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>mk.style.<span class="bu">format</span>({<span class="st">"spend"</span>: <span class="st">"$</span><span class="sc">{:,.0f}</span><span class="st">"</span>, <span class="st">"new_customers"</span>: <span class="st">"</span><span class="sc">{:,.0f}</span><span class="st">"</span>, <span class="st">"share"</span>: <span class="st">"</span><span class="sc">{:.1%}</span><span class="st">"</span>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="3">
+<style type="text/css">
+</style>
+
+<table id="T_42d2b" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th class="blank level0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th id="T_42d2b_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">spend</th>
+<th id="T_42d2b_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">new_customers</th>
+<th id="T_42d2b_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">share</th>
+</tr>
+<tr class="even">
+<th class="index_name level0" data-quarto-table-cell-role="th">channel</th>
+<th class="blank col0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col1" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col2" data-quarto-table-cell-role="th">&nbsp;</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_42d2b_level0_row0" class="row_heading level0 row0" data-quarto-table-cell-role="th">search</td>
+<td id="T_42d2b_row0_col0" class="data row0 col0">$626,964</td>
+<td id="T_42d2b_row0_col1" class="data row0 col1">19,727</td>
+<td id="T_42d2b_row0_col2" class="data row0 col2">35.1%</td>
+</tr>
+<tr class="even">
+<td id="T_42d2b_level0_row1" class="row_heading level0 row1" data-quarto-table-cell-role="th">social</td>
+<td id="T_42d2b_row1_col0" class="data row1 col0">$556,565</td>
+<td id="T_42d2b_row1_col1" class="data row1 col1">14,080</td>
+<td id="T_42d2b_row1_col2" class="data row1 col2">25.1%</td>
+</tr>
+<tr class="odd">
+<td id="T_42d2b_level0_row2" class="row_heading level0 row2" data-quarto-table-cell-role="th">direct</td>
+<td id="T_42d2b_row2_col0" class="data row2 col0">$0</td>
+<td id="T_42d2b_row2_col1" class="data row2 col1">10,023</td>
+<td id="T_42d2b_row2_col2" class="data row2 col2">17.9%</td>
+</tr>
+<tr class="even">
+<td id="T_42d2b_level0_row3" class="row_heading level0 row3" data-quarto-table-cell-role="th">email</td>
+<td id="T_42d2b_row3_col0" class="data row3 col0">$60,302</td>
+<td id="T_42d2b_row3_col1" class="data row3 col1">6,710</td>
+<td id="T_42d2b_row3_col2" class="data row3 col2">12.0%</td>
+</tr>
+<tr class="odd">
+<td id="T_42d2b_level0_row4" class="row_heading level0 row4" data-quarto-table-cell-role="th">referral</td>
+<td id="T_42d2b_row4_col0" class="data row4 col0">$100,442</td>
+<td id="T_42d2b_row4_col1" class="data row4 col1">5,599</td>
+<td id="T_42d2b_row4_col2" class="data row4 col2">10.0%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Social is second, not first. Search ads bring about 35% of new shoppers and social about 25%. <strong>Direct</strong> means the shopper typed the address or used a bookmark, so it has no ad spend. Checking a claim first is a good habit. The finance director’s questions still stand.</p>
+</section>
+</section>
+<section id="cohorts" class="level2" data-number="20.3">
+<h2 data-number="20.3" class="anchored" data-anchor-id="cohorts"><span class="header-section-number">20.3</span> Cohorts</h2>
+<p>A <strong>cohort</strong> is a group of customers who share a starting point. In e-commerce the usual starting point is the month of the first order. Everyone who first bought in January 2023 is the January 2023 cohort. We then follow each cohort through time and ask: what share of them ordered again one month later, two months later, and so on? That share is the <strong>retention</strong> of the cohort.</p>
+<section id="why-one-average-is-not-enough" class="level3" data-number="20.3.1">
+<h3 data-number="20.3.1" class="anchored" data-anchor-id="why-one-average-is-not-enough"><span class="header-section-number">20.3.1</span> Why one average is not enough</h3>
+<p>First, look at what goes wrong without cohorts. What share of our customers ever bought twice? We answer by the year of the first order.</p>
+<div id="e5c5126c" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>cust <span class="op">=</span> orders.groupby(<span class="st">"customer_id"</span>).agg(</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    first<span class="op">=</span>(<span class="st">"order_date"</span>, <span class="st">"min"</span>), last<span class="op">=</span>(<span class="st">"order_date"</span>, <span class="st">"max"</span>),</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    orders<span class="op">=</span>(<span class="st">"order_id"</span>, <span class="st">"count"</span>), revenue<span class="op">=</span>(<span class="st">"merchandise"</span>, <span class="st">"sum"</span>),</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    channel<span class="op">=</span>(<span class="st">"channel"</span>, <span class="st">"first"</span>), device<span class="op">=</span>(<span class="st">"device"</span>, <span class="st">"first"</span>))</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>two_plus <span class="op">=</span> cust.groupby(cust[<span class="st">"first"</span>].dt.year).orders.<span class="bu">apply</span>(<span class="kw">lambda</span> s: (s <span class="op">&gt;</span> <span class="dv">1</span>).mean())</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Share with two or more orders, by year of first order:"</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(two_plus.<span class="bu">map</span>(<span class="st">"</span><span class="sc">{:.1%}</span><span class="st">"</span>.<span class="bu">format</span>).to_string())</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"All customers together: </span><span class="sc">{</span>(cust.orders <span class="op">&gt;</span> <span class="dv">1</span>)<span class="sc">.</span>mean()<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Share with two or more orders, by year of first order:
+first
+2023    49.2%
+2024    39.8%
+2025    25.2%
+All customers together: 38.1%</code></pre>
+</div>
+</div>
+<p>The average over all customers is about 38%. By year, the share falls from about 49% for the 2023 shoppers to about 25% for the 2025 shoppers. Is Pinecrest losing its touch? Mostly no. A customer who first bought in March 2023 had almost three years to come back. A customer who first bought in November 2025 had a few weeks. The average mixes customers of very different <strong>age</strong>, meaning time since the first order.</p>
+<p>This is the main reason to use cohorts. An average over all customers changes when the <em>mix</em> of customers changes, even if no single customer behaves differently. A fast-growing store is full of young customers, so its average repeat rate drops. Comparing cohorts at the <em>same age</em> removes that problem.</p>
+</section>
+<section id="the-retention-matrix" class="level3" data-number="20.3.2">
+<h3 data-number="20.3.2" class="anchored" data-anchor-id="the-retention-matrix"><span class="header-section-number">20.3.2</span> The retention matrix</h3>
+<p>For each order we compute two things: the cohort (month of the customer’s first order) and <code>k</code>, the number of calendar months since that first month. An order in the cohort month has <code>k = 0</code>, an order the month after has <code>k = 1</code>.</p>
+<div id="314227a7" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>orders[<span class="st">"cohort"</span>] <span class="op">=</span> orders.groupby(<span class="st">"customer_id"</span>).order_date.transform(<span class="st">"min"</span>).dt.to_period(<span class="st">"M"</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>orders[<span class="st">"k"</span>] <span class="op">=</span> (orders.order_date.dt.to_period(<span class="st">"M"</span>) <span class="op">-</span> orders.cohort).<span class="bu">map</span>(<span class="kw">lambda</span> d: d.n)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>cohort_size <span class="op">=</span> orders.groupby(<span class="st">"cohort"</span>).customer_id.nunique()</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>active <span class="op">=</span> (orders[orders.k <span class="op">&gt;</span> <span class="dv">0</span>]</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>          .groupby([<span class="st">"cohort"</span>, <span class="st">"k"</span>]).customer_id.nunique()</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>          .unstack())</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>retention <span class="op">=</span> active.div(cohort_size, axis<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>retention.iloc[:<span class="dv">6</span>, :<span class="dv">6</span>].<span class="bu">map</span>(<span class="st">"</span><span class="sc">{:.1%}</span><span class="st">"</span>.<span class="bu">format</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="5">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">k</th>
+<th data-quarto-table-cell-role="th">1</th>
+<th data-quarto-table-cell-role="th">2</th>
+<th data-quarto-table-cell-role="th">3</th>
+<th data-quarto-table-cell-role="th">4</th>
+<th data-quarto-table-cell-role="th">5</th>
+<th data-quarto-table-cell-role="th">6</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">cohort</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2023-01</td>
+<td>28.1%</td>
+<td>23.9%</td>
+<td>16.4%</td>
+<td>14.3%</td>
+<td>13.2%</td>
+<td>11.7%</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2023-02</td>
+<td>23.9%</td>
+<td>20.6%</td>
+<td>16.6%</td>
+<td>11.9%</td>
+<td>12.9%</td>
+<td>10.2%</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2023-03</td>
+<td>20.9%</td>
+<td>15.8%</td>
+<td>14.2%</td>
+<td>13.3%</td>
+<td>9.4%</td>
+<td>7.1%</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2023-04</td>
+<td>17.1%</td>
+<td>13.0%</td>
+<td>13.9%</td>
+<td>7.7%</td>
+<td>5.8%</td>
+<td>5.5%</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2023-05</td>
+<td>16.5%</td>
+<td>13.5%</td>
+<td>8.9%</td>
+<td>6.2%</td>
+<td>7.7%</td>
+<td>8.0%</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2023-06</td>
+<td>15.9%</td>
+<td>8.0%</td>
+<td>7.1%</td>
+<td>6.1%</td>
+<td>10.0%</td>
+<td>7.6%</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Each row is a cohort, each column is a month since the first order. A cell is the share of the cohort that ordered at least once in that month. The first cell, 28.1%, says that 28.1% of January 2023’s new shoppers ordered again in February 2023.</p>
+<p><span class="math display">\[
+\text{retention}_{c,k} = \frac{\text{number of customers of cohort } c \text{ with an order in month } c + k}{\text{number of customers in cohort } c}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(c\)</span> is the cohort, a month such as January 2023.</li>
+<li><span class="math inline">\(k\)</span> is the number of months since the cohort month, <span class="math inline">\(k = 1, 2, 3, \dots\)</span></li>
+<li>The denominator is the <strong>cohort size</strong>: everyone whose first order was in month <span class="math inline">\(c\)</span>.</li>
+</ul>
+<p>In pandas this is <code>active.div(cohort_size, axis=0)</code>: divide each row by its own cohort size. The matrix is a triangle, because recent cohorts have few months behind them.</p>
+<div id="cell-fig-ch20-cohort-heatmap" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>shown <span class="op">=</span> retention.loc[:, <span class="dv">1</span>:<span class="dv">24</span>]</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>cmap <span class="op">=</span> LinearSegmentedColormap.from_list(<span class="st">"book"</span>, [<span class="st">"white"</span>, ROSE, CORAL, PLUM])</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="dv">6</span>))</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>im <span class="op">=</span> ax.imshow(shown <span class="op">*</span> <span class="dv">100</span>, aspect<span class="op">=</span><span class="st">"auto"</span>, cmap<span class="op">=</span>cmap, vmin<span class="op">=</span><span class="dv">0</span>, vmax<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> <span class="bu">list</span>(<span class="bu">range</span>(<span class="dv">0</span>, <span class="bu">len</span>(shown), <span class="dv">3</span>))</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(rows, [<span class="bu">str</span>(shown.index[r]) <span class="cf">for</span> r <span class="kw">in</span> rows], fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">range</span>(<span class="dv">0</span>, <span class="dv">24</span>, <span class="dv">3</span>), [<span class="bu">str</span>(k) <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">25</span>, <span class="dv">3</span>)])</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Months since first order"</span>)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Cohort (month of first order)"</span>)</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>ax.grid(<span class="va">False</span>)</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>fig.colorbar(im, ax<span class="op">=</span>ax, label<span class="op">=</span><span class="st">"Share of cohort ordering (%)"</span>)</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Who comes back, cohort by cohort"</span>)</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch20-cohort-heatmap" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch20-cohort-heatmap-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch20-customer-cohorts-clv_files/figure-html/fig-ch20-cohort-heatmap-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch20-cohort-heatmap-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;20.2: Retention heatmap. Each row is a monthly cohort of new web shoppers, each column a month since the first order. Darker cells mean a larger share of the cohort ordered that month. The bottom right is empty because those months have not happened yet. Faint diagonal stripes are Decembers and Julys, which lift every cohort at once. The scale stops at 10%, so the darkest early cells are above it.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Read the heatmap in three directions.</p>
+<ol type="1">
+<li><strong>Along a row</strong> (one cohort over time). Every row fades from left to right. The months right after a purchase are the likeliest for the next one. After a year, only about 4% of a cohort orders in any given month.</li>
+<li><strong>Down a column</strong> (the same age, different cohorts). The 2023 rows are darker. The first cohorts came back more often than later ones at the same age.</li>
+<li><strong>Along a diagonal</strong> (the same calendar month). Faint stripes run from top right to bottom left. Those are busy months. In December about 6% of a cohort aged six to eighteen months orders, against about 3% in February.</li>
+</ol>
+</section>
+<section id="cumulative-repeat-how-many-ever-come-back" class="level3" data-number="20.3.3">
+<h3 data-number="20.3.3" class="anchored" data-anchor-id="cumulative-repeat-how-many-ever-come-back"><span class="header-section-number">20.3.3</span> Cumulative repeat: how many ever come back</h3>
+<p>Finance often asks a simpler question: what share of new customers place a <strong>second order</strong> within some number of days? We call that share the <strong>repeat rate</strong>, and measure it by cohort year.</p>
+<div id="4e39b289" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>second <span class="op">=</span> (orders[orders.order_date <span class="op">&gt;</span> orders.groupby(<span class="st">"customer_id"</span>).order_date.transform(<span class="st">"min"</span>)]</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>          .groupby(<span class="st">"customer_id"</span>).order_date.<span class="bu">min</span>())</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>cust[<span class="st">"days_to_second"</span>] <span class="op">=</span> (second.reindex(cust.index) <span class="op">-</span> cust[<span class="st">"first"</span>]).dt.days</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>cust[<span class="st">"age_days"</span>] <span class="op">=</span> (AS_OF <span class="op">-</span> cust[<span class="st">"first"</span>]).dt.days</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>first <span class="op">=</span> cust[<span class="st">"first"</span>]</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>groups <span class="op">=</span> {<span class="st">"2023"</span>: cust[first.dt.year <span class="op">==</span> <span class="dv">2023</span>],</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>          <span class="st">"2024"</span>: cust[first.dt.year <span class="op">==</span> <span class="dv">2024</span>],</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>          <span class="st">"2025, Jan to Jun"</span>: cust[(first <span class="op">&gt;=</span> <span class="st">"2025-01-01"</span>) <span class="op">&amp;</span> (first <span class="op">&lt;=</span> <span class="st">"2025-06-30"</span>)]}</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>days <span class="op">=</span> np.arange(<span class="dv">0</span>, <span class="dv">731</span>, <span class="dv">5</span>)</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>curves <span class="op">=</span> {}</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, group <span class="kw">in</span> groups.items():</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    seen <span class="op">=</span> days[days <span class="op">&lt;=</span> group.age_days.<span class="bu">min</span>()]          <span class="co"># days every customer has lived through</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>    curves[name] <span class="op">=</span> pd.Series([(group.days_to_second <span class="op">&lt;=</span> d).mean() <span class="cf">for</span> d <span class="kw">in</span> seen], index<span class="op">=</span>seen)</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>({name: <span class="ss">f"</span><span class="sc">{</span>curve[<span class="dv">180</span>]<span class="sc">:.1%}</span><span class="ss">"</span> <span class="cf">for</span> name, curve <span class="kw">in</span> curves.items()})</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>({name: <span class="ss">f"</span><span class="sc">{</span>curve[<span class="dv">365</span>]<span class="sc">:.1%}</span><span class="ss">"</span> <span class="cf">for</span> name, curve <span class="kw">in</span> curves.items() <span class="cf">if</span> <span class="dv">365</span> <span class="kw">in</span> curve})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{'2023': '38.1%', '2024': '28.0%', '2025, Jan to Jun': '29.0%'}
+{'2023': '44.8%', '2024': '36.7%'}</code></pre>
+</div>
+</div>
+<p>A curve may only run as far as its youngest customer has lived: <code>days &lt;= group.age_days.min()</code>. The 2024 curve stops at 365 days. A curve for all of 2025 would stop at day 0, because some shoppers first bought on 31 December. So we use January to June 2025, at least 184 days old.</p>
+<div id="cell-fig-ch20-repeat-curves" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.8</span>))</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (name, curve), color <span class="kw">in</span> <span class="bu">zip</span>(curves.items(), [PLUM, CORAL, SAGE]):</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    ax.plot(curve.index, curve <span class="op">*</span> <span class="dv">100</span>, color<span class="op">=</span>color, label<span class="op">=</span><span class="ss">f"First order in </span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="dv">365</span>, color<span class="op">=</span>GREY, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Days since the first order"</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Placed a second order (%)"</span>)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Repeat rate by age, per cohort year"</span>)</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch20-repeat-curves" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch20-repeat-curves-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch20-customer-cohorts-clv_files/figure-html/fig-ch20-repeat-curves-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch20-repeat-curves-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;20.3: Share of new web shoppers who placed a second order within a number of days of the first, by the period of the first order. Each curve stops where its youngest customers stop. At the same age, the 2023 shoppers came back more often than later shoppers; 2024 and early 2025 are almost the same.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>At 365 days, about 45% of 2023’s new shoppers had ordered again, and about 37% of 2024’s. At 180 days the shoppers of early 2025 (29%) are close to those of 2024 (28%). So there is a real difference between cohorts, not only an age effect. The simulator explains it. Each day, the number of orders from returning shoppers is set by total demand, and those orders are shared among <em>all</em> past shoppers. In early 2023 there were only a few thousand of them, so each had a large chance to be picked. By 2025 there were about 37,000. In a real store you would look for other causes too: the product range, service, or the kind of shopper that ads bring in.</p>
+</section>
+<section id="repeat-rate-by-channel-and-device" class="level3" data-number="20.3.4">
+<h3 data-number="20.3.4" class="anchored" data-anchor-id="repeat-rate-by-channel-and-device"><span class="header-section-number">20.3.4</span> Repeat rate by channel and device</h3>
+<p>Now the finance director’s first question. Do shoppers from social ads come back? We compare the 365-day repeat rate by acquisition channel and by device. To be fair, we keep only customers who had a full year to come back, which means a first order on or before 31 December 2024.</p>
+<div id="b42beaf3" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>full_year <span class="op">=</span> cust[cust.age_days <span class="op">&gt;=</span> <span class="dv">365</span>].copy()</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>full_year[<span class="st">"repeat_365"</span>] <span class="op">=</span> full_year.days_to_second <span class="op">&lt;=</span> <span class="dv">365</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>by_channel <span class="op">=</span> full_year.groupby(<span class="st">"channel"</span>).repeat_365.agg(customers<span class="op">=</span><span class="st">"size"</span>, repeat_rate<span class="op">=</span><span class="st">"mean"</span>)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>by_device <span class="op">=</span> full_year.groupby(<span class="st">"device"</span>).repeat_365.agg(customers<span class="op">=</span><span class="st">"size"</span>, repeat_rate<span class="op">=</span><span class="st">"mean"</span>)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(by_channel.sort_values(<span class="st">"repeat_rate"</span>, ascending<span class="op">=</span><span class="va">False</span>).to_string(</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    formatters<span class="op">=</span>{<span class="st">"repeat_rate"</span>: <span class="st">"</span><span class="sc">{:.1%}</span><span class="st">"</span>.<span class="bu">format</span>}))</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>()</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(by_device.to_string(formatters<span class="op">=</span>{<span class="st">"repeat_rate"</span>: <span class="st">"</span><span class="sc">{:.1%}</span><span class="st">"</span>.<span class="bu">format</span>}))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>          customers repeat_rate
+channel                        
+search        12990       41.2%
+direct         6552       40.7%
+social         9295       40.6%
+email          4405       40.5%
+referral       3662       40.2%
+
+         customers repeat_rate
+device                        
+desktop      14801       40.8%
+mobile       22103       40.8%</code></pre>
+</div>
+</div>
+<div id="cell-fig-ch20-repeat-by-channel" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.4</span>), gridspec_kw<span class="op">=</span>{<span class="st">"width_ratios"</span>: [<span class="dv">5</span>, <span class="dv">2</span>]})</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>bc <span class="op">=</span> by_channel.sort_values(<span class="st">"repeat_rate"</span>)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].barh(bc.index, bc.repeat_rate <span class="op">*</span> <span class="dv">100</span>, color<span class="op">=</span>[CORAL <span class="cf">if</span> c <span class="op">==</span> <span class="st">"social"</span> <span class="cf">else</span> PLUM <span class="cf">for</span> c <span class="kw">in</span> bc.index])</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].barh(by_device.index, by_device.repeat_rate <span class="op">*</span> <span class="dv">100</span>, color<span class="op">=</span>SKY)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, title <span class="kw">in</span> <span class="bu">zip</span>(axes, [<span class="st">"By acquisition channel"</span>, <span class="st">"By usual device"</span>]):</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    ax.set_xlim(<span class="dv">0</span>, <span class="dv">50</span>)</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(<span class="st">"Ordered again within 365 days (%)"</span>)</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    ax.set_title(title)</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch20-repeat-by-channel" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch20-repeat-by-channel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch20-customer-cohorts-clv_files/figure-html/fig-ch20-repeat-by-channel-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch20-repeat-by-channel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;20.4: Share of new web shoppers (first order in 2023 or 2024) who ordered again within 365 days, by acquisition channel and by usual device. All bars are close to 41%.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Every channel lands between 40% and 41%. Social shoppers come back as often as anyone, and mobile and desktop shoppers are the same too. With about 9,000 social customers, a rate can move by about one point by chance alone, so these gaps are noise.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="The pattern is built in">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+The pattern is built in
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The simulator gives every new shopper a hidden personal <strong>pace</strong>, a random number from a gamma distribution, and a recency effect: the chance of being picked again shrinks as <span class="math inline">\(e^{-\text{gap}/240}\)</span>, where <span class="math inline">\(\text{gap}\)</span> is the days since the last order (<a href="../part3/ch18-sample-data.html" class="quarto-xref"><span>Chapter 18</span></a>). The pace does not depend on the channel or the device. So the flat bars above are exactly what the rules say. In real data, channels often <em>do</em> differ: shoppers from a friend’s referral or an email list are often more loyal than shoppers who clicked one ad. Real data is also much noisier. The method stays the same.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="rfm-recency-frequency-monetary" class="level2" data-number="20.4">
+<h2 data-number="20.4" class="anchored" data-anchor-id="rfm-recency-frequency-monetary"><span class="header-section-number">20.4</span> RFM: recency, frequency, monetary</h2>
+<p>Cohorts describe groups. The email team needs a label for each <em>customer</em>. The oldest and most common way to make one is <strong>RFM</strong>:</p>
+<ul>
+<li><strong>Recency</strong>: how many days since the last order. Small is good.</li>
+<li><strong>Frequency</strong>: how many orders in total. Large is good.</li>
+<li><strong>Monetary</strong>: how much money in total. Large is good.</li>
+</ul>
+<p>Catalog companies used RFM long before online stores existed. It rests on a simple idea: people who bought lately and often are the most likely to buy again. We compute the three numbers for every customer as of 31 December 2025.</p>
+<div id="2a0dae3a" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>rfm <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"recency"</span>: (AS_OF <span class="op">-</span> cust[<span class="st">"last"</span>]).dt.days,</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"frequency"</span>: cust.orders,</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"monetary"</span>: cust.revenue,</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>rfm.describe().loc[[<span class="st">"mean"</span>, <span class="st">"25%"</span>, <span class="st">"50%"</span>, <span class="st">"75%"</span>, <span class="st">"max"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="11">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">recency</th>
+<th data-quarto-table-cell-role="th">frequency</th>
+<th data-quarto-table-cell-role="th">monetary</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">mean</td>
+<td>427.98</td>
+<td>2.01</td>
+<td>302.63</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">25%</td>
+<td>143.00</td>
+<td>1.00</td>
+<td>69.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">50%</td>
+<td>392.00</td>
+<td>1.00</td>
+<td>185.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">75%</td>
+<td>700.00</td>
+<td>2.00</td>
+<td>381.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">max</td>
+<td>1,095.00</td>
+<td>38.00</td>
+<td>5,592.85</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The median customer last ordered about 390 days ago, placed one order and spent about $185. The three columns are on very different scales, so we turn each into a <strong>score</strong> from 1 to 5 by <strong>quintiles</strong>. A quintile cuts the customers into five groups of equal size: the bottom 20%, the next 20%, and so on. Score 5 is the best fifth.</p>
+<p><span class="math display">\[
+s_i = \left\lceil 5 \, q_i \right\rceil
+\]</span></p>
+<ul>
+<li><span class="math inline">\(q_i\)</span> is customer <span class="math inline">\(i\)</span>’s <strong>percentile rank</strong>, a number between 0 and 1: the share of customers with the same or a lower value.</li>
+<li><span class="math inline">\(\lceil x \rceil\)</span> rounds up to the next whole number, so ranks up to 0.2 give 1, up to 0.4 give 2, and so on up to 5.</li>
+<li>For recency we flip the rank, because fewer days is better.</li>
+</ul>
+<div id="8dcc549b" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> quintile_score(values, higher_is_better<span class="op">=</span><span class="va">True</span>):</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Score 1 to 5 by quintile. Tied values get the same score."""</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    q <span class="op">=</span> values.rank(method<span class="op">=</span><span class="st">"average"</span>, pct<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> higher_is_better:</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>        q <span class="op">=</span> <span class="dv">1</span> <span class="op">-</span> q <span class="op">+</span> <span class="dv">1</span> <span class="op">/</span> <span class="bu">len</span>(values)</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.ceil(<span class="dv">5</span> <span class="op">*</span> q).clip(<span class="dv">1</span>, <span class="dv">5</span>).astype(<span class="bu">int</span>)</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>rfm[<span class="st">"R"</span>] <span class="op">=</span> quintile_score(rfm.recency, higher_is_better<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>rfm[<span class="st">"F"</span>] <span class="op">=</span> quintile_score(rfm.frequency)</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>rfm[<span class="st">"M"</span>] <span class="op">=</span> quintile_score(rfm.monetary)</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> col, s <span class="kw">in</span> ((<span class="st">"recency"</span>, <span class="st">"R"</span>), (<span class="st">"frequency"</span>, <span class="st">"F"</span>), (<span class="st">"monetary"</span>, <span class="st">"M"</span>)):</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(s, rfm.groupby(s)[col].agg([<span class="st">"min"</span>, <span class="st">"max"</span>, <span class="st">"size"</span>]).to_dict(<span class="st">"index"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>R {1: {'min': 762, 'max': 1095, 'size': 11029}, 2: {'min': 504, 'max': 761, 'size': 11004}, 3: {'min': 274, 'max': 503, 'size': 11033}, 4: {'min': 99, 'max': 273, 'size': 11027}, 5: {'min': 0, 'max': 98, 'size': 10993}}
+F {2: {'min': 1, 'max': 1, 'size': 34084}, 4: {'min': 2, 'max': 2, 'size': 9852}, 5: {'min': 3, 'max': 38, 'size': 11150}}
+M {1: {'min': 5.96, 'max': 58.95, 'size': 10881}, 2: {'min': 59.0, 'max': 131.1, 'size': 11152}, 3: {'min': 131.25, 'max': 247.95, 'size': 10934}, 4: {'min': 248.0, 'max': 450.90999999999997, 'size': 11096}, 5: {'min': 451.0, 'max': 5592.85, 'size': 11023}}</code></pre>
+</div>
+</div>
+<p>Recency and money split cleanly into five groups of about 11,000 customers. Recency 5 means a last order in the past 98 days. Recency 1 means more than about two years.</p>
+<p>Frequency does not split. About 62% of customers placed exactly one order, and identical customers should not get different scores. <code>rank(method="average")</code> gives tied customers the middle rank of their group. So one order gives F = 2, two orders F = 4, and three or more F = 5. Some tutorials use <code>rank(method="first")</code> to force five equal groups, which splits identical customers by row order. We keep the ties.</p>
+<section id="segments-with-friendly-names" class="level3" data-number="20.4.1">
+<h3 data-number="20.4.1" class="anchored" data-anchor-id="segments-with-friendly-names"><span class="header-section-number">20.4.1</span> Segments with friendly names</h3>
+<p>People need names, not scores. We map scores to five <strong>segments</strong>. The first rule that fits wins.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Segment</th>
+<th>Rule</th>
+<th>In plain words</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Champions</td>
+<td>R ≥ 4 and F = 5</td>
+<td>Three or more orders, the last one in the past nine months</td>
+</tr>
+<tr class="even">
+<td>Loyal</td>
+<td>R ≥ 3 and F ≥ 4</td>
+<td>Two or more orders, the last one in the past 16 months or so</td>
+</tr>
+<tr class="odd">
+<td>New</td>
+<td>R ≥ 4</td>
+<td>One order, in the past nine months</td>
+</tr>
+<tr class="even">
+<td>At risk</td>
+<td>F ≥ 4</td>
+<td>Two or more orders, but quiet for more than about 16 months</td>
+</tr>
+<tr class="odd">
+<td>Hibernating</td>
+<td>everything else</td>
+<td>One order, more than nine months ago</td>
+</tr>
+</tbody>
+</table>
+<div id="643cd188" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>rules <span class="op">=</span> [</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"champions"</span>,   (rfm.R <span class="op">&gt;=</span> <span class="dv">4</span>) <span class="op">&amp;</span> (rfm.F <span class="op">==</span> <span class="dv">5</span>)),</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"loyal"</span>,       (rfm.R <span class="op">&gt;=</span> <span class="dv">3</span>) <span class="op">&amp;</span> (rfm.F <span class="op">&gt;=</span> <span class="dv">4</span>)),</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"new"</span>,         rfm.R <span class="op">&gt;=</span> <span class="dv">4</span>),</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"at risk"</span>,     rfm.F <span class="op">&gt;=</span> <span class="dv">4</span>),</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>rfm[<span class="st">"segment"</span>] <span class="op">=</span> np.select([cond <span class="cf">for</span> _, cond <span class="kw">in</span> rules], [name <span class="cf">for</span> name, _ <span class="kw">in</span> rules], <span class="st">"hibernating"</span>)</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>segments <span class="op">=</span> rfm.groupby(<span class="st">"segment"</span>).agg(</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>    customers<span class="op">=</span>(<span class="st">"R"</span>, <span class="st">"size"</span>), revenue<span class="op">=</span>(<span class="st">"monetary"</span>, <span class="st">"sum"</span>),</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>    median_recency<span class="op">=</span>(<span class="st">"recency"</span>, <span class="st">"median"</span>), avg_orders<span class="op">=</span>(<span class="st">"frequency"</span>, <span class="st">"mean"</span>))</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>segments[<span class="st">"customer_share"</span>] <span class="op">=</span> segments.customers <span class="op">/</span> segments.customers.<span class="bu">sum</span>()</span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>segments[<span class="st">"revenue_share"</span>] <span class="op">=</span> segments.revenue <span class="op">/</span> segments.revenue.<span class="bu">sum</span>()</span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>order <span class="op">=</span> [<span class="st">"champions"</span>, <span class="st">"loyal"</span>, <span class="st">"new"</span>, <span class="st">"at risk"</span>, <span class="st">"hibernating"</span>]</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>segments.loc[order].style.<span class="bu">format</span>({<span class="st">"customers"</span>: <span class="st">"</span><span class="sc">{:,.0f}</span><span class="st">"</span>, <span class="st">"revenue"</span>: <span class="st">"$</span><span class="sc">{:,.0f}</span><span class="st">"</span>,</span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>    <span class="st">"median_recency"</span>: <span class="st">"</span><span class="sc">{:,.0f}</span><span class="st">"</span>, <span class="st">"customer_share"</span>: <span class="st">"</span><span class="sc">{:.1%}</span><span class="st">"</span>, <span class="st">"revenue_share"</span>: <span class="st">"</span><span class="sc">{:.1%}</span><span class="st">"</span>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<style type="text/css">
+</style>
+
+<table id="T_9eb1b" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th class="blank level0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th id="T_9eb1b_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">customers</th>
+<th id="T_9eb1b_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">revenue</th>
+<th id="T_9eb1b_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">median_recency</th>
+<th id="T_9eb1b_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">avg_orders</th>
+<th id="T_9eb1b_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">customer_share</th>
+<th id="T_9eb1b_level0_col5" class="col_heading level0 col5" data-quarto-table-cell-role="th">revenue_share</th>
+</tr>
+<tr class="even">
+<th class="index_name level0" data-quarto-table-cell-role="th">segment</th>
+<th class="blank col0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col1" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col2" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col3" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col4" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col5" data-quarto-table-cell-role="th">&nbsp;</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_9eb1b_level0_row0" class="row_heading level0 row0" data-quarto-table-cell-role="th">champions</td>
+<td id="T_9eb1b_row0_col0" class="data row0 col0">6,606</td>
+<td id="T_9eb1b_row0_col1" class="data row0 col1">$5,664,440</td>
+<td id="T_9eb1b_row0_col2" class="data row0 col2">73</td>
+<td id="T_9eb1b_row0_col3" class="data row0 col3">5.678777</td>
+<td id="T_9eb1b_row0_col4" class="data row0 col4">12.0%</td>
+<td id="T_9eb1b_row0_col5" class="data row0 col5">34.0%</td>
+</tr>
+<tr class="even">
+<td id="T_9eb1b_level0_row1" class="row_heading level0 row1" data-quarto-table-cell-role="th">loyal</td>
+<td id="T_9eb1b_row1_col0" class="data row1 col0">8,089</td>
+<td id="T_9eb1b_row1_col1" class="data row1 col1">$3,237,898</td>
+<td id="T_9eb1b_row1_col2" class="data row1 col2">275</td>
+<td id="T_9eb1b_row1_col3" class="data row1 col3">2.631846</td>
+<td id="T_9eb1b_row1_col4" class="data row1 col4">14.7%</td>
+<td id="T_9eb1b_row1_col5" class="data row1 col5">19.4%</td>
+</tr>
+<tr class="odd">
+<td id="T_9eb1b_level0_row2" class="row_heading level0 row2" data-quarto-table-cell-role="th">new</td>
+<td id="T_9eb1b_row2_col0" class="data row2 col0">11,391</td>
+<td id="T_9eb1b_row2_col1" class="data row2 col1">$1,663,262</td>
+<td id="T_9eb1b_row2_col2" class="data row2 col2">115</td>
+<td id="T_9eb1b_row2_col3" class="data row2 col3">1.000000</td>
+<td id="T_9eb1b_row2_col4" class="data row2 col4">20.7%</td>
+<td id="T_9eb1b_row2_col5" class="data row2 col5">10.0%</td>
+</tr>
+<tr class="even">
+<td id="T_9eb1b_level0_row3" class="row_heading level0 row3" data-quarto-table-cell-role="th">at risk</td>
+<td id="T_9eb1b_row3_col0" class="data row3 col0">6,307</td>
+<td id="T_9eb1b_row3_col1" class="data row3 col1">$2,696,744</td>
+<td id="T_9eb1b_row3_col2" class="data row3 col2">745</td>
+<td id="T_9eb1b_row3_col3" class="data row3 col3">2.805454</td>
+<td id="T_9eb1b_row3_col4" class="data row3 col4">11.4%</td>
+<td id="T_9eb1b_row3_col5" class="data row3 col5">16.2%</td>
+</tr>
+<tr class="odd">
+<td id="T_9eb1b_level0_row4" class="row_heading level0 row4" data-quarto-table-cell-role="th">hibernating</td>
+<td id="T_9eb1b_row4_col0" class="data row4 col0">22,693</td>
+<td id="T_9eb1b_row4_col1" class="data row4 col1">$3,408,289</td>
+<td id="T_9eb1b_row4_col2" class="data row4 col2">644</td>
+<td id="T_9eb1b_row4_col3" class="data row4 col3">1.000000</td>
+<td id="T_9eb1b_row4_col4" class="data row4 col4">41.2%</td>
+<td id="T_9eb1b_row4_col5" class="data row4 col5">20.4%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p><code>np.select</code> gives each row the name of the first true condition, or the last argument if none is true.</p>
+<div id="cell-fig-ch20-segments" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.6</span>))</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.arange(<span class="bu">len</span>(order))</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>ax.bar(x <span class="op">-</span> <span class="fl">0.2</span>, segments.loc[order, <span class="st">"customer_share"</span>] <span class="op">*</span> <span class="dv">100</span>, width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span>GREY, label<span class="op">=</span><span class="st">"Customers"</span>)</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>ax.bar(x <span class="op">+</span> <span class="fl">0.2</span>, segments.loc[order, <span class="st">"revenue_share"</span>] <span class="op">*</span> <span class="dv">100</span>, width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span>CORAL, label<span class="op">=</span><span class="st">"Revenue"</span>)</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(x, [s.title() <span class="cf">for</span> s <span class="kw">in</span> order])</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Share (%)"</span>)</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Who the customers are, and who brings the money"</span>)</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch20-segments" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch20-segments-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch20-customer-cohorts-clv_files/figure-html/fig-ch20-segments-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch20-segments-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;20.5: RFM segments as of 31 December 2025: share of web customers and share of their lifetime revenue. Champions are about one customer in eight but bring more than a third of the revenue.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>A few things stand out:</p>
+<ul>
+<li><strong>Champions</strong> are about 12% of customers and bring about 34% of all web revenue since 2023. A small group carries a large part of the money.</li>
+<li><strong>Hibernating</strong> customers are the largest group, about 41%. They bought once and never came back, yet together they brought about 20% of revenue.</li>
+<li><strong>At risk</strong> customers (11%, with 16% of revenue) used to buy more than once and have gone quiet. A good message can still win some of them back.</li>
+</ul>
+</section>
+<section id="what-a-store-does-with-each-segment" class="level3" data-number="20.4.2">
+<h3 data-number="20.4.2" class="anchored" data-anchor-id="what-a-store-does-with-each-segment"><span class="header-section-number">20.4.2</span> What a store does with each segment</h3>
+<p>RFM is only useful if each segment gets a different treatment. Here is what many online stores do.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Segment</th>
+<th>Goal</th>
+<th>Typical action</th>
+<th>What to avoid</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Champions</td>
+<td>Keep them happy</td>
+<td>Early access to new gear, ask for reviews, a thank-you note</td>
+<td>Deep discounts: they buy anyway</td>
+</tr>
+<tr class="even">
+<td>Loyal</td>
+<td>Make them champions</td>
+<td>Loyalty points, suggest items that go with past buys (Chapter 25)</td>
+<td>Too many emails</td>
+</tr>
+<tr class="odd">
+<td>New</td>
+<td>Win the second order</td>
+<td>A welcome series, a care guide for what they bought, a small next-order offer</td>
+<td>Treating them like old friends</td>
+</tr>
+<tr class="even">
+<td>At risk</td>
+<td>Win them back</td>
+<td>A “we miss you” email with new arrivals in their categories</td>
+<td>Ignoring them until they are hibernating</td>
+</tr>
+<tr class="odd">
+<td>Hibernating</td>
+<td>Wake a few, at low cost</td>
+<td>One or two cheap reminders a year, then stop</td>
+<td>Spending ad money to chase all of them</td>
+</tr>
+</tbody>
+</table>
+<p>Segments move every day, so many stores recompute RFM every night and send the email tool only the <code>customer_id</code> and the segment name.</p>
+</section>
+</section>
+<section id="customer-lifetime-value" class="level2" data-number="20.5">
+<h2 data-number="20.5" class="anchored" data-anchor-id="customer-lifetime-value"><span class="header-section-number">20.5</span> Customer lifetime value</h2>
+<p><strong>Customer lifetime value (CLV)</strong> is the money a customer brings over the whole relationship. For a budget decision we want it in gross margin, not in revenue. <strong>Gross margin</strong> is the sales price minus the cost of the goods sold. A $100 jacket that cost us $45 brings $55 of margin. Ads must be paid from margin, not from revenue.</p>
+<section id="margin-per-order" class="level3" data-number="20.5.1">
+<h3 data-number="20.5.1" class="anchored" data-anchor-id="margin-per-order"><span class="header-section-number">20.5.1</span> Margin per order</h3>
+<p>The order header has the merchandise amount. The cost is on the order lines: <code>unit_cost</code> times the units that were not cancelled. One more SQL query gives the cost of each web order.</p>
+<div id="e96a08ea" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>cost <span class="op">=</span> query(engine, <span class="st">"""</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT l.order_id, SUM((l.qty - l.qty_cancelled) * l.unit_cost) AS cost</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="st">    FROM order_line l</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="st">    JOIN order_header h ON h.order_id = l.order_id</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="st">    WHERE h.channel = 'web' AND h.status &lt;&gt; 'cancelled'</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a><span class="st">    GROUP BY l.order_id"""</span>)</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>orders <span class="op">=</span> orders.merge(cost, on<span class="op">=</span><span class="st">"order_id"</span>, how<span class="op">=</span><span class="st">"left"</span>)</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>orders[<span class="st">"margin"</span>] <span class="op">=</span> orders.merchandise <span class="op">-</span> orders.cost</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>orders[<span class="st">"age"</span>] <span class="op">=</span> (orders.order_date <span class="op">-</span> orders.groupby(<span class="st">"customer_id"</span>).order_date.transform(<span class="st">"min"</span>)).dt.days</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Average order: $</span><span class="sc">{</span>orders<span class="sc">.</span>merchandise<span class="sc">.</span>mean()<span class="sc">:,.2f}</span><span class="ss">, "</span></span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"margin $</span><span class="sc">{</span>orders<span class="sc">.</span>margin<span class="sc">.</span>mean()<span class="sc">:,.2f}</span><span class="ss"> (</span><span class="sc">{</span>orders<span class="sc">.</span>margin<span class="sc">.</span><span class="bu">sum</span>() <span class="op">/</span> orders<span class="sc">.</span>merchandise<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:.1%}</span><span class="ss">)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Average order: $150.75, margin $88.11 (58.4%)</code></pre>
+</div>
+</div>
+<p>An average web order brings about $151 of merchandise and $88 of gross margin, a margin of about 58%. The merchandise amount is already after promo discounts, so the margin is too.</p>
+</section>
+<section id="historical-clv-what-customers-really-brought" class="level3" data-number="20.5.2">
+<h3 data-number="20.5.2" class="anchored" data-anchor-id="historical-clv-what-customers-really-brought"><span class="header-section-number">20.5.2</span> Historical CLV: what customers really brought</h3>
+<p>The most honest CLV needs no formula. Take every customer who has been with us for at least 12 months. Add up the revenue and margin of their orders in the first 12 months, the first order included. Do the same for 24 months. Then average by acquisition channel.</p>
+<div id="c34b63c4" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> historical_clv(months):</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Average revenue, margin and orders per customer in the first `months` months."""</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>    window <span class="op">=</span> <span class="dv">365</span> <span class="op">*</span> months <span class="op">//</span> <span class="dv">12</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>    eligible <span class="op">=</span> cust.index[cust.age_days <span class="op">&gt;=</span> window]</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>    inside <span class="op">=</span> orders[orders.customer_id.isin(eligible) <span class="op">&amp;</span> (orders.age <span class="op">&lt;</span> window)]</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>    per_cust <span class="op">=</span> (inside.groupby(<span class="st">"customer_id"</span>)[[<span class="st">"merchandise"</span>, <span class="st">"margin"</span>]].<span class="bu">sum</span>()</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>                .assign(orders<span class="op">=</span>inside.groupby(<span class="st">"customer_id"</span>).size())</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>                .reindex(eligible, fill_value<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>                .join(cust.channel))</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>    table <span class="op">=</span> per_cust.groupby(<span class="st">"channel"</span>)[[<span class="st">"merchandise"</span>, <span class="st">"margin"</span>, <span class="st">"orders"</span>]].mean()</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>    table.loc[<span class="st">"all"</span>] <span class="op">=</span> per_cust[[<span class="st">"merchandise"</span>, <span class="st">"margin"</span>, <span class="st">"orders"</span>]].mean()</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>    table[<span class="st">"customers"</span>] <span class="op">=</span> per_cust.groupby(<span class="st">"channel"</span>).size()</span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>    table.loc[<span class="st">"all"</span>, <span class="st">"customers"</span>] <span class="op">=</span> <span class="bu">len</span>(per_cust)</span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> table.astype({<span class="st">"customers"</span>: <span class="bu">int</span>}), <span class="bu">len</span>(eligible)</span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a>clv12, n12 <span class="op">=</span> historical_clv(<span class="dv">12</span>)</span>
+<span id="cb23-17"><a href="#cb23-17" aria-hidden="true" tabindex="-1"></a>clv24, n24 <span class="op">=</span> historical_clv(<span class="dv">24</span>)</span>
+<span id="cb23-18"><a href="#cb23-18" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"12 months: </span><span class="sc">{</span>n12<span class="sc">:,}</span><span class="ss"> customers. 24 months: </span><span class="sc">{</span>n24<span class="sc">:,}</span><span class="ss"> customers."</span>)</span>
+<span id="cb23-19"><a href="#cb23-19" aria-hidden="true" tabindex="-1"></a>pd.concat({<span class="st">"12 months"</span>: clv12, <span class="st">"24 months"</span>: clv24}, axis<span class="op">=</span><span class="dv">1</span>).<span class="bu">round</span>(<span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>12 months: 36,904 customers. 24 months: 18,518 customers.</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th colspan="4" data-quarto-table-cell-role="th" data-halign="left">12 months</th>
+<th colspan="4" data-quarto-table-cell-role="th" data-halign="left">24 months</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">merchandise</th>
+<th data-quarto-table-cell-role="th">margin</th>
+<th data-quarto-table-cell-role="th">orders</th>
+<th data-quarto-table-cell-role="th">customers</th>
+<th data-quarto-table-cell-role="th">merchandise</th>
+<th data-quarto-table-cell-role="th">margin</th>
+<th data-quarto-table-cell-role="th">orders</th>
+<th data-quarto-table-cell-role="th">customers</th>
+</tr>
+<tr class="header">
+<th data-quarto-table-cell-role="th">channel</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">direct</td>
+<td>285.91</td>
+<td>166.98</td>
+<td>1.89</td>
+<td>6552</td>
+<td>382.38</td>
+<td>224.35</td>
+<td>2.52</td>
+<td>3282</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">email</td>
+<td>278.36</td>
+<td>162.67</td>
+<td>1.88</td>
+<td>4405</td>
+<td>364.52</td>
+<td>214.03</td>
+<td>2.43</td>
+<td>2243</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">referral</td>
+<td>277.31</td>
+<td>162.36</td>
+<td>1.88</td>
+<td>3662</td>
+<td>363.15</td>
+<td>213.42</td>
+<td>2.48</td>
+<td>1824</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">search</td>
+<td>289.34</td>
+<td>169.11</td>
+<td>1.90</td>
+<td>12990</td>
+<td>375.23</td>
+<td>220.06</td>
+<td>2.45</td>
+<td>6522</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">social</td>
+<td>287.80</td>
+<td>168.02</td>
+<td>1.89</td>
+<td>9295</td>
+<td>388.71</td>
+<td>227.83</td>
+<td>2.55</td>
+<td>4647</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">all</td>
+<td>285.84</td>
+<td>167.02</td>
+<td>1.89</td>
+<td>36904</td>
+<td>377.39</td>
+<td>221.38</td>
+<td>2.49</td>
+<td>18518</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The 12-month view uses the shoppers of 2023 and 2024, about 37,000. The 24-month view needs two full years, so it uses about 18,500, almost all from 2023. In the first year, a new web shopper brings about $286 of revenue and $167 of margin, from about 1.9 orders. In two years it is about $377 and $221. Again the channels are close: social shoppers bring $168 of margin in 12 months. The 24-month numbers spread a little more, because the groups are half the size.</p>
+</section>
+<section id="a-simple-formula" class="level3" data-number="20.5.3">
+<h3 data-number="20.5.3" class="anchored" data-anchor-id="a-simple-formula"><span class="header-section-number">20.5.3</span> A simple formula</h3>
+<p>A historical CLV needs years of data. A formula gives a quick estimate for a young store or a new channel. The simplest version is:</p>
+<p><span class="math display">\[
+\text{CLV} = m \times f \times T
+\]</span></p>
+<ul>
+<li><span class="math inline">\(m\)</span> is the average gross margin per order, in dollars.</li>
+<li><span class="math inline">\(f\)</span> is the number of orders per customer per year.</li>
+<li><span class="math inline">\(T\)</span> is the expected number of years a customer keeps buying.</li>
+</ul>
+<p>The hardest part is <span class="math inline">\(T\)</span>. Suppose a share <span class="math inline">\(r\)</span> of customers who buy in one year also buy in the next year. Then a customer is with us for 1 year, plus <span class="math inline">\(r\)</span>, plus <span class="math inline">\(r^2\)</span>, and so on. That adds up to <span class="math inline">\(T = 1 / (1 - r)\)</span> years. For Pinecrest we measure <span class="math inline">\(r\)</span> on the 2023 shoppers: what share of them ordered again in their second year?</p>
+<div id="18c278fc" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>first23 <span class="op">=</span> cust.index[cust[<span class="st">"first"</span>].dt.year <span class="op">==</span> <span class="dv">2023</span>]</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>o23 <span class="op">=</span> orders[orders.customer_id.isin(first23)]</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>year2 <span class="op">=</span> o23[(o23.age <span class="op">&gt;=</span> <span class="dv">365</span>) <span class="op">&amp;</span> (o23.age <span class="op">&lt;</span> <span class="dv">730</span>)]</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>r <span class="op">=</span> year2.customer_id.nunique() <span class="op">/</span> <span class="bu">len</span>(first23)       <span class="co"># yearly retention</span></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>m_order <span class="op">=</span> orders.margin.mean()                         <span class="co"># margin per order</span></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>f <span class="op">=</span> clv12.loc[<span class="st">"all"</span>, <span class="st">"orders"</span>]                         <span class="co"># orders in the first year</span></span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>T <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> r)                                        <span class="co"># expected years</span></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"r = </span><span class="sc">{</span>r<span class="sc">:.1%}</span><span class="ss">, m = $</span><span class="sc">{</span>m_order<span class="sc">:,.2f}</span><span class="ss">, f = </span><span class="sc">{</span>f<span class="sc">:.2f}</span><span class="ss">, T = </span><span class="sc">{</span>T<span class="sc">:.2f}</span><span class="ss"> years"</span>)</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"CLV = m x f x T = $</span><span class="sc">{</span>m_order <span class="op">*</span> f <span class="op">*</span> T<span class="sc">:,.0f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>r = 19.4%, m = $88.11, f = 1.89, T = 1.24 years
+CLV = m x f x T = $207</code></pre>
+</div>
+</div>
+<p>Only about 19% of the 2023 shoppers ordered in their second year, so <span class="math inline">\(T\)</span> is about 1.24 years. The formula gives about $207, close to the historical $221. That is a fair check for a formula this rough.</p>
+</section>
+<section id="the-retention-form" class="level3" data-number="20.5.4">
+<h3 data-number="20.5.4" class="anchored" data-anchor-id="the-retention-form"><span class="header-section-number">20.5.4</span> The retention form</h3>
+<p>Finance teams often use a second form for the years after the first. It <strong>discounts</strong> future money: a dollar next year is worth less than a dollar today, which could earn interest now.</p>
+<p><span class="math display">\[
+\text{CLV}_{\text{future}} = \frac{m \, r}{1 + d - r}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(m\)</span> is the yearly margin from a customer who is still buying, in dollars per year.</li>
+<li><span class="math inline">\(r\)</span> is the yearly <strong>retention rate</strong>: the chance that a customer who bought this year buys next year.</li>
+<li><span class="math inline">\(d\)</span> is the yearly <strong>discount rate</strong>, the return the company could earn on its money elsewhere. Many companies use 8% to 12%. We use 10%.</li>
+</ul>
+<p>The formula is the sum <span class="math inline">\(m r/(1+d) + m r^2/(1+d)^2 + \dots\)</span>, the margin of each future year, times the chance the customer is still there, divided by the discount. This endless sum is a <strong>geometric series</strong>, and it adds up to the fraction above. The full CLV is the first-year margin plus this future value.</p>
+<div id="fe914928" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>d <span class="op">=</span> <span class="fl">0.10</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>m_year <span class="op">=</span> year2.margin.<span class="bu">sum</span>() <span class="op">/</span> year2.customer_id.nunique()    <span class="co"># margin per active customer-year</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>first_year <span class="op">=</span> o23[o23.age <span class="op">&lt;</span> <span class="dv">365</span>].margin.<span class="bu">sum</span>() <span class="op">/</span> <span class="bu">len</span>(first23)</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>future <span class="op">=</span> m_year <span class="op">*</span> r <span class="op">/</span> (<span class="dv">1</span> <span class="op">+</span> d <span class="op">-</span> r)</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"m = $</span><span class="sc">{</span>m_year<span class="sc">:,.2f}</span><span class="ss"> per active year, first-year margin $</span><span class="sc">{</span>first_year<span class="sc">:,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"future value = $</span><span class="sc">{</span>future<span class="sc">:,.2f}</span><span class="ss">, CLV = $</span><span class="sc">{</span>first_year <span class="op">+</span> future<span class="sc">:,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>m = $202.18 per active year, first-year margin $182.07
+future value = $43.35, CLV = $225.42</code></pre>
+</div>
+</div>
+<p>A 2023 shopper brought about $182 of margin in the first year. A customer who is still buying in a later year brings about $202 a year. With 19% retention and a 10% discount rate, the future years add about $43. The total is about $225, again close to the historical number.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A real CLV subtracts more than the cost of goods. Free shipping, card fees (<a href="../part2/ch12-card-payments-payouts.html" class="quarto-xref"><span>Chapter 12</span></a>), returns (<a href="../part2/ch13-returns-refunds.html" class="quarto-xref"><span>Chapter 13</span></a>) and customer service all come out of the margin. Say which costs your CLV includes. Also, <span class="math inline">\(r\)</span> is not constant: the customers who survive year one are the keen ones, so later years usually keep more of them. Chapter 27 predicts, customer by customer, who will buy again.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="clv-against-the-cost-of-a-customer" class="level2" data-number="20.6">
+<h2 data-number="20.6" class="anchored" data-anchor-id="clv-against-the-cost-of-a-customer"><span class="header-section-number">20.6</span> CLV against the cost of a customer</h2>
+<p>The <strong>customer acquisition cost (CAC)</strong> is what we pay to win one new customer through a channel:</p>
+<p><span class="math display">\[
+\text{CAC}_j = \frac{\text{spend}_j}{\text{new customers}_j}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\text{spend}_j\)</span> is the ad spend in channel <span class="math inline">\(j\)</span> over a period.</li>
+<li><span class="math inline">\(\text{new customers}_j\)</span> is the number of first-time customers from channel <span class="math inline">\(j\)</span> in the same period.</li>
+</ul>
+<p>The ratio <strong>CLV/CAC</strong> says how many dollars of margin one dollar of ads brings back. Many subscription and e-commerce businesses use a ratio of 3 as a rough minimum. Below 1, each new customer loses money.</p>
+<div id="8fda6e6d" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>compare <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"CAC"</span>: mk.spend <span class="op">/</span> mk.new_customers,</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"CLV_12m"</span>: clv12.margin,</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"CLV_24m"</span>: clv24.margin,</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>}).reindex(mk.index)</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>compare[<span class="st">"CLV/CAC 12m"</span>] <span class="op">=</span> compare.CLV_12m <span class="op">/</span> compare.CAC.replace(<span class="dv">0</span>, np.nan)</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>compare[<span class="st">"CLV/CAC 24m"</span>] <span class="op">=</span> compare.CLV_24m <span class="op">/</span> compare.CAC.replace(<span class="dv">0</span>, np.nan)</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>compare <span class="op">=</span> compare.sort_values(<span class="st">"CAC"</span>, ascending<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>compare.style.<span class="bu">format</span>(<span class="st">"</span><span class="sc">{:,.1f}</span><span class="st">"</span>, na_rep<span class="op">=</span><span class="st">"no ad cost"</span>).<span class="bu">format</span>(<span class="st">"$</span><span class="sc">{:,.2f}</span><span class="st">"</span>, subset<span class="op">=</span>[<span class="st">"CAC"</span>, <span class="st">"CLV_12m"</span>, <span class="st">"CLV_24m"</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="19">
+<style type="text/css">
+</style>
+
+<table id="T_9c662" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th class="blank level0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th id="T_9c662_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">CAC</th>
+<th id="T_9c662_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">CLV_12m</th>
+<th id="T_9c662_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">CLV_24m</th>
+<th id="T_9c662_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">CLV/CAC 12m</th>
+<th id="T_9c662_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">CLV/CAC 24m</th>
+</tr>
+<tr class="even">
+<th class="index_name level0" data-quarto-table-cell-role="th">channel</th>
+<th class="blank col0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col1" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col2" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col3" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col4" data-quarto-table-cell-role="th">&nbsp;</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_9c662_level0_row0" class="row_heading level0 row0" data-quarto-table-cell-role="th">social</td>
+<td id="T_9c662_row0_col0" class="data row0 col0">$39.53</td>
+<td id="T_9c662_row0_col1" class="data row0 col1">$168.02</td>
+<td id="T_9c662_row0_col2" class="data row0 col2">$227.83</td>
+<td id="T_9c662_row0_col3" class="data row0 col3">4.3</td>
+<td id="T_9c662_row0_col4" class="data row0 col4">5.8</td>
+</tr>
+<tr class="even">
+<td id="T_9c662_level0_row1" class="row_heading level0 row1" data-quarto-table-cell-role="th">search</td>
+<td id="T_9c662_row1_col0" class="data row1 col0">$31.78</td>
+<td id="T_9c662_row1_col1" class="data row1 col1">$169.11</td>
+<td id="T_9c662_row1_col2" class="data row1 col2">$220.06</td>
+<td id="T_9c662_row1_col3" class="data row1 col3">5.3</td>
+<td id="T_9c662_row1_col4" class="data row1 col4">6.9</td>
+</tr>
+<tr class="odd">
+<td id="T_9c662_level0_row2" class="row_heading level0 row2" data-quarto-table-cell-role="th">referral</td>
+<td id="T_9c662_row2_col0" class="data row2 col0">$17.94</td>
+<td id="T_9c662_row2_col1" class="data row2 col1">$162.36</td>
+<td id="T_9c662_row2_col2" class="data row2 col2">$213.42</td>
+<td id="T_9c662_row2_col3" class="data row2 col3">9.1</td>
+<td id="T_9c662_row2_col4" class="data row2 col4">11.9</td>
+</tr>
+<tr class="even">
+<td id="T_9c662_level0_row3" class="row_heading level0 row3" data-quarto-table-cell-role="th">email</td>
+<td id="T_9c662_row3_col0" class="data row3 col0">$8.99</td>
+<td id="T_9c662_row3_col1" class="data row3 col1">$162.67</td>
+<td id="T_9c662_row3_col2" class="data row3 col2">$214.03</td>
+<td id="T_9c662_row3_col3" class="data row3 col3">18.1</td>
+<td id="T_9c662_row3_col4" class="data row3 col4">23.8</td>
+</tr>
+<tr class="odd">
+<td id="T_9c662_level0_row4" class="row_heading level0 row4" data-quarto-table-cell-role="th">direct</td>
+<td id="T_9c662_row4_col0" class="data row4 col0">$0.00</td>
+<td id="T_9c662_row4_col1" class="data row4 col1">$166.98</td>
+<td id="T_9c662_row4_col2" class="data row4 col2">$224.35</td>
+<td id="T_9c662_row4_col3" class="data row4 col3">no ad cost</td>
+<td id="T_9c662_row4_col4" class="data row4 col4">no ad cost</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Direct shoppers have no ad cost, so we show “no ad cost” instead of dividing by zero.</p>
+<div id="cell-fig-ch20-clv-cac" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>paid <span class="op">=</span> compare.drop(index<span class="op">=</span><span class="st">"direct"</span>)</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.arange(<span class="bu">len</span>(paid))</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.8</span>))</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>ax.bar(x <span class="op">-</span> <span class="fl">0.2</span>, paid.CLV_24m, width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span>PLUM, label<span class="op">=</span><span class="st">"CLV, 24-month margin"</span>)</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>ax.bar(x <span class="op">+</span> <span class="fl">0.2</span>, paid.CAC, width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span>CORAL, label<span class="op">=</span><span class="st">"CAC"</span>)</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, ratio <span class="kw">in</span> <span class="bu">enumerate</span>(paid[<span class="st">"CLV/CAC 24m"</span>]):</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>    ax.text(i, paid.CLV_24m.iloc[i] <span class="op">+</span> <span class="dv">6</span>, <span class="ss">f"</span><span class="sc">{</span>ratio<span class="sc">:.1f}</span><span class="ss">x"</span>, ha<span class="op">=</span><span class="st">"center"</span>, color<span class="op">=</span>PLUM)</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(x, paid.index)</span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>money_axis(ax)</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, <span class="dv">320</span>)</span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"USD per new customer"</span>)</span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"What a customer is worth, and what it costs to win one"</span>)</span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>, ncol<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb30-14"><a href="#cb30-14" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch20-clv-cac" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch20-clv-cac-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch20-customer-cohorts-clv_files/figure-html/fig-ch20-clv-cac-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch20-clv-cac-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;20.6: 24-month gross margin per new customer (CLV) against the cost to win one (CAC), by channel. Every channel’s shoppers are worth about the same. Social costs the most to acquire, so it has the lowest return on each ad dollar, but CLV is still far above CAC.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="the-answer-for-the-finance-director" class="level2" data-number="20.7">
+<h2 data-number="20.7" class="anchored" data-anchor-id="the-answer-for-the-finance-director"><span class="header-section-number">20.7</span> The answer for the finance director</h2>
+<p><strong>Do social shoppers come back?</strong> Yes, as often as anyone. About 41% of them order again within a year, the same as search, email, referral and direct shoppers.</p>
+<p><strong>What are they worth?</strong> About $168 of gross margin in the first year and about $228 in two years, the same as the average customer.</p>
+<p><strong>Is more social spend a good idea?</strong> Each social customer costs about $40 and brings about $228 of margin in two years, a ratio of about 5.8, above the rule of thumb of 3. So social ads pay for themselves. But they are the most expensive way to win a customer. Email wins customers worth the same for about $9, and referrals for about $18. A dollar there brings back more, if those channels can grow.</p>
+<p>Three warnings go with the answer:</p>
+<ol type="1">
+<li><strong>The next customer costs more than the average one.</strong> Extra ads reach less interested people, so the cost of the <em>extra</em> customers rises. Test a bigger budget in one region first.</li>
+<li><strong>Margin is not profit.</strong> Shipping, card fees and returns take part of the $228.</li>
+<li><strong>Our data has the answer built in.</strong> The simulator does not link pace to channel. In a real store, repeat this analysis per channel every quarter.</li>
+</ol>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li>Comparing repeat rates of customers of different age. Compare at the same age.</li>
+<li>Dividing by the wrong group. Retention divides by the cohort size, not by last month’s active customers.</li>
+<li>Measuring CLV in revenue, then comparing it with CAC. Ads are paid from margin.</li>
+<li>Leaving fraud and cancelled orders in. They add customers who never paid.</li>
+<li>Loading names and emails into an analysis notebook. Ids are enough.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="20.8">
+<h2 data-number="20.8" class="anchored" data-anchor-id="summary"><span class="header-section-number">20.8</span> Summary</h2>
+<ul>
+<li>A <strong>cohort</strong> is a group of customers who started in the same month. Comparing cohorts at the same age shows what an average over all customers hides when the mix of ages changes.</li>
+<li>The <strong>retention matrix</strong> has one row per cohort and one column per month since the first order. Its heatmap shows fading rows, darker early cohorts and faint busy-month diagonals.</li>
+<li>Pinecrest’s repeat rate within 365 days is about 41% for every channel and device. The simulator builds that in: a hidden personal pace and a recency effect, <span class="math inline">\(e^{-\text{gap}/240}\)</span>, that do not depend on the channel.</li>
+<li><strong>RFM</strong> scores recency, frequency and money from 1 to 5 by quintiles, with ties sharing a score. Five segments each get a different action. Champions are 12% of customers and 34% of revenue.</li>
+<li><strong>Historical CLV</strong> adds up the margin customers really brought: about $167 in 12 months and $221 in 24 months. The formulas <span class="math inline">\(m \times f \times T\)</span> and <span class="math inline">\(m r / (1 + d - r)\)</span> give similar numbers.</li>
+<li><strong>CLV/CAC</strong> compares value with cost. Social shoppers are worth the same as others but cost the most to win, about 5.8 dollars of two-year margin per ad dollar against 24 for email.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="20.9">
+<h2 data-number="20.9" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">20.9</span> Try it yourself</h2>
+<ol type="1">
+<li>Build the retention matrix by <em>week</em> instead of month for the cohorts of November 2024. Do the Black Friday shoppers (first order on 29 November) come back less often than shoppers who first bought earlier that month?</li>
+<li>Change the RFM rules so that “loyal” needs F = 5 instead of F ≥ 4. How many customers move, and to which segment?</li>
+<li>Add returns to the CLV. Use the <code>returns</code> table and subtract <code>refund_amount - refund_tax</code> from revenue and <code>unit_price - unit_cost</code> per returned unit from margin. Which channel loses the most?</li>
+<li>Compute CAC by channel and <em>year</em> from the <code>marketing</code> table. Is social getting more expensive? Then compute the retention-form CLV with <span class="math inline">\(d = 0.05\)</span> and <span class="math inline">\(d = 0.15\)</span>. How much does the answer change?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="20.10">
+<h2 data-number="20.10" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">20.10</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Cohort</td>
+<td>A group of customers who share a starting point, here the month of the first order</td>
+</tr>
+<tr class="even">
+<td>Age (of a customer)</td>
+<td>Time since the customer’s first order</td>
+</tr>
+<tr class="odd">
+<td>Retention</td>
+<td>The share of a cohort that orders again in a given month or year</td>
+</tr>
+<tr class="even">
+<td>Retention matrix</td>
+<td>A table with one row per cohort and one column per month since the first order</td>
+</tr>
+<tr class="odd">
+<td>Repeat rate</td>
+<td>The share of new customers who place a second order within a set number of days</td>
+</tr>
+<tr class="even">
+<td>Acquisition channel</td>
+<td>The marketing route that brought a customer to the first order</td>
+</tr>
+<tr class="odd">
+<td>RFM</td>
+<td>Recency, frequency, monetary: three numbers that describe how a customer buys</td>
+</tr>
+<tr class="even">
+<td>Quintile</td>
+<td>One of five equal-size groups after sorting</td>
+</tr>
+<tr class="odd">
+<td>Segment</td>
+<td>A named group of customers who get the same treatment</td>
+</tr>
+<tr class="even">
+<td>Gross margin</td>
+<td>Sales price minus the cost of the goods sold</td>
+</tr>
+<tr class="odd">
+<td>Customer lifetime value (CLV)</td>
+<td>The margin a customer brings over the whole relationship</td>
+</tr>
+<tr class="even">
+<td>Discount rate</td>
+<td>The yearly rate used to value future money less than money today</td>
+</tr>
+<tr class="odd">
+<td>Customer acquisition cost (CAC)</td>
+<td>Ad spend in a channel divided by the new customers it brought</td>
+</tr>
+<tr class="even">
+<td>CLV/CAC</td>
+<td>Dollars of customer margin for each dollar spent to win the customer</td>
+</tr>
+<tr class="odd">
+<td>Pace</td>
+<td>In the simulator, a shopper’s hidden personal tendency to buy often</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/ecommerce\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch19-postgres-sales-questions.html" class="pagination-link" aria-label="Postgres and sales questions">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Postgres and sales questions</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch21-funnel-abandoned-carts.html" class="pagination-link" aria-label="The checkout funnel and abandoned carts">
+        <span class="nav-page-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

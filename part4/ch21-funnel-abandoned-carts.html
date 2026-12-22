@@ -1,0 +1,1986 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>21&nbsp; The checkout funnel and abandoned carts – E-commerce from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch22-promotions-pricing.html" rel="next">
+<link href="../part4/ch20-customer-cohorts-clv.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-0e35be057da232af0e20742afdc89ea5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch19-postgres-sales-questions.html">Part 4: Analytics</a></li><li class="breadcrumb-item"><a href="../part4/ch21-funnel-abandoned-carts.html"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">E-commerce from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/ecommerce" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the process</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-black-friday.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The day the shop sold what it did not have</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-look-sales.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first look at sales data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-order-to-cash.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What is order to cash</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The order to cash data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-catalog-prices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The product catalog and prices</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Selling and collecting</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-customers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Customers and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-cart-checkout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The shopping cart and checkout</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-sales-orders-reservation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Sales orders and stock reservation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-pick-pack-ship.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Pick, pack and ship</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-invoices-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Invoices and revenue recognition</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-card-payments-payouts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Card payments, payouts and fees</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-returns-refunds.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Returns, refunds and credit memos</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-credit-collections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Credit, terms and collections</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-aging-tax-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Receivables aging, sales tax and statements</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Demand and stock</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-weather-holidays-events.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Weather, holidays and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-inventory-online.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Inventory for online selling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-sample-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Sample data: three years of online selling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Analytics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-postgres-sales-questions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Postgres and sales questions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-customer-cohorts-clv.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Customers: cohorts, RFM and lifetime value</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-funnel-abandoned-carts.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-promotions-pricing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Promotions and pricing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-dashboards-live-numbers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Sales dashboards and live numbers</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for e-commerce</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch24-forecasting-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Forecasting revenue with weather and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-items-bought-together.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-guided-buying.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Guided buying: product recommendations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-who-will-buy-again.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Who will buy again</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-spotting-fraud.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Spotting fraud orders</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-late-payments-cash-forecast.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Late payments and the cash forecast</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-rest-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">A REST API for the online store</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same module in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#mobile-or-desktop-first" id="toc-mobile-or-desktop-first" class="nav-link active" data-scroll-target="#mobile-or-desktop-first"><span class="header-section-number">21.1</span> Mobile or desktop first?</a></li>
+  <li><a href="#the-funnel" id="toc-the-funnel" class="nav-link" data-scroll-target="#the-funnel"><span class="header-section-number">21.2</span> The funnel</a>
+  <ul class="collapse">
+  <li><a href="#four-rates" id="toc-four-rates" class="nav-link" data-scroll-target="#four-rates"><span class="header-section-number">21.2.1</span> Four rates</a></li>
+  </ul></li>
+  <li><a href="#the-funnel-in-the-database" id="toc-the-funnel-in-the-database" class="nav-link" data-scroll-target="#the-funnel-in-the-database"><span class="header-section-number">21.3</span> The funnel in the database</a>
+  <ul class="collapse">
+  <li><a href="#a-built-in-shape" id="toc-a-built-in-shape" class="nav-link" data-scroll-target="#a-built-in-shape"><span class="header-section-number">21.3.1</span> A built-in shape</a></li>
+  <li><a href="#by-month-and-device" id="toc-by-month-and-device" class="nav-link" data-scroll-target="#by-month-and-device"><span class="header-section-number">21.3.2</span> By month and device</a></li>
+  <li><a href="#conversion-over-time" id="toc-conversion-over-time" class="nav-link" data-scroll-target="#conversion-over-time"><span class="header-section-number">21.3.3</span> Conversion over time</a></li>
+  </ul></li>
+  <li><a href="#sale-days-and-weekdays" id="toc-sale-days-and-weekdays" class="nav-link" data-scroll-target="#sale-days-and-weekdays"><span class="header-section-number">21.4</span> Sale days and weekdays</a></li>
+  <li><a href="#abandoned-carts" id="toc-abandoned-carts" class="nav-link" data-scroll-target="#abandoned-carts"><span class="header-section-number">21.5</span> Abandoned carts</a></li>
+  <li><a href="#winning-carts-back-a-reminder-email" id="toc-winning-carts-back-a-reminder-email" class="nav-link" data-scroll-target="#winning-carts-back-a-reminder-email"><span class="header-section-number">21.6</span> Winning carts back: a reminder email</a>
+  <ul class="collapse">
+  <li><a href="#lift-and-the-z-test" id="toc-lift-and-the-z-test" class="nav-link" data-scroll-target="#lift-and-the-z-test"><span class="header-section-number">21.6.1</span> Lift and the z-test</a></li>
+  </ul></li>
+  <li><a href="#where-shoppers-drop-and-common-fixes" id="toc-where-shoppers-drop-and-common-fixes" class="nav-link" data-scroll-target="#where-shoppers-drop-and-common-fixes"><span class="header-section-number">21.7</span> Where shoppers drop, and common fixes</a></li>
+  <li><a href="#what-is-one-point-worth" id="toc-what-is-one-point-worth" class="nav-link" data-scroll-target="#what-is-one-point-worth"><span class="header-section-number">21.8</span> What is one point worth?</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">21.9</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">21.10</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">21.11</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch19-postgres-sales-questions.html">Part 4: Analytics</a></li><li class="breadcrumb-item"><a href="../part4/ch21-funnel-abandoned-carts.html"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch21" class="quarto-section-identifier"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>The five steps of the web <strong>funnel</strong>, from a visit to an order, and the four rates that describe it.</li>
+<li>How to measure the funnel by month and device with portable SQL, and draw it.</li>
+<li>How Black Friday, promo days and weekdays change the funnel, and what they do not change.</li>
+<li>How to count abandoned carts and put an estimated dollar value on them.</li>
+<li>How to test a reminder email with an A/B test and a two-proportion z-test.</li>
+</ul>
+<section id="mobile-or-desktop-first" class="level2" data-number="21.1">
+<h2 data-number="21.1" class="anchored" data-anchor-id="mobile-or-desktop-first"><span class="header-section-number">21.1</span> Mobile or desktop first?</h2>
+<p>It is Monday, 12 January 2026. The holiday rush is over, and the web team of Pinecrest Outfitters meets to plan the year. There is money for one big website project in the spring.</p>
+<p>The marketing manager opens with a chart. In 2025, about seven visits in ten came from a phone. “Our shoppers live on mobile,” the manager says. “Fix the mobile site first.”</p>
+<p>The e-commerce manager has a different chart. Desktop visits were fewer, but they turned into orders almost twice as often. “Desktop is where the orders come from. Don’t break what works. Make desktop even better.”</p>
+<p>Dana Whitfield, the controller, asks the question that ends most such meetings. “Which project brings more orders next year, and how many dollars is that?”</p>
+<p>Both charts are right, but neither answers Dana. A visit does not become an order in one jump. Each step on the way loses shoppers, and phones may lose more at some steps than others. We must find <em>where</em> the shoppers drop, on each device.</p>
+<p>In <a href="../part2/ch08-cart-checkout.html" class="quarto-xref"><span>Chapter 8</span></a> we followed one cart through checkout, and we saw that most carts never become orders. This chapter looks at all of them at once.</p>
+</section>
+<section id="the-funnel" class="level2" data-number="21.2">
+<h2 data-number="21.2" class="anchored" data-anchor-id="the-funnel"><span class="header-section-number">21.2</span> The funnel</h2>
+<p>A <strong>funnel</strong> is the chain of steps a shopper passes through on the way to an order. It is wide at the top, because many people visit. It is narrow at the bottom, because few of them buy. Pinecrest’s shop platform counts five steps.</p>
+<ul>
+<li>A <strong>session</strong> is one visit to the website or app. One shopper can have several sessions in a day.</li>
+<li>A <strong>product view</strong> is a session in which the shopper opened at least one product page.</li>
+<li>An <strong>add to cart</strong> is a session in which the shopper put at least one item in the cart.</li>
+<li>A <strong>checkout started</strong> is a session that reached the checkout page, where the shopper types an address and a card.</li>
+<li>An <strong>order</strong> is a session that ended with a paid order.</li>
+</ul>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+  S["Session: a visit"] --&gt; V["Product view"]
+  V --&gt; A["Add to cart"]
+  A --&gt; C["Checkout started"]
+  C --&gt; O["Order"]
+  S -.-&gt;|leaves from the home page| X1["Bounce"]
+  A -.-&gt;|leaves with items in the cart| X2["Abandoned cart"]
+  C -.-&gt;|leaves at the payment page| X3["Abandoned checkout"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Each dotted arrow is a shopper who leaves. A shopper who leaves with items in the cart leaves an <strong>abandoned cart</strong>. One who leaves after starting checkout leaves an <strong>abandoned checkout</strong>, which is a special kind of abandoned cart. These shoppers came very close to buying.</p>
+<section id="four-rates" class="level3" data-number="21.2.1">
+<h3 data-number="21.2.1" class="anchored" data-anchor-id="four-rates"><span class="header-section-number">21.2.1</span> Four rates</h3>
+<p>Analysts describe the funnel with four rates. Let <span class="math inline">\(S\)</span> be the number of sessions, <span class="math inline">\(V\)</span> the product views, <span class="math inline">\(A\)</span> the add to carts, <span class="math inline">\(C\)</span> the checkouts started and <span class="math inline">\(O\)</span> the orders, all for the same days and device.</p>
+<p><span class="math display">\[
+\text{conversion rate} = \frac{O}{S} \qquad
+\text{add to cart rate} = \frac{A}{S}
+\]</span></p>
+<p><span class="math display">\[
+\text{cart abandonment rate} = 1 - \frac{O}{A} \qquad
+\text{checkout completion rate} = \frac{O}{C}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(O / S\)</span>, the <strong>conversion rate</strong>, is the share of visits that end in an order. It is the headline number of every online store.</li>
+<li><span class="math inline">\(A / S\)</span>, the <strong>add to cart rate</strong>, is the share of visits that put something in the cart.</li>
+<li><span class="math inline">\(1 - O / A\)</span>, the <strong>cart abandonment rate</strong>, is the share of carts that never become orders.</li>
+<li><span class="math inline">\(O / C\)</span>, the <strong>checkout completion rate</strong>, is the share of started checkouts that end in an order.</li>
+</ul>
+<p>The conversion rate is also the product of the step rates:</p>
+<p><span class="math display">\[
+\frac{O}{S} = \frac{V}{S} \cdot \frac{A}{V} \cdot \frac{C}{A} \cdot \frac{O}{C}
+\]</span></p>
+<ul>
+<li>Each fraction is the share of shoppers who pass one step.</li>
+<li>The fractions cancel to <span class="math inline">\(O / S\)</span>, so a small loss at any step lowers the conversion rate.</li>
+</ul>
+<p>So the four rates tell more than the headline. In Python, each rate is one line on a table with the five counts.</p>
+<div id="801daf36" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> funnel_rates(df):</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Add the funnel rates to a table of counts (one row per group)."""</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    out <span class="op">=</span> df.copy()</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    out[<span class="st">"conversion_rate"</span>] <span class="op">=</span> out.orders <span class="op">/</span> out.sessions</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    out[<span class="st">"add_to_cart_rate"</span>] <span class="op">=</span> out.add_to_cart <span class="op">/</span> out.sessions</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    out[<span class="st">"cart_abandonment_rate"</span>] <span class="op">=</span> <span class="dv">1</span> <span class="op">-</span> out.orders <span class="op">/</span> out.add_to_cart</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    out[<span class="st">"checkout_completion_rate"</span>] <span class="op">=</span> out.orders <span class="op">/</span> out.checkout_started</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> out</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+</section>
+<section id="the-funnel-in-the-database" class="level2" data-number="21.3">
+<h2 data-number="21.3" class="anchored" data-anchor-id="the-funnel-in-the-database"><span class="header-section-number">21.3</span> The funnel in the database</h2>
+<p>We use the database of <a href="ch19-postgres-sales-questions.html" class="quarto-xref"><span>Chapter 19</span></a>. <code>get_engine()</code> opens SQLite, or Postgres when the environment variable <code>O2C_DATABASE_URL</code> is set. <code>ensure_loaded()</code> loads the three simulated years only if they are not there yet.</p>
+<div id="0e0ff6a5" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy <span class="im">import</span> stats</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.db <span class="im">import</span> get_engine, ensure_loaded, query</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.charts <span class="im">import</span> use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.width"</span>, <span class="dv">120</span>)</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.max_columns"</span>, <span class="dv">12</span>)</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>engine <span class="op">=</span> get_engine()</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>ensure_loaded(engine)</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(engine.dialect.name)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>postgresql</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters and its shoppers are not real. The tables come from the simulator of <a href="../part3/ch18-sample-data.html" class="quarto-xref"><span>Chapter 18</span></a>, which plays out three years of online selling, 2023 to 2025, with seasons, weather, holidays and sale days. Real shop platforms such as Shopify or Adobe Commerce export the same daily funnel table, one row per day and device, so every query in this chapter works on real data too.</p>
+</div>
+</div>
+<p>The <code>web_funnel</code> table has one row per day and device. Postgres returns a date as a timestamp and SQLite as text, so our small helper turns every date column into a pandas datetime after the query.</p>
+<div id="70590c31" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> sql(text, <span class="op">**</span>params):</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Run a query; turn the date columns into pandas datetimes."""</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    df <span class="op">=</span> query(engine, text, <span class="op">**</span>params)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> col <span class="kw">in</span> (<span class="st">"date"</span>, <span class="st">"order_date"</span>):</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> col <span class="kw">in</span> df.columns:</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>            df[col] <span class="op">=</span> pd.to_datetime(df[col])</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> df</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>sql(<span class="st">"SELECT * FROM web_funnel ORDER BY date, device"</span>).head(<span class="dv">4</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="3">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">device</th>
+<th data-quarto-table-cell-role="th">sessions</th>
+<th data-quarto-table-cell-role="th">product_views</th>
+<th data-quarto-table-cell-role="th">add_to_cart</th>
+<th data-quarto-table-cell-role="th">checkout_started</th>
+<th data-quarto-table-cell-role="th">orders</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>2023-01-01</td>
+<td>desktop</td>
+<td>757</td>
+<td>450</td>
+<td>90</td>
+<td>45</td>
+<td>28</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2023-01-01</td>
+<td>mobile</td>
+<td>2026</td>
+<td>1291</td>
+<td>185</td>
+<td>78</td>
+<td>39</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>2023-01-02</td>
+<td>desktop</td>
+<td>826</td>
+<td>482</td>
+<td>105</td>
+<td>52</td>
+<td>32</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>2023-01-02</td>
+<td>mobile</td>
+<td>1869</td>
+<td>1126</td>
+<td>198</td>
+<td>73</td>
+<td>36</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<section id="a-built-in-shape" class="level3" data-number="21.3.1">
+<h3 data-number="21.3.1" class="anchored" data-anchor-id="a-built-in-shape"><span class="header-section-number">21.3.1</span> A built-in shape</h3>
+<p>Before we measure anything, we must be honest about where this table comes from. A real shop platform counts sessions from its web logs. Our simulator has no web logs. It builds the funnel <em>backwards</em> from the orders. For each day and device, it counts the web orders. Then it divides by rates that are written in the code of <code>simulate.py</code>, with a little random noise:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Step</th>
+<th>Mobile</th>
+<th>Desktop</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Conversion rate (sessions from orders)</td>
+<td>1.9%</td>
+<td>3.6%</td>
+</tr>
+<tr class="even">
+<td>Product views per session</td>
+<td>62%</td>
+<td>62%</td>
+</tr>
+<tr class="odd">
+<td>Checkouts per cart</td>
+<td>38%</td>
+<td>47%</td>
+</tr>
+<tr class="even">
+<td>Orders per checkout</td>
+<td>52%</td>
+<td>62%</td>
+</tr>
+<tr class="odd">
+<td>Boost to conversion on the Black Friday to Cyber Monday days</td>
+<td>×1.35</td>
+<td>×1.35</td>
+</tr>
+<tr class="even">
+<td>Boost to conversion while a promo code runs</td>
+<td>×1.12</td>
+<td>×1.12</td>
+</tr>
+</tbody>
+</table>
+<p>So the shape of the funnel is built in. When our queries “find” that phones lose more shoppers at checkout, they find the rule we wrote. That still proves that the queries and formulas work. But no chart here can show that more visits <em>cause</em> more orders, because the orders came first.</p>
+</section>
+<section id="by-month-and-device" class="level3" data-number="21.3.2">
+<h3 data-number="21.3.2" class="anchored" data-anchor-id="by-month-and-device"><span class="header-section-number">21.3.2</span> By month and device</h3>
+<p>The first query sums the five counts by month and device. The month is the first seven characters of the date as text, which works on both databases.</p>
+<div id="93f9a9b3" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>monthly <span class="op">=</span> sql(<span class="st">"""</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT substr(CAST(date AS TEXT), 1, 7) AS month, device,</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="st">           SUM(sessions) AS sessions, SUM(product_views) AS product_views,</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="st">           SUM(add_to_cart) AS add_to_cart,</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="st">           SUM(checkout_started) AS checkout_started, SUM(orders) AS orders</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="st">      FROM web_funnel</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="st">     GROUP BY substr(CAST(date AS TEXT), 1, 7), device</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="st">     ORDER BY month, device</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="st">"""</span>)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>monthly[<span class="st">"year"</span>] <span class="op">=</span> monthly.month.<span class="bu">str</span>[:<span class="dv">4</span>]</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>counts <span class="op">=</span> [<span class="st">"sessions"</span>, <span class="st">"product_views"</span>, <span class="st">"add_to_cart"</span>, <span class="st">"checkout_started"</span>, <span class="st">"orders"</span>]</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>yearly <span class="op">=</span> funnel_rates(monthly.groupby([<span class="st">"year"</span>, <span class="st">"device"</span>])[counts].<span class="bu">sum</span>().reset_index())</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>y25 <span class="op">=</span> yearly[yearly.year <span class="op">==</span> <span class="st">"2025"</span>].set_index(<span class="st">"device"</span>)</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>mobile_share <span class="op">=</span> y25.sessions[<span class="st">"mobile"</span>] <span class="op">/</span> y25.sessions.<span class="bu">sum</span>()</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Mobile share of 2025 sessions: </span><span class="sc">{</span>mobile_share<span class="sc">:.1%}</span><span class="ss">"</span>)</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>y25.iloc[:, <span class="op">-</span><span class="dv">4</span>:].<span class="bu">round</span>(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Mobile share of 2025 sessions: 70.5%</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="4">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">conversion_rate</th>
+<th data-quarto-table-cell-role="th">add_to_cart_rate</th>
+<th data-quarto-table-cell-role="th">cart_abandonment_rate</th>
+<th data-quarto-table-cell-role="th">checkout_completion_rate</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">device</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">desktop</td>
+<td>0.037</td>
+<td>0.128</td>
+<td>0.712</td>
+<td>0.617</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">mobile</td>
+<td>0.019</td>
+<td>0.099</td>
+<td>0.804</td>
+<td>0.518</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>In 2025, 70.5% of sessions came from phones, as the marketing manager said. But a desktop session ended in an order 3.7% of the time, and a mobile session only 1.9% of the time. The step rates show where the gap comes from. Desktop shoppers put something in the cart in 12.8% of visits, phone shoppers in 9.9%. Of the carts, 71% are abandoned on desktop and 80% on mobile. And of the shoppers who start checkout, 62% finish on desktop but only 52% on a phone.</p>
+<p>A picture makes the drop easier to see. We draw each device as a sideways bar chart, one bar per step, and write the share of the step before it next to each bar.</p>
+<div id="cell-fig-funnel-2025" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>steps <span class="op">=</span> [<span class="st">"Sessions"</span>, <span class="st">"Product views"</span>, <span class="st">"Add to cart"</span>, <span class="st">"Checkout started"</span>, <span class="st">"Orders"</span>]</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.6</span>))</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, dev, color <span class="kw">in</span> <span class="bu">zip</span>(axes, [<span class="st">"mobile"</span>, <span class="st">"desktop"</span>], [CORAL, PLUM]):</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    vals <span class="op">=</span> y25.loc[dev, counts].to_numpy(dtype<span class="op">=</span><span class="bu">float</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    ax.barh(steps[::<span class="op">-</span><span class="dv">1</span>], vals[::<span class="op">-</span><span class="dv">1</span>], color<span class="op">=</span>color)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i, v <span class="kw">in</span> <span class="bu">enumerate</span>(vals):</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        label <span class="op">=</span> <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span> <span class="cf">if</span> i <span class="op">==</span> <span class="dv">0</span> <span class="cf">else</span> <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">  (</span><span class="sc">{</span>v <span class="op">/</span> vals[i <span class="op">-</span> <span class="dv">1</span>]<span class="sc">:.0%}</span><span class="ss">)"</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>        ax.text(v <span class="op">+</span> vals[<span class="dv">0</span>] <span class="op">*</span> <span class="fl">0.02</span>, <span class="dv">4</span> <span class="op">-</span> i, label, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    ax.set_xlim(<span class="dv">0</span>, vals[<span class="dv">0</span>] <span class="op">*</span> <span class="fl">1.55</span>)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"</span><span class="sc">{</span>dev<span class="sc">.</span>capitalize()<span class="sc">}</span><span class="ss">, 2025"</span>)</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(<span class="st">"Sessions in the step"</span>)</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    ax.xaxis.set_major_formatter(plt.FuncFormatter(<span class="kw">lambda</span> v, _: <span class="ss">f"</span><span class="sc">{</span>v <span class="op">/</span> <span class="fl">1e6</span><span class="sc">:.1f}</span><span class="ss">M"</span>))</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].set_yticklabels([])</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-funnel-2025" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-funnel-2025-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch21-funnel-abandoned-carts_files/figure-html/fig-funnel-2025-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-funnel-2025-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;21.1: The 2025 web funnel by device. Each bar is one step, and the label is the share of the step before it. Phones bring more than twice as many sessions, but lose more shoppers at the cart and at checkout (sample data).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The two charts have different scales (1.24 million mobile sessions, 0.52 million desktop), so read the labels. Product views keep 62% on both devices. The big differences are at the cart and at checkout.</p>
+</section>
+<section id="conversion-over-time" class="level3" data-number="21.3.3">
+<h3 data-number="21.3.3" class="anchored" data-anchor-id="conversion-over-time"><span class="header-section-number">21.3.3</span> Conversion over time</h3>
+<p>Is the gap new? We draw the monthly conversion rate for both devices, and the mobile share of sessions under it.</p>
+<div id="cell-fig-conversion-monthly" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>m <span class="op">=</span> funnel_rates(monthly)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>m[<span class="st">"month"</span>] <span class="op">=</span> pd.to_datetime(m.month)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>wide <span class="op">=</span> m.pivot(index<span class="op">=</span><span class="st">"month"</span>, columns<span class="op">=</span><span class="st">"device"</span>, values<span class="op">=</span><span class="st">"conversion_rate"</span>)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>share <span class="op">=</span> m.pivot(index<span class="op">=</span><span class="st">"month"</span>, columns<span class="op">=</span><span class="st">"device"</span>, values<span class="op">=</span><span class="st">"sessions"</span>)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>share <span class="op">=</span> share[<span class="st">"mobile"</span>] <span class="op">/</span> share.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>fig, (ax1, ax2) <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">5</span>), sharex<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>                               gridspec_kw<span class="op">=</span>{<span class="st">"height_ratios"</span>: [<span class="dv">2</span>, <span class="dv">1</span>]})</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>ax1.plot(wide.index, wide[<span class="st">"desktop"</span>] <span class="op">*</span> <span class="dv">100</span>, color<span class="op">=</span>PLUM, label<span class="op">=</span><span class="st">"Desktop"</span>)</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>ax1.plot(wide.index, wide[<span class="st">"mobile"</span>] <span class="op">*</span> <span class="dv">100</span>, color<span class="op">=</span>CORAL, label<span class="op">=</span><span class="st">"Mobile"</span>)</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>ax1.set_ylabel(<span class="st">"Conversion rate (%)"</span>)</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>ax1.set_title(<span class="st">"Conversion rate by month and device"</span>)</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>ax1.legend()</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>ax2.plot(share.index, share <span class="op">*</span> <span class="dv">100</span>, color<span class="op">=</span>GREY)</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>ax2.set_ylim(<span class="dv">60</span>, <span class="dv">80</span>)</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>ax2.set_ylabel(<span class="st">"Mobile share (%)"</span>)</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-conversion-monthly" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-conversion-monthly-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch21-funnel-abandoned-carts_files/figure-html/fig-conversion-monthly-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-conversion-monthly-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;21.2: Top: monthly conversion rate by device, 2023 to 2025. Both lines jump in November, when Black Friday and Cyber Monday fall. Bottom: the mobile share of sessions stays near 70% (sample data).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The lines are flat for three years, apart from a jump every November and a small bump in April and July. Desktop always converts at about twice the mobile rate. In a real store this chart is often the first sign of trouble. A new checkout page that breaks on one phone brand shows up as a drop in the mobile line within days.</p>
+</section>
+</section>
+<section id="sale-days-and-weekdays" class="level2" data-number="21.4">
+<h2 data-number="21.4" class="anchored" data-anchor-id="sale-days-and-weekdays"><span class="header-section-number">21.4</span> Sale days and weekdays</h2>
+<p>The <code>calendar</code> table of <a href="../part3/ch16-weather-holidays-events.html" class="quarto-xref"><span>Chapter 16</span></a> marks the retail events. We join it to the funnel by date and put each day in one of three groups: the five days from Thanksgiving to Cyber Monday, the other two sales (Rain Ready Week and the Summer Trail Sale), and normal days. A <code>CASE</code> expression inside a CTE does the grouping.</p>
+<div id="faff6f65" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>day_types <span class="op">=</span> sql(<span class="st">"""</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="st">    WITH tagged AS (</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="st">        SELECT f.*,</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="st">               CASE WHEN c.retail_event IN ('Black Friday', 'Cyber weekend', 'Cyber Monday')</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="st">                         OR c.holiday = 'Thanksgiving' THEN 'Thanksgiving to Cyber Monday'</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="st">                    WHEN c.retail_event IN ('Rain Ready Week', 'Summer Trail Sale')</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="st">                         THEN 'Spring and summer sales'</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="st">                    ELSE 'Normal day' END AS day_type</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="st">          FROM web_funnel f</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="st">          JOIN calendar c ON c.date = f.date)</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT day_type, device, COUNT(*) AS days, SUM(sessions) AS sessions,</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="st">           SUM(product_views) AS product_views, SUM(add_to_cart) AS add_to_cart,</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="st">           SUM(checkout_started) AS checkout_started, SUM(orders) AS orders</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="st">      FROM tagged</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="st">     GROUP BY day_type, device</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a><span class="st">"""</span>)</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>day_types <span class="op">=</span> funnel_rates(day_types)</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>day_types[<span class="st">"orders_per_day"</span>] <span class="op">=</span> day_types.orders <span class="op">/</span> day_types.days</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>cols <span class="op">=</span> [<span class="st">"day_type"</span>, <span class="st">"device"</span>, <span class="st">"days"</span>, <span class="st">"orders_per_day"</span>, <span class="st">"conversion_rate"</span>, <span class="st">"checkout_completion_rate"</span>]</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>day_types[cols].sort_values([<span class="st">"device"</span>, <span class="st">"day_type"</span>]).<span class="bu">round</span>(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">day_type</th>
+<th data-quarto-table-cell-role="th">device</th>
+<th data-quarto-table-cell-role="th">days</th>
+<th data-quarto-table-cell-role="th">orders_per_day</th>
+<th data-quarto-table-cell-role="th">conversion_rate</th>
+<th data-quarto-table-cell-role="th">checkout_completion_rate</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">5</td>
+<td>Normal day</td>
+<td>desktop</td>
+<td>1051</td>
+<td>42.969</td>
+<td>0.036</td>
+<td>0.617</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">4</td>
+<td>Spring and summer sales</td>
+<td>desktop</td>
+<td>30</td>
+<td>66.067</td>
+<td>0.040</td>
+<td>0.619</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>Thanksgiving to Cyber Monday</td>
+<td>desktop</td>
+<td>15</td>
+<td>170.867</td>
+<td>0.055</td>
+<td>0.622</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>Normal day</td>
+<td>mobile</td>
+<td>1051</td>
+<td>54.926</td>
+<td>0.019</td>
+<td>0.516</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">3</td>
+<td>Spring and summer sales</td>
+<td>mobile</td>
+<td>30</td>
+<td>84.967</td>
+<td>0.021</td>
+<td>0.521</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2</td>
+<td>Thanksgiving to Cyber Monday</td>
+<td>mobile</td>
+<td>15</td>
+<td>219.000</td>
+<td>0.030</td>
+<td>0.520</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div id="cell-fig-day-types" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>order <span class="op">=</span> [<span class="st">"Normal day"</span>, <span class="st">"Spring and summer sales"</span>, <span class="st">"Thanksgiving to Cyber Monday"</span>]</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>pv <span class="op">=</span> day_types.pivot(index<span class="op">=</span><span class="st">"day_type"</span>, columns<span class="op">=</span><span class="st">"device"</span>, values<span class="op">=</span><span class="st">"conversion_rate"</span>).loc[order]</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.arange(<span class="bu">len</span>(order))</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">7.5</span>, <span class="fl">3.6</span>))</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>ax.bar(x <span class="op">-</span> <span class="fl">0.2</span>, pv[<span class="st">"mobile"</span>] <span class="op">*</span> <span class="dv">100</span>, width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span>CORAL, label<span class="op">=</span><span class="st">"Mobile"</span>)</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>ax.bar(x <span class="op">+</span> <span class="fl">0.2</span>, pv[<span class="st">"desktop"</span>] <span class="op">*</span> <span class="dv">100</span>, width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span>PLUM, label<span class="op">=</span><span class="st">"Desktop"</span>)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, (mo, de) <span class="kw">in</span> <span class="bu">enumerate</span>(<span class="bu">zip</span>(pv[<span class="st">"mobile"</span>], pv[<span class="st">"desktop"</span>])):</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    ax.text(i <span class="op">-</span> <span class="fl">0.2</span>, mo <span class="op">*</span> <span class="dv">100</span> <span class="op">+</span> <span class="fl">0.1</span>, <span class="ss">f"</span><span class="sc">{</span>mo<span class="sc">:.1%}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    ax.text(i <span class="op">+</span> <span class="fl">0.2</span>, de <span class="op">*</span> <span class="dv">100</span> <span class="op">+</span> <span class="fl">0.1</span>, <span class="ss">f"</span><span class="sc">{</span>de<span class="sc">:.1%}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(x, [t.replace(<span class="st">" to "</span>, <span class="st">" to</span><span class="ch">\n</span><span class="st">"</span>).replace(<span class="st">" and "</span>, <span class="st">" and</span><span class="ch">\n</span><span class="st">"</span>) <span class="cf">for</span> t <span class="kw">in</span> order])</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Conversion rate (%)"</span>)</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, <span class="fl">6.3</span>)</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Conversion rate by type of day"</span>)</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-day-types" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-day-types-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch21-funnel-abandoned-carts_files/figure-html/fig-day-types-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-day-types-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;21.3: Conversion rate on normal days, the spring and summer sales, and the five days from Thanksgiving to Cyber Monday, 2023 to 2025. Sale days lift both devices by about the same share (sample data).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>On the five big days, a mobile session converts at about 3.0% and a desktop session at about 5.5%. That is roughly 1.5 times a normal day for both, on top of four times as many orders per day. The spring and summer sales lift conversion by about 10%. These are exactly the boosts in the table above (1.35 times 1.12 is about 1.51), so the query works. The checkout completion rate does not move on sale days. A discount brings more shoppers to the cart, but it does not make the payment page easier.</p>
+<p>Many stores see a weekday pattern too. We group by the <code>weekday</code> column of the calendar and show traffic and conversion side by side.</p>
+<div id="cell-fig-weekday" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>wk <span class="op">=</span> sql(<span class="st">"""</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT c.weekday, f.device, COUNT(*) AS days,</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="st">           SUM(f.sessions) AS sessions, SUM(f.orders) AS orders</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="st">      FROM web_funnel f</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="st">      JOIN calendar c ON c.date = f.date</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="st">     GROUP BY c.weekday, f.device</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="st">"""</span>)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>days <span class="op">=</span> [<span class="st">"Mon"</span>, <span class="st">"Tue"</span>, <span class="st">"Wed"</span>, <span class="st">"Thu"</span>, <span class="st">"Fri"</span>, <span class="st">"Sat"</span>, <span class="st">"Sun"</span>]</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>wk[<span class="st">"per_day"</span>] <span class="op">=</span> wk.sessions <span class="op">/</span> wk.days</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>wk[<span class="st">"conversion_rate"</span>] <span class="op">=</span> wk.orders <span class="op">/</span> wk.sessions</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>fig, (ax1, ax2) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.4</span>))</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> dev, color <span class="kw">in</span> [(<span class="st">"mobile"</span>, CORAL), (<span class="st">"desktop"</span>, PLUM)]:</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    d <span class="op">=</span> wk[wk.device <span class="op">==</span> dev].set_index(<span class="st">"weekday"</span>).loc[days]</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>    ax1.plot(days, d.per_day, marker<span class="op">=</span><span class="st">"o"</span>, color<span class="op">=</span>color, label<span class="op">=</span>dev.capitalize())</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>    ax2.plot(days, d.conversion_rate <span class="op">*</span> <span class="dv">100</span>, marker<span class="op">=</span><span class="st">"o"</span>, color<span class="op">=</span>color)</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>ax1.set_title(<span class="st">"Sessions per day"</span>)</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>ax1.yaxis.set_major_formatter(plt.FuncFormatter(<span class="kw">lambda</span> v, _: <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>))</span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>ax1.legend()</span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>ax2.set_title(<span class="st">"Conversion rate (%)"</span>)</span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>ax2.set_ylim(<span class="dv">0</span>, <span class="fl">4.5</span>)</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-weekday" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-weekday-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch21-funnel-abandoned-carts_files/figure-html/fig-weekday-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-weekday-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;21.4: Left: average sessions per day by weekday, both devices. Right: conversion rate by weekday. Traffic follows the day of the week. Conversion hardly moves (sample data, 2023 to 2025).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Mondays and Sundays bring the most visits, Saturdays the fewest. But the conversion rate is the same every day of the week. That is again the simulator’s rule: orders follow a weekday pattern, and the funnel divides them by the same rate every day. In real data, conversion often moves by weekday too, for example when people browse on phones in the evening and buy on a laptop the next morning.</p>
+</section>
+<section id="abandoned-carts" class="level2" data-number="21.5">
+<h2 data-number="21.5" class="anchored" data-anchor-id="abandoned-carts"><span class="header-section-number">21.5</span> Abandoned carts</h2>
+<p>An abandoned cart is a cart that never became an order. For each day and device, that is the add to carts minus the orders. These carts are not lost sales in the books, because they were never sales (<a href="../part2/ch08-cart-checkout.html" class="quarto-xref"><span>Chapter 8</span></a>). But managers always ask what they are “worth”.</p>
+<p>We do not know what was in each abandoned cart. Our funnel table has only counts. So we <strong>estimate</strong> the value. For each day and device, we take the <strong>average order value</strong> (AOV) of the orders that <em>were</em> placed, and assume that an abandoned cart was worth the same. We use the merchandise value, after discounts, without shipping or sales tax, because tax is not the store’s money.</p>
+<p><span class="math display">\[
+\widehat{L} = \sum_{d} \left(A_d - O_d\right) \cdot \overline{M}_d
+\]</span></p>
+<ul>
+<li><span class="math inline">\(d\)</span> is one day and device, one row of <code>web_funnel</code>.</li>
+<li><span class="math inline">\(A_d - O_d\)</span> is the number of carts that day that never became orders.</li>
+<li><span class="math inline">\(\overline{M}_d\)</span> is the average merchandise value of that day’s web orders on the same device.</li>
+<li><span class="math inline">\(\widehat{L}\)</span> is the estimated value of the abandoned carts. The hat says that it is an estimate.</li>
+</ul>
+<p>The SQL computes the daily AOV from <code>order_header</code> in a CTE and joins it to the funnel. Both sides turn the date into ten characters of text, so the join works on both databases.</p>
+<div id="3deb1f8c" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>daily <span class="op">=</span> sql(<span class="st">"""</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="st">    WITH day_orders AS (</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="st">        SELECT substr(CAST(order_date AS TEXT), 1, 10) AS day, device,</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="st">               COUNT(*) AS n_orders, AVG(merchandise) AS aov</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="st">          FROM order_header</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="st">         WHERE channel = 'web'</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="st">         GROUP BY substr(CAST(order_date AS TEXT), 1, 10), device)</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT f.date, f.device, f.add_to_cart, f.checkout_started, f.orders, d.aov</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="st">      FROM web_funnel f</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="st">      LEFT JOIN day_orders d</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="st">             ON d.day = substr(CAST(f.date AS TEXT), 1, 10) AND d.device = f.device</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="st">     ORDER BY f.date, f.device</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="st">"""</span>)</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>daily[<span class="st">"abandoned"</span>] <span class="op">=</span> daily.add_to_cart <span class="op">-</span> daily.orders</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>daily[<span class="st">"est_value"</span>] <span class="op">=</span> daily.abandoned <span class="op">*</span> daily.aov</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>d25 <span class="op">=</span> daily[daily.date.dt.year <span class="op">==</span> <span class="dv">2025</span>]</span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(d25.groupby(<span class="st">"device"</span>)[[<span class="st">"abandoned"</span>, <span class="st">"est_value"</span>]].<span class="bu">sum</span>().<span class="bu">round</span>(<span class="dv">0</span>))</span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"2025: </span><span class="sc">{</span>d25<span class="sc">.</span>abandoned<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,}</span><span class="ss"> abandoned carts, "</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"estimated $</span><span class="sc">{</span>d25<span class="sc">.</span>est_value<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.0f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>         abandoned   est_value
+device                        
+desktop      47139   7232745.0
+mobile       98751  15094316.0
+2025: 145,890 abandoned carts, estimated $22,327,062</code></pre>
+</div>
+</div>
+<p>In 2025, 145,890 carts were abandoned, two thirds of them on phones. Their estimated value is about $22.3 million. Pinecrest’s whole revenue in 2025 was about $7.2 million. So the number is three times the business.</p>
+<p>Do not put this number on a slide as “lost revenue”. Most abandoned carts were never going to be bought. Many shoppers use the cart as a wish list, or to see the shipping cost. The estimate also assumes that abandoned carts look like paid orders. The number is a ceiling, not a loss. The useful question is smaller: how many of these carts can we win back?</p>
+<div id="cell-fig-abandoned-value" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>mv <span class="op">=</span> (d25.assign(month<span class="op">=</span>d25.date.dt.to_period(<span class="st">"M"</span>).dt.to_timestamp())</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>         .pivot_table(index<span class="op">=</span><span class="st">"month"</span>, columns<span class="op">=</span><span class="st">"device"</span>, values<span class="op">=</span><span class="st">"est_value"</span>, aggfunc<span class="op">=</span><span class="st">"sum"</span>))</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.6</span>))</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>ax.bar(mv.index, mv[<span class="st">"mobile"</span>], width<span class="op">=</span><span class="dv">20</span>, color<span class="op">=</span>CORAL, label<span class="op">=</span><span class="st">"Mobile"</span>)</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>ax.bar(mv.index, mv[<span class="st">"desktop"</span>], width<span class="op">=</span><span class="dv">20</span>, bottom<span class="op">=</span>mv[<span class="st">"mobile"</span>], color<span class="op">=</span>PLUM, label<span class="op">=</span><span class="st">"Desktop"</span>)</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>money_axis(ax)</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Estimated value of abandoned carts, 2025"</span>)</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Estimated value"</span>)</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-abandoned-value" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-abandoned-value-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch21-funnel-abandoned-carts_files/figure-html/fig-abandoned-value-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-abandoned-value-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;21.5: Estimated value of abandoned carts by month in 2025, by device, using the average order value of the same day and device. December and November are the largest months, with July close behind (sample data).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="winning-carts-back-a-reminder-email" class="level2" data-number="21.6">
+<h2 data-number="21.6" class="anchored" data-anchor-id="winning-carts-back-a-reminder-email"><span class="header-section-number">21.6</span> Winning carts back: a reminder email</h2>
+<p>The classic answer to abandoned carts is the <strong>cart reminder email</strong>. A few hours after a shopper leaves, the store sends a short email: “You left something in your cart.” The store can only email shoppers whose address it knows, and in many countries only those who agreed to get such emails. At Pinecrest, the address is typed on the first checkout page. So the email can only go to <strong>abandoned checkouts</strong>, not to every abandoned cart.</p>
+<p>Does the email work? A shopper who comes back after the email might have come back anyway. The only fair way to know is an <strong>A/B test</strong>. We split the abandoned checkouts at random into two groups. The <strong>treatment group</strong> gets the email. The <strong>control group</strong> gets nothing. Because chance alone decides who is in which group, any clear difference in how many come back comes from the email.</p>
+<p>Our data has no emails, so we simulate the test inside this chapter. The test runs from March to October 2025, away from the holiday rush. One abandoned checkout in ten gets the email. We decide the “true” rates ourselves: 4.0% of shoppers come back within seven days without an email, and 5.5% with one. These rates are made up. The point is to see whether a test of this size can find a lift that we know is there.</p>
+<div id="78b06640" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">2125</span>)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>window <span class="op">=</span> d25[(d25.date <span class="op">&gt;=</span> <span class="st">"2025-03-01"</span>) <span class="op">&amp;</span> (d25.date <span class="op">&lt;=</span> <span class="st">"2025-10-31"</span>)].copy()</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>window[<span class="st">"left_checkout"</span>] <span class="op">=</span> window.checkout_started <span class="op">-</span> window.orders</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>carts <span class="op">=</span> (window.loc[window.index.repeat(window.left_checkout), [<span class="st">"date"</span>, <span class="st">"device"</span>, <span class="st">"aov"</span>]]</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>               .reset_index(drop<span class="op">=</span><span class="va">True</span>))</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>carts.insert(<span class="dv">0</span>, <span class="st">"cart_id"</span>, [<span class="ss">f"CART-25</span><span class="sc">{</span>i<span class="sc">:06d}</span><span class="ss">"</span> <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, <span class="bu">len</span>(carts) <span class="op">+</span> <span class="dv">1</span>)])</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>carts[<span class="st">"group"</span>] <span class="op">=</span> np.where(rng.random(<span class="bu">len</span>(carts)) <span class="op">&lt;</span> <span class="fl">0.10</span>, <span class="st">"email"</span>, <span class="st">"control"</span>)</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>true_rate <span class="op">=</span> np.where(carts.group <span class="op">==</span> <span class="st">"email"</span>, <span class="fl">0.055</span>, <span class="fl">0.040</span>)</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>carts[<span class="st">"recovered"</span>] <span class="op">=</span> rng.random(<span class="bu">len</span>(carts)) <span class="op">&lt;</span> true_rate</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>test <span class="op">=</span> carts.groupby(<span class="st">"group"</span>).recovered.agg(carts<span class="op">=</span><span class="st">"size"</span>, recovered<span class="op">=</span><span class="st">"sum"</span>)</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>test[<span class="st">"rate"</span>] <span class="op">=</span> test.recovered <span class="op">/</span> test.carts</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>test</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">carts</th>
+<th data-quarto-table-cell-role="th">recovered</th>
+<th data-quarto-table-cell-role="th">rate</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">group</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">control</td>
+<td>19776</td>
+<td>775</td>
+<td>0.039189</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">email</td>
+<td>2201</td>
+<td>121</td>
+<td>0.054975</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The test has 21,977 abandoned checkouts. Of the 2,201 shoppers who got the email, 121 came back and paid, 5.5%. Of the 19,776 in the control group, 775 came back on their own, 3.9%. Chance moved both rates a little away from the true 5.5% and 4.0%, as it always does.</p>
+<section id="lift-and-the-z-test" class="level3" data-number="21.6.1">
+<h3 data-number="21.6.1" class="anchored" data-anchor-id="lift-and-the-z-test"><span class="header-section-number">21.6.1</span> Lift and the z-test</h3>
+<p>The <strong>lift</strong> is how much better the treatment group did than the control group, as a share of the control rate. Let <span class="math inline">\(x_1\)</span> of <span class="math inline">\(n_1\)</span> treated carts and <span class="math inline">\(x_0\)</span> of <span class="math inline">\(n_0\)</span> control carts be recovered.</p>
+<p><span class="math display">\[
+\hat p_1 = \frac{x_1}{n_1} \qquad \hat p_0 = \frac{x_0}{n_0} \qquad
+\text{lift} = \frac{\hat p_1 - \hat p_0}{\hat p_0}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\hat p_1\)</span> is the recovery rate with the email.</li>
+<li><span class="math inline">\(\hat p_0\)</span> is the recovery rate without it.</li>
+<li>The lift is the relative gain. A lift of 0.40 means 40% more recoveries than the control group.</li>
+</ul>
+<p>The rates come from samples, so they wobble by chance. Could a difference of 1.6 points be luck? The <strong>two-proportion z-test</strong> answers this. It first assumes that the email does nothing, so both groups share one rate, the <strong>pooled rate</strong> <span class="math inline">\(\hat p\)</span>. Then it asks how many standard errors apart the two sample rates are.</p>
+<p><span class="math display">\[
+\hat p = \frac{x_1 + x_0}{n_1 + n_0} \qquad
+z = \frac{\hat p_1 - \hat p_0}{\sqrt{\hat p\,(1 - \hat p)\left(\frac{1}{n_1} + \frac{1}{n_0}\right)}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\hat p\)</span> is the recovery rate of both groups together.</li>
+<li>The square root is the <strong>standard error</strong> of the difference: how much the difference would wobble by chance if the email did nothing.</li>
+<li><span class="math inline">\(z\)</span> is the difference measured in standard errors.</li>
+</ul>
+<p>The <strong>p-value</strong> is the chance of a <span class="math inline">\(z\)</span> this far from zero, in either direction, if the email did nothing. With <span class="math inline">\(\Phi\)</span> the cumulative normal distribution, <span class="math inline">\(p = 2\,(1 - \Phi(|z|))\)</span>. A small p-value, by a common rule below 0.05, says that luck alone would rarely produce such a gap. Book 1, chapter 31 explains p-values and their traps in full. Here is the same test in Python, with <code>scipy.stats.norm</code> for <span class="math inline">\(\Phi\)</span>.</p>
+<div id="b5905a2c" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> two_proportion_ztest(x1, n1, x0, n0):</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    p1, p0 <span class="op">=</span> x1 <span class="op">/</span> n1, x0 <span class="op">/</span> n0</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    pooled <span class="op">=</span> (x1 <span class="op">+</span> x0) <span class="op">/</span> (n1 <span class="op">+</span> n0)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    se <span class="op">=</span> np.sqrt(pooled <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> pooled) <span class="op">*</span> (<span class="dv">1</span> <span class="op">/</span> n1 <span class="op">+</span> <span class="dv">1</span> <span class="op">/</span> n0))</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    z <span class="op">=</span> (p1 <span class="op">-</span> p0) <span class="op">/</span> se</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    p_value <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> stats.norm.sf(<span class="bu">abs</span>(z))</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"p_email"</span>: p1, <span class="st">"p_control"</span>: p0, <span class="st">"lift"</span>: (p1 <span class="op">-</span> p0) <span class="op">/</span> p0, <span class="st">"z"</span>: z, <span class="st">"p_value"</span>: p_value}</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>x1, n1 <span class="op">=</span> test.loc[<span class="st">"email"</span>, [<span class="st">"recovered"</span>, <span class="st">"carts"</span>]]</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>x0, n0 <span class="op">=</span> test.loc[<span class="st">"control"</span>, [<span class="st">"recovered"</span>, <span class="st">"carts"</span>]]</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> two_proportion_ztest(x1, n1, x0, n0)</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>{k: <span class="bu">round</span>(<span class="bu">float</span>(v), <span class="dv">4</span>) <span class="cf">for</span> k, v <span class="kw">in</span> result.items()}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<pre><code>{'p_email': 0.055,
+ 'p_control': 0.0392,
+ 'lift': 0.4028,
+ 'z': 3.5525,
+ 'p_value': 0.0004}</code></pre>
+</div>
+</div>
+<p>The lift is about 40%, with <span class="math inline">\(z\)</span> near 3.6 and a p-value of about 0.0004. If the email did nothing, a gap this large would appear about four times in ten thousand tests. So we trust that the email works.</p>
+<p>A p-value does not say how big the effect is. For that, we draw each group’s rate with a 95% <strong>confidence interval</strong>, the range in which the true rate most likely lies: the rate plus or minus 1.96 standard errors.</p>
+<div id="cell-fig-email-test" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>se <span class="op">=</span> np.sqrt(test.rate <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> test.rate) <span class="op">/</span> test.carts)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">6</span>, <span class="fl">3.4</span>))</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>ax.bar([<span class="st">"No email (control)"</span>, <span class="st">"Reminder email"</span>], test.rate <span class="op">*</span> <span class="dv">100</span>,</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>       yerr<span class="op">=</span><span class="fl">1.96</span> <span class="op">*</span> se <span class="op">*</span> <span class="dv">100</span>, capsize<span class="op">=</span><span class="dv">8</span>, color<span class="op">=</span>[GREY, SAGE])</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, r <span class="kw">in</span> <span class="bu">enumerate</span>(test.rate):</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    ax.text(i, r <span class="op">*</span> <span class="dv">100</span> <span class="op">/</span> <span class="dv">2</span>, <span class="ss">f"</span><span class="sc">{</span>r<span class="sc">:.1%}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>, color<span class="op">=</span><span class="st">"white"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Recovered within 7 days (%)"</span>)</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Cart reminder email: A/B test"</span>)</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-email-test" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-email-test-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch21-funnel-abandoned-carts_files/figure-html/fig-email-test-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-email-test-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;21.6: Recovery rate of abandoned checkouts with and without a reminder email, March to October 2025, with 95% confidence intervals. The intervals do not overlap. The email group is much smaller, so its interval is wider (simulated test).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>How much is the email worth? We take the lift in points, apply it to all abandoned checkouts of 2025, and multiply by the average order value of those carts. This is again an estimate.</p>
+<div id="482f5530" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>left_2025 <span class="op">=</span> (d25.checkout_started <span class="op">-</span> d25.orders).<span class="bu">sum</span>()</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>extra_rate <span class="op">=</span> result[<span class="st">"p_email"</span>] <span class="op">-</span> result[<span class="st">"p_control"</span>]</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>aov_test <span class="op">=</span> carts.loc[carts.recovered <span class="op">&amp;</span> (carts.group <span class="op">==</span> <span class="st">"email"</span>), <span class="st">"aov"</span>].mean()</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>extra_orders <span class="op">=</span> left_2025 <span class="op">*</span> extra_rate</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>left_2025<span class="sc">:,}</span><span class="ss"> abandoned checkouts in 2025; extra recoveries </span><span class="sc">{</span>extra_rate<span class="sc">:.2%}</span><span class="ss">"</span>)</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"About </span><span class="sc">{</span>extra_orders<span class="sc">:,.0f}</span><span class="ss"> extra orders, $</span><span class="sc">{</span>extra_orders <span class="op">*</span> aov_test<span class="sc">:,.0f}</span><span class="ss"> merchandise"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>34,254 abandoned checkouts in 2025; extra recoveries 1.58%
+About 541 extra orders, $86,278 merchandise</code></pre>
+</div>
+</div>
+<p>Sent to every abandoned checkout, the email would win back about 540 extra orders a year, worth about $86,000 of merchandise. That is useful money for an email that costs almost nothing to send. It is far from the $22 million “value” of all abandoned carts, which is why that big number misleads.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Comparing before and after instead of testing.</strong> Recoveries rise in November with or without an email. Only a random control group tells you what the email did.</li>
+<li><strong>Peeking and stopping early.</strong> If you check the p-value every morning and stop on the first day it drops below 0.05, you will often “find” an effect that is not there. Fix the size and the end date of the test first.</li>
+<li><strong>A test that is too small.</strong> With a few hundred treated carts, a real lift of 1.5 points is easy to miss. Try the exercise below.</li>
+<li><strong>Counting the “value” of abandoned carts as lost revenue.</strong> It is a ceiling, built on the guess that every cart is worth an average order.</li>
+<li><strong>Mixing up points and percent.</strong> From 3.9% to 5.5% is 1.6 percentage points, but a 40% lift. Say which one you mean.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="where-shoppers-drop-and-common-fixes" class="level2" data-number="21.7">
+<h2 data-number="21.7" class="anchored" data-anchor-id="where-shoppers-drop-and-common-fixes"><span class="header-section-number">21.7</span> Where shoppers drop, and common fixes</h2>
+<p>The funnel says <em>where</em> shoppers leave. It does not say <em>why</em>. For that, stores use surveys, session recordings and tests like the one above. Some reasons come up again and again in e-commerce. The table lists them with the step where they hurt and the usual fix. The last column points back to the checkout of <a href="../part2/ch08-cart-checkout.html" class="quarto-xref"><span>Chapter 8</span></a>, where we built each of these pieces.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Reason</th>
+<th>Step that loses the shopper</th>
+<th>Common fix</th>
+<th>In <a href="../part2/ch08-cart-checkout.html" class="quarto-xref"><span>Chapter 8</span></a></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Shipping cost shown late</td>
+<td>Cart and first checkout page</td>
+<td>Show the shipping cost and the free shipping threshold on the product page and in the cart</td>
+<td><code>cart_totals()</code> already knows shipping before checkout: $7.95, free from $99</td>
+</tr>
+<tr class="even">
+<td>Forced account creation</td>
+<td>First checkout page</td>
+<td>Offer <strong>guest checkout</strong>; ask for a password after the order</td>
+<td>The guest checkout section: a guest still gets a customer record</td>
+</tr>
+<tr class="odd">
+<td>Slow mobile pages</td>
+<td>Every step, most on phones</td>
+<td>Smaller images, fewer scripts, test on real phones</td>
+<td>The double click: a slow “Pay” page invites a second press</td>
+</tr>
+<tr class="even">
+<td>Few payment options</td>
+<td>Payment page</td>
+<td>Add wallets (Apple Pay, Google Pay, PayPal) and pay later options</td>
+<td>Authorize versus capture: a wallet still ends in an authorization</td>
+</tr>
+<tr class="odd">
+<td>A surprise at the total</td>
+<td>Payment page</td>
+<td>Show tax and the discount early; check the promo code in the cart</td>
+<td>Promo code rules and sales tax at checkout</td>
+</tr>
+<tr class="even">
+<td>Long forms</td>
+<td>Checkout pages</td>
+<td>Address lookup, fewer fields, remember the address of a returning shopper</td>
+<td>Customer records from <a href="../part2/ch07-customers.html" class="quarto-xref"><span>Chapter 7</span></a></td>
+</tr>
+</tbody>
+</table>
+<p>Look at the last two steps of the Pinecrest funnel again. Phones lose more shoppers between cart and checkout (38% go on, against 47% on desktop) and at the payment page (52% finish, against 62%). In real stores, those are exactly the steps where long forms and typing a card number on a small screen hurt the most. Wallets help phones the most, because the shopper pays with a fingerprint instead of 16 digits.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The funnel lives in the shop platform and the web analytics tool, not in the ERP. The ERP sees only the last step, the order. Many companies copy the daily funnel into the same data warehouse as the ERP orders, as we did here, so they can join a session count to revenue, returns and margin. Watch the definitions when you do. A “session” ends after 30 minutes without a click in many tools, and one shopper on two devices counts twice.</p>
+</div>
+</div>
+</section>
+<section id="what-is-one-point-worth" class="level2" data-number="21.8">
+<h2 data-number="21.8" class="anchored" data-anchor-id="what-is-one-point-worth"><span class="header-section-number">21.8</span> What is one point worth?</h2>
+<p>Back to Dana’s question. Suppose the spring project raises the mobile checkout completion rate by one <strong>percentage point</strong>, from 51.8% to 52.8%. How many more orders and dollars is that a year? We take 2025 as the base.</p>
+<p><span class="math display">\[
+\Delta O = C \cdot \Delta r \qquad \Delta R = \Delta O \cdot \overline{M}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(C\)</span> is the number of checkouts started on the device in 2025.</li>
+<li><span class="math inline">\(\Delta r\)</span> is the gain in checkout completion, here <span class="math inline">\(0.01\)</span>.</li>
+<li><span class="math inline">\(\Delta O\)</span> is the number of extra orders.</li>
+<li><span class="math inline">\(\overline{M}\)</span> is the average merchandise value of that device’s 2025 orders, so <span class="math inline">\(\Delta R\)</span> is the extra merchandise revenue.</li>
+</ul>
+<div id="a32822f4" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>aov25 <span class="op">=</span> sql(<span class="st">"""</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT device, COUNT(*) AS orders, AVG(merchandise) AS aov</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="st">      FROM order_header</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="st">     WHERE channel = 'web' AND substr(CAST(order_date AS TEXT), 1, 4) = '2025'</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="st">     GROUP BY device</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a><span class="st">"""</span>).set_index(<span class="st">"device"</span>)</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>what_if <span class="op">=</span> pd.DataFrame({<span class="st">"checkouts"</span>: y25.checkout_started,</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>                        <span class="st">"completion"</span>: y25.checkout_completion_rate,</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>                        <span class="st">"aov"</span>: aov25.aov})</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>what_if[<span class="st">"extra_orders"</span>] <span class="op">=</span> what_if.checkouts <span class="op">*</span> <span class="fl">0.01</span></span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>what_if[<span class="st">"extra_revenue"</span>] <span class="op">=</span> what_if.extra_orders <span class="op">*</span> what_if.aov</span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>what_if.<span class="bu">round</span>(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">checkouts</th>
+<th data-quarto-table-cell-role="th">completion</th>
+<th data-quarto-table-cell-role="th">aov</th>
+<th data-quarto-table-cell-role="th">extra_orders</th>
+<th data-quarto-table-cell-role="th">extra_revenue</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">device</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">desktop</td>
+<td>30882.0</td>
+<td>0.617</td>
+<td>153.538</td>
+<td>308.82</td>
+<td>47415.534</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">mobile</td>
+<td>46493.0</td>
+<td>0.518</td>
+<td>152.891</td>
+<td>464.93</td>
+<td>71083.393</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>One point of mobile checkout completion is worth about 465 orders and $71,000 of merchandise a year. The same point on desktop is worth about 309 orders and $47,000, because fewer shoppers reach the desktop checkout. Phones have more room to grow, too. Desktop already finishes 62%; mobile finishes 52%. Lifting mobile halfway to desktop would be five points, or about 2,300 orders.</p>
+<p>So the marketing manager wins, but not for the reason given. Mobile is first not because it has more visits, but because it has more <em>checkouts</em> and a weaker last step. The e-commerce manager’s worry is fair too: the project must not slow down desktop.</p>
+<p>Two cautions go with the answer. First, $71,000 is merchandise revenue, not profit; the cost of the goods and the shipping come off it (<a href="../part2/ch10-pick-pack-ship.html" class="quarto-xref"><span>Chapter 10</span></a>). Second, in our data the funnel is built from the orders, so the data cannot prove that the project will work. Only a test on the real site can, like the email test above.</p>
+</section>
+<section id="summary" class="level2" data-number="21.9">
+<h2 data-number="21.9" class="anchored" data-anchor-id="summary"><span class="header-section-number">21.9</span> Summary</h2>
+<ul>
+<li>The web <strong>funnel</strong> has five steps: session, product view, add to cart, checkout started and order. Each step loses shoppers.</li>
+<li>Four rates describe it: <strong>conversion rate</strong> <span class="math inline">\(O/S\)</span>, <strong>add to cart rate</strong> <span class="math inline">\(A/S\)</span>, <strong>cart abandonment rate</strong> <span class="math inline">\(1 - O/A\)</span> and <strong>checkout completion rate</strong> <span class="math inline">\(O/C\)</span>. The conversion rate is the product of the step rates.</li>
+<li>In 2025, 70.5% of sessions came from phones. Desktop converted at 3.7%, mobile at 1.9%. Phones lost more shoppers at the cart and at checkout.</li>
+<li>Our <code>web_funnel</code> is built backwards from the orders with fixed rates. It is good for practicing queries, not for proving cause and effect.</li>
+<li>Sale days lift conversion on both devices. The weekday changes the traffic, not the conversion rate, in this data.</li>
+<li>Abandoned carts can be valued with the average order value of the same day and device, but that value is an estimate and a ceiling, not lost revenue.</li>
+<li>An <strong>A/B test</strong> with a random control group measures a reminder email. The <strong>two-proportion z-test</strong> gives <span class="math inline">\(z\)</span> and a <strong>p-value</strong>. Our simulated email lifted recoveries by about 40%.</li>
+<li>One point of mobile checkout completion is worth about 465 orders and $71,000 of merchandise a year, more than one point on desktop.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="21.10">
+<h2 data-number="21.10" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">21.10</span> Try it yourself</h2>
+<ol type="1">
+<li>Change the test window to October 2025 only. How many carts get the email? Run the test with ten different seeds. How often is the p-value below 0.05, even though the true lift is the same?</li>
+<li>Compute the four rates for 2023 and 2025 on the five days from Thanksgiving to Cyber Monday only. Did the gap between mobile and desktop change?</li>
+<li>Estimate the value of abandoned <em>checkouts</em> (checkout started minus orders) instead of all abandoned carts, by month. How does it compare with <a href="#fig-abandoned-value" class="quarto-xref">Figure&nbsp;<span>21.5</span></a>?</li>
+<li>What is one point of mobile <em>add to cart rate</em> worth, if the later steps keep their 2025 rates? Why is that point much harder to win than one point of checkout completion?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="21.11">
+<h2 data-number="21.11" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">21.11</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Funnel</td>
+<td>The chain of steps from a visit to an order; each step loses shoppers</td>
+</tr>
+<tr class="even">
+<td>Session</td>
+<td>One visit to the website or app</td>
+</tr>
+<tr class="odd">
+<td>Conversion rate</td>
+<td>Orders divided by sessions</td>
+</tr>
+<tr class="even">
+<td>Add to cart rate</td>
+<td>Sessions with an add to cart, divided by sessions</td>
+</tr>
+<tr class="odd">
+<td>Cart abandonment rate</td>
+<td>Share of carts that never become orders</td>
+</tr>
+<tr class="even">
+<td>Checkout completion rate</td>
+<td>Orders divided by checkouts started</td>
+</tr>
+<tr class="odd">
+<td>Abandoned checkout</td>
+<td>A cart whose shopper started checkout but did not pay</td>
+</tr>
+<tr class="even">
+<td>Average order value (AOV)</td>
+<td>Merchandise value divided by the number of orders</td>
+</tr>
+<tr class="odd">
+<td>Estimate</td>
+<td>A number worked out from a guess or a model, not counted directly</td>
+</tr>
+<tr class="even">
+<td>Cart reminder email</td>
+<td>An email that asks a shopper to come back to a cart</td>
+</tr>
+<tr class="odd">
+<td>A/B test</td>
+<td>A test that splits people at random into groups that get different treatments</td>
+</tr>
+<tr class="even">
+<td>Treatment group</td>
+<td>The group that gets the change being tested</td>
+</tr>
+<tr class="odd">
+<td>Control group</td>
+<td>The group that gets nothing new, for comparison</td>
+</tr>
+<tr class="even">
+<td>Lift</td>
+<td>The gain of the treatment group over the control group, as a share of the control rate</td>
+</tr>
+<tr class="odd">
+<td>Two-proportion z-test</td>
+<td>A test of whether two rates differ by more than chance</td>
+</tr>
+<tr class="even">
+<td>Pooled rate</td>
+<td>The rate of both groups together, used when we assume no difference</td>
+</tr>
+<tr class="odd">
+<td>Standard error</td>
+<td>How much a number from a sample wobbles by chance</td>
+</tr>
+<tr class="even">
+<td>p-value</td>
+<td>The chance of a result at least this extreme if the change did nothing</td>
+</tr>
+<tr class="odd">
+<td>Confidence interval</td>
+<td>A range in which the true value most likely lies</td>
+</tr>
+<tr class="even">
+<td>Percentage point</td>
+<td>The plain difference between two percentages: 3.9% to 5.5% is 1.6 points</td>
+</tr>
+<tr class="odd">
+<td>Guest checkout</td>
+<td>Paying without creating an account</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/ecommerce\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch20-customer-cohorts-clv.html" class="pagination-link" aria-label="Customers: cohorts, RFM and lifetime value">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Customers: cohorts, RFM and lifetime value</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch22-promotions-pricing.html" class="pagination-link" aria-label="Promotions and pricing">
+        <span class="nav-page-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Promotions and pricing</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

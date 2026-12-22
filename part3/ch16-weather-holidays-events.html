@@ -1,0 +1,2731 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>16&nbsp; Weather, holidays and events – E-commerce from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part3/ch17-inventory-online.html" rel="next">
+<link href="../part2/ch15-aging-tax-statements.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-0e35be057da232af0e20742afdc89ea5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part3/ch16-weather-holidays-events.html">Part 3: Demand and stock</a></li><li class="breadcrumb-item"><a href="../part3/ch16-weather-holidays-events.html"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Weather, holidays and events</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">E-commerce from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/ecommerce" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the process</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-black-friday.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The day the shop sold what it did not have</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-look-sales.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first look at sales data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-order-to-cash.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What is order to cash</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The order to cash data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-catalog-prices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The product catalog and prices</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Selling and collecting</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-customers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Customers and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-cart-checkout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The shopping cart and checkout</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-sales-orders-reservation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Sales orders and stock reservation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-pick-pack-ship.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Pick, pack and ship</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-invoices-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Invoices and revenue recognition</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-card-payments-payouts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Card payments, payouts and fees</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-returns-refunds.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Returns, refunds and credit memos</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-credit-collections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Credit, terms and collections</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-aging-tax-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Receivables aging, sales tax and statements</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Demand and stock</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-weather-holidays-events.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Weather, holidays and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-inventory-online.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Inventory for online selling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-sample-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Sample data: three years of online selling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Analytics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-postgres-sales-questions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Postgres and sales questions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-customer-cohorts-clv.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Customers: cohorts, RFM and lifetime value</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-funnel-abandoned-carts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-promotions-pricing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Promotions and pricing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-dashboards-live-numbers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Sales dashboards and live numbers</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for e-commerce</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch24-forecasting-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Forecasting revenue with weather and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-items-bought-together.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-guided-buying.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Guided buying: product recommendations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-who-will-buy-again.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Who will buy again</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-spotting-fraud.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Spotting fraud orders</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-late-payments-cash-forecast.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Late payments and the cash forecast</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-rest-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">A REST API for the online store</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same module in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#snowshoes-in-denver-rain-jackets-in-reno" id="toc-snowshoes-in-denver-rain-jackets-in-reno" class="nav-link active" data-scroll-target="#snowshoes-in-denver-rain-jackets-in-reno"><span class="header-section-number">16.1</span> Snowshoes in Denver, rain jackets in Reno</a></li>
+  <li><a href="#kinds-of-outside-data" id="toc-kinds-of-outside-data" class="nav-link" data-scroll-target="#kinds-of-outside-data"><span class="header-section-number">16.2</span> Kinds of outside data</a></li>
+  <li><a href="#loading-three-years-of-data" id="toc-loading-three-years-of-data" class="nav-link" data-scroll-target="#loading-three-years-of-data"><span class="header-section-number">16.3</span> Loading three years of data</a></li>
+  <li><a href="#the-calendar-table" id="toc-the-calendar-table" class="nav-link" data-scroll-target="#the-calendar-table"><span class="header-section-number">16.4</span> The calendar table</a></li>
+  <li><a href="#the-weather-table" id="toc-the-weather-table" class="nav-link" data-scroll-target="#the-weather-table"><span class="header-section-number">16.5</span> The weather table</a>
+  <ul class="collapse">
+  <li><a href="#how-the-temperature-is-made" id="toc-how-the-temperature-is-made" class="nav-link" data-scroll-target="#how-the-temperature-is-made"><span class="header-section-number">16.5.1</span> How the temperature is made</a></li>
+  <li><a href="#how-rain-and-snow-are-made" id="toc-how-rain-and-snow-are-made" class="nav-link" data-scroll-target="#how-rain-and-snow-are-made"><span class="header-section-number">16.5.2</span> How rain and snow are made</a></li>
+  </ul></li>
+  <li><a href="#joining-orders-to-the-weather" id="toc-joining-orders-to-the-weather" class="nav-link" data-scroll-target="#joining-orders-to-the-weather"><span class="header-section-number">16.6</span> Joining orders to the weather</a>
+  <ul class="collapse">
+  <li><a href="#lift-how-much-more-on-a-weather-day" id="toc-lift-how-much-more-on-a-weather-day" class="nav-link" data-scroll-target="#lift-how-much-more-on-a-weather-day"><span class="header-section-number">16.6.1</span> Lift: how much more on a weather day?</a></li>
+  <li><a href="#the-simulator-built-these-effects-in" id="toc-the-simulator-built-these-effects-in" class="nav-link" data-scroll-target="#the-simulator-built-these-effects-in"><span class="header-section-number">16.6.2</span> The simulator built these effects in</a></li>
+  </ul></li>
+  <li><a href="#local-events" id="toc-local-events" class="nav-link" data-scroll-target="#local-events"><span class="header-section-number">16.7</span> Local events</a></li>
+  <li><a href="#holidays-and-the-day-of-the-week" id="toc-holidays-and-the-day-of-the-week" class="nav-link" data-scroll-target="#holidays-and-the-day-of-the-week"><span class="header-section-number">16.8</span> Holidays and the day of the week</a></li>
+  <li><a href="#a-tidy-daily-table-for-later-chapters" id="toc-a-tidy-daily-table-for-later-chapters" class="nav-link" data-scroll-target="#a-tidy-daily-table-for-later-chapters"><span class="header-section-number">16.9</span> A tidy daily table for later chapters</a></li>
+  <li><a href="#back-to-the-merchandiser" id="toc-back-to-the-merchandiser" class="nav-link" data-scroll-target="#back-to-the-merchandiser"><span class="header-section-number">16.10</span> Back to the merchandiser</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">16.11</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">16.12</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">16.13</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part3/ch16-weather-holidays-events.html">Part 3: Demand and stock</a></li><li class="breadcrumb-item"><a href="../part3/ch16-weather-holidays-events.html"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Weather, holidays and events</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch16" class="quarto-section-identifier"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Weather, holidays and events</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>Which kinds of outside data change what people buy, and where real stores get them.</li>
+<li>The calendar table: holidays, retail events and how much busier each special day is.</li>
+<li>How the sample weather is made: a seasonal temperature curve, weather systems that last a few days, wet days that come in runs, and snow below 33 °F.</li>
+<li>How to join orders to the weather by date and region, and measure the <strong>lift</strong> of rain, cold, snow and heat on each product category.</li>
+<li>How to build one tidy daily table of orders, weather and events for the forecasting and recommendation chapters.</li>
+</ul>
+<section id="snowshoes-in-denver-rain-jackets-in-reno" class="level2" data-number="16.1">
+<h2 data-number="16.1" class="anchored" data-anchor-id="snowshoes-in-denver-rain-jackets-in-reno"><span class="header-section-number">16.1</span> Snowshoes in Denver, rain jackets in Reno</h2>
+<p>It is Monday, 13 May 2024, at Pinecrest Outfitters. The <strong>merchandiser</strong> opens the weekly stock report. A merchandiser decides what the store sells, how much of it to buy and where to keep it. Two lines on the report do not make sense.</p>
+<p>In January, the Denver Fulfillment Center almost ran out of aluminum snowshoes. On Sunday 14 January only 9 pairs were left. The Reno Fulfillment Center had 159 pairs on the same day. Now, in May, it is Reno’s turn. By Sunday 12 May, Reno has sold out of the Cascade rain jacket in size L and of the packable rain poncho. Its whole rain gear shelf is down to 151 units. Denver holds 683.</p>
+<p>Why does the same product run out in one place and not in the other? Both centers sell the same catalog, at the same prices, with the same promo codes.</p>
+<p>Much of the answer is outside the ERP. In January a run of snowy days and then a cold snap hit the Midwest, and Denver ships to the Midwest. In late April and early May, rain came to the West after a dry month, and Reno ships to the West. People buy snowshoes when it snows, and rain jackets when it rains.</p>
+<p>This is the core idea of the first edition of this book: <strong>outside data</strong>, data that does not come from our own systems, changes what people buy. The first edition used it to find <strong>seasonality</strong>, a pattern that repeats every year, for a SARIMA forecast. This chapter collects and joins the data. Chapter 24 builds the forecast.</p>
+</section>
+<section id="kinds-of-outside-data" class="level2" data-number="16.2">
+<h2 data-number="16.2" class="anchored" data-anchor-id="kinds-of-outside-data"><span class="header-section-number">16.2</span> Kinds of outside data</h2>
+<p>Many things outside the store change demand. <strong>Demand</strong> is how much customers want to buy, before we know whether we have the stock. This table lists the common kinds.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Outside data</th>
+<th>Example</th>
+<th>What it changes</th>
+<th>Where real stores get it</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Weather</td>
+<td>Rain, snow, a heat wave, a cold snap</td>
+<td>Rain gear, warm layers, snow gear, sun care</td>
+<td>Weather data services by API, national weather agencies</td>
+</tr>
+<tr class="even">
+<td>Public holidays</td>
+<td>Thanksgiving, Independence Day</td>
+<td>Orders by day, delivery dates</td>
+<td>Public holiday lists published by governments, open source libraries</td>
+</tr>
+<tr class="odd">
+<td>Retail events</td>
+<td>Black Friday, Cyber Monday, our summer sale</td>
+<td>Orders by day, discounts</td>
+<td>The store’s own marketing calendar, the retail industry calendar</td>
+</tr>
+<tr class="even">
+<td>Local events</td>
+<td>A trail race, a ski festival, a gear expo</td>
+<td>Some categories in one region</td>
+<td>Event listings, tourism boards, partners</td>
+</tr>
+<tr class="odd">
+<td>School calendars</td>
+<td>Summer break, spring break</td>
+<td>Family camping, back-to-school</td>
+<td>School district websites</td>
+</tr>
+<tr class="even">
+<td>News</td>
+<td>A wildfire, a storm warning, a product recall</td>
+<td>Sudden spikes or drops</td>
+<td>News feeds by API</td>
+</tr>
+</tbody>
+</table>
+<p>Weather data comes in two kinds. <strong>Observations</strong> say what the weather was. <strong>Forecasts</strong> say what it will be. To explain past sales we use observations. To plan next week’s stock we need forecasts, because nobody knows next week’s observations yet.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Sensors then, a climate model now">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Sensors then, a climate model now
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The first edition imagined IoT sensors in Los Angeles. Its sample weather was random numbers, so a hot day could follow a freezing one. Here the weather comes from a simple <strong>climate model</strong> in Python. It is still made up, but it behaves like real weather: a cold spell lasts several days, and rainy days come in runs.</p>
+</div>
+</div>
+<p>Our sample data has three of these: a calendar, the weather and local events. They meet our orders on two keys, the <strong>date</strong> and the <strong>region</strong>.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-outside-data-flow" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-outside-data-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-outside-data-flow">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A["calendar: holidays and retail events"] --&gt; D["join on date"]
+    B["weather: one row per day and region"] --&gt; E["join on date and region"]
+    C["local events: region and date"] --&gt; E
+    F["order header and order lines"] --&gt; E
+    D --&gt; E
+    E --&gt; G["lift by category"]
+    E --&gt; H["tidy daily table"]
+    H --&gt; I["Chapter 24: forecasting"]
+    H --&gt; J["Chapter 26: recommendations"]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-outside-data-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;16.1: Outside data joins the orders on date and region. The result is one tidy daily table that later chapters use.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="loading-three-years-of-data" class="level2" data-number="16.3">
+<h2 data-number="16.3" class="anchored" data-anchor-id="loading-three-years-of-data"><span class="header-section-number">16.3</span> Loading three years of data</h2>
+<p>From this chapter on we use the full simulation of Pinecrest Outfitters, three years from 1 January 2023 to 31 December 2025. <a href="ch18-sample-data.html" class="quarto-xref"><span>Chapter 18</span></a> explains every table it makes. Here we need five of them. <code>cached_simulation()</code> runs the simulation once and keeps the result in a file next to the chapter, so the next run loads in under a second.</p>
+<div id="5e95c7dd" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> inspect</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.patches <span class="im">import</span> Patch</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.charts <span class="im">import</span> use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.simulate <span class="im">import</span> cached_simulation, REGIONS, CLIMATE</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.width"</span>, <span class="dv">120</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>pd.options.display.float_format <span class="op">=</span> <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>.<span class="bu">format</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>sim <span class="op">=</span> cached_simulation()        <span class="co"># loads pinecrest_sim.pkl, or simulates once (about 26 s)</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>calendar, weather, local_events <span class="op">=</span> sim[<span class="st">"calendar"</span>], sim[<span class="st">"weather"</span>], sim[<span class="st">"local_events"</span>]</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>oh, ol <span class="op">=</span> sim[<span class="st">"order_header"</span>], sim[<span class="st">"order_line"</span>]</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>web <span class="op">=</span> oh[oh.channel <span class="op">==</span> <span class="st">"web"</span>]</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(calendar)<span class="sc">:,}</span><span class="ss"> calendar days, </span><span class="sc">{</span><span class="bu">len</span>(weather)<span class="sc">:,}</span><span class="ss"> weather rows, "</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(local_events)<span class="sc">}</span><span class="ss"> local events, </span><span class="sc">{</span><span class="bu">len</span>(web)<span class="sc">:,}</span><span class="ss"> web orders"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>1,096 calendar days, 5,480 weather rows, 60 local events, 113,266 web orders</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its customers and its weather are not real. We generate them with Python so they look like the data of a real online store in the United States:</p>
+<ul>
+<li><strong>Weather</strong> for five regions follows each region’s climate. The West has wet winters and dry summers. The Midwest has cold, snowy winters. The South is warm and wet all year.</li>
+<li><strong>Holidays</strong> are the real US federal holidays. <strong>Retail events</strong> are Black Friday, Cyber Monday and two Pinecrest sales.</li>
+<li><strong>Local events</strong> are made-up trail races, festivals and gear expos, about four per region a year.</li>
+<li><strong>Orders</strong> follow the weekday, the month, the season of each product and the weather in the shopper’s region.</li>
+</ul>
+<p>Real ERP and weather data have the same shape, so every join and chart here works on real data too.</p>
+</div>
+</div>
+<p>First we check the merchandiser’s story in the weekly stock table.</p>
+<div id="b1927af6" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>sw <span class="op">=</span> sim[<span class="st">"stock_weekly"</span>]</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>picks <span class="op">=</span> [(<span class="st">"SNW-7001"</span>, <span class="st">"2024-01-07"</span>), (<span class="st">"SNW-7001"</span>, <span class="st">"2024-01-14"</span>),</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"RJK-4001-L"</span>, <span class="st">"2024-05-12"</span>), (<span class="st">"RJK-4002"</span>, <span class="st">"2024-05-12"</span>)]</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>check <span class="op">=</span> pd.concat([sw[(sw.sku <span class="op">==</span> sku) <span class="op">&amp;</span> (sw.week <span class="op">==</span> week)] <span class="cf">for</span> sku, week <span class="kw">in</span> picks])</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>rain_gear <span class="op">=</span> sw[sw.sku.<span class="bu">str</span>.match(<span class="st">"RJK|RPT|UMB"</span>) <span class="op">&amp;</span> (sw.week <span class="op">==</span> <span class="st">"2024-05-12"</span>)]</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"rain gear on hand, 12 May 2024:"</span>, rain_gear.groupby(<span class="st">"location"</span>).on_hand.<span class="bu">sum</span>().to_dict())</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>check.pivot_table(index<span class="op">=</span>[<span class="st">"sku"</span>, <span class="st">"week"</span>], columns<span class="op">=</span><span class="st">"location"</span>, values<span class="op">=</span><span class="st">"on_hand"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>rain gear on hand, 12 May 2024: {'DEN': 683, 'RNO': 151}</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">DEN</th>
+<th data-quarto-table-cell-role="th">RNO</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">sku</th>
+<th data-quarto-table-cell-role="th">week</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">RJK-4001-L</td>
+<td data-quarto-table-cell-role="th">2024-05-12</td>
+<td>92.00</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">RJK-4002</td>
+<td data-quarto-table-cell-role="th">2024-05-12</td>
+<td>33.00</td>
+<td>0.00</td>
+</tr>
+<tr class="odd">
+<td rowspan="2" data-quarto-table-cell-role="th" data-valign="top">SNW-7001</td>
+<td data-quarto-table-cell-role="th">2024-01-07</td>
+<td>58.00</td>
+<td>172.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2024-01-14</td>
+<td>9.00</td>
+<td>159.00</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The numbers match the story. Denver went from 58 pairs of snowshoes to 9 in one week, while Reno had plenty. In May, Reno had none of the two rain items, while Denver still had both. Now we look for the reason.</p>
+</section>
+<section id="the-calendar-table" class="level2" data-number="16.4">
+<h2 data-number="16.4" class="anchored" data-anchor-id="the-calendar-table"><span class="header-section-number">16.4</span> The calendar table</h2>
+<p>The calendar table has one row per day: the weekday, the holiday, the retail event and the <strong>demand multiplier</strong>. The demand multiplier says how many times a normal day’s orders arrive on that day. A value of 1 is a normal day.</p>
+<div id="8d252aa3" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>calendar[calendar.date.between(<span class="st">"2024-11-27"</span>, <span class="st">"2024-12-04"</span>)]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="3">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">weekday</th>
+<th data-quarto-table-cell-role="th">is_weekend</th>
+<th data-quarto-table-cell-role="th">holiday</th>
+<th data-quarto-table-cell-role="th">retail_event</th>
+<th data-quarto-table-cell-role="th">demand_multiplier</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">696</td>
+<td>2024-11-27</td>
+<td>Wed</td>
+<td>False</td>
+<td></td>
+<td></td>
+<td>1.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">697</td>
+<td>2024-11-28</td>
+<td>Thu</td>
+<td>False</td>
+<td>Thanksgiving</td>
+<td></td>
+<td>1.80</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">698</td>
+<td>2024-11-29</td>
+<td>Fri</td>
+<td>False</td>
+<td></td>
+<td>Black Friday</td>
+<td>5.50</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">699</td>
+<td>2024-11-30</td>
+<td>Sat</td>
+<td>True</td>
+<td></td>
+<td>Cyber weekend</td>
+<td>2.60</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">700</td>
+<td>2024-12-01</td>
+<td>Sun</td>
+<td>True</td>
+<td></td>
+<td>Cyber weekend</td>
+<td>2.20</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">701</td>
+<td>2024-12-02</td>
+<td>Mon</td>
+<td>False</td>
+<td></td>
+<td>Cyber Monday</td>
+<td>4.50</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">702</td>
+<td>2024-12-03</td>
+<td>Tue</td>
+<td>False</td>
+<td></td>
+<td></td>
+<td>1.60</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">703</td>
+<td>2024-12-04</td>
+<td>Wed</td>
+<td>False</td>
+<td></td>
+<td></td>
+<td>1.25</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Black Friday brings 5.5 times a normal day, and Cyber Monday 4.5 times. In real life, nobody gives you the demand multiplier. It is what we want to learn from the data. The simulator stores it so we can check our answers.</p>
+<p>Here are the retail events and their multipliers.</p>
+<div id="1fdbb714" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>events <span class="op">=</span> calendar[calendar.retail_event <span class="op">!=</span> <span class="st">""</span>]</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>(events.groupby(<span class="st">"retail_event"</span>)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>       .agg(days_per_year<span class="op">=</span>(<span class="st">"date"</span>, <span class="kw">lambda</span> d: <span class="bu">len</span>(d) <span class="op">/</span> <span class="dv">3</span>),</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>            multiplier<span class="op">=</span>(<span class="st">"demand_multiplier"</span>, <span class="st">"mean"</span>))</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>       .sort_values(<span class="st">"multiplier"</span>, ascending<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="4">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">days_per_year</th>
+<th data-quarto-table-cell-role="th">multiplier</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">retail_event</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Black Friday</td>
+<td>1.00</td>
+<td>5.50</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Cyber Monday</td>
+<td>1.00</td>
+<td>4.50</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Cyber weekend</td>
+<td>2.00</td>
+<td>2.40</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Summer Trail Sale</td>
+<td>3.00</td>
+<td>2.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Rain Ready Week</td>
+<td>7.00</td>
+<td>1.30</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Too late for holiday delivery</td>
+<td>7.00</td>
+<td>0.80</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Rain Ready Week (8 to 14 April) comes with the RAIN15 promo code. The Summer Trail Sale runs from 15 to 17 July. From 18 December, standard delivery cannot arrive before the holidays, so orders drop to 80% of normal. Here is all of this in the daily web orders of 2024.</p>
+<div id="cell-fig-orders-calendar" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>cal24 <span class="op">=</span> calendar[calendar.date.dt.year <span class="op">==</span> <span class="dv">2024</span>].set_index(<span class="st">"date"</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>daily24 <span class="op">=</span> web.groupby(<span class="st">"order_date"</span>).size().loc[<span class="st">"2024"</span>]</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>colors <span class="op">=</span> {<span class="st">"Rain Ready Week"</span>: SAGE, <span class="st">"Summer Trail Sale"</span>: GOLD, <span class="st">"Black Friday"</span>: CORAL,</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>          <span class="st">"Cyber weekend"</span>: ROSE, <span class="st">"Cyber Monday"</span>: CORAL, <span class="st">"Too late for holiday delivery"</span>: SKY}</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="dv">4</span>))</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> day, row <span class="kw">in</span> cal24.iterrows():</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> row.retail_event:</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>        ax.axvspan(day <span class="op">-</span> pd.Timedelta(hours<span class="op">=</span><span class="dv">12</span>), day <span class="op">+</span> pd.Timedelta(hours<span class="op">=</span><span class="dv">12</span>),</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>                   color<span class="op">=</span>colors[row.retail_event], alpha<span class="op">=</span><span class="fl">0.35</span>, lw<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> row.holiday:</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>        ax.axvline(day, color<span class="op">=</span>GREY, lw<span class="op">=</span><span class="fl">0.8</span>, ls<span class="op">=</span><span class="st">"--"</span>)</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>ax.plot(daily24.index, daily24.values, color<span class="op">=</span>PLUM, lw<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Daily web orders, 2024"</span>)</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Web orders"</span>)</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>handles <span class="op">=</span> [Patch(color<span class="op">=</span>colors[n], alpha<span class="op">=</span><span class="fl">0.35</span>, label<span class="op">=</span>n)</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>           <span class="cf">for</span> n <span class="kw">in</span> [<span class="st">"Rain Ready Week"</span>, <span class="st">"Summer Trail Sale"</span>, <span class="st">"Black Friday"</span>, <span class="st">"Too late for holiday delivery"</span>]]</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>ax.legend(handles<span class="op">=</span>handles, loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-orders-calendar" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-orders-calendar-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch16-weather-holidays-events_files/figure-html/fig-orders-calendar-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-orders-calendar-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;16.2: Daily web orders in 2024. Grey lines are US federal holidays. Coloured bands are retail events.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Black Friday and Cyber Monday tower over every other day. The two sales make small bumps in April and July. Most federal holidays change nothing visible. We come back to them later.</p>
+</section>
+<section id="the-weather-table" class="level2" data-number="16.5">
+<h2 data-number="16.5" class="anchored" data-anchor-id="the-weather-table"><span class="header-section-number">16.5</span> The weather table</h2>
+<p>The weather table has one row for each day and region: five regions times 1,096 days. The regions group the states as in <a href="../part1/ch02-first-look-sales.html" class="quarto-xref"><span>Chapter 2</span></a>: West, Mountain, Midwest, South and Northeast.</p>
+<div id="e07b0bb5" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>weather[(weather.region <span class="op">==</span> <span class="st">"Midwest"</span>) <span class="op">&amp;</span> weather.date.between(<span class="st">"2024-01-14"</span>, <span class="st">"2024-01-20"</span>)]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="6">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">region</th>
+<th data-quarto-table-cell-role="th">temp_f</th>
+<th data-quarto-table-cell-role="th">normal_temp_f</th>
+<th data-quarto-table-cell-role="th">temp_anomaly_f</th>
+<th data-quarto-table-cell-role="th">precip_in</th>
+<th data-quarto-table-cell-role="th">rain</th>
+<th data-quarto-table-cell-role="th">snow</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2570</td>
+<td>2024-01-14</td>
+<td>Midwest</td>
+<td>29.60</td>
+<td>25.10</td>
+<td>4.50</td>
+<td>0.24</td>
+<td>False</td>
+<td>True</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2571</td>
+<td>2024-01-15</td>
+<td>Midwest</td>
+<td>23.20</td>
+<td>25.10</td>
+<td>-1.90</td>
+<td>0.22</td>
+<td>False</td>
+<td>True</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2572</td>
+<td>2024-01-16</td>
+<td>Midwest</td>
+<td>15.10</td>
+<td>25.10</td>
+<td>-10.00</td>
+<td>0.41</td>
+<td>False</td>
+<td>True</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2573</td>
+<td>2024-01-17</td>
+<td>Midwest</td>
+<td>19.70</td>
+<td>25.00</td>
+<td>-5.40</td>
+<td>0.61</td>
+<td>False</td>
+<td>True</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2574</td>
+<td>2024-01-18</td>
+<td>Midwest</td>
+<td>16.40</td>
+<td>25.00</td>
+<td>-8.60</td>
+<td>0.00</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2575</td>
+<td>2024-01-19</td>
+<td>Midwest</td>
+<td>20.50</td>
+<td>25.00</td>
+<td>-4.50</td>
+<td>0.66</td>
+<td>False</td>
+<td>True</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2576</td>
+<td>2024-01-20</td>
+<td>Midwest</td>
+<td>20.70</td>
+<td>25.00</td>
+<td>-4.30</td>
+<td>0.52</td>
+<td>False</td>
+<td>True</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>temp_f</code></td>
+<td>The temperature of the day, in degrees Fahrenheit</td>
+</tr>
+<tr class="even">
+<td><code>normal_temp_f</code></td>
+<td>The usual temperature for that region on that day of the year</td>
+</tr>
+<tr class="odd">
+<td><code>temp_anomaly_f</code></td>
+<td><code>temp_f</code> minus <code>normal_temp_f</code>: how much warmer or colder than usual</td>
+</tr>
+<tr class="even">
+<td><code>precip_in</code></td>
+<td>Rain or snow that fell, in inches of water</td>
+</tr>
+<tr class="odd">
+<td><code>rain</code>, <code>snow</code></td>
+<td>True on a rainy day or a snowy day</td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>temperature anomaly</strong> is the column that matters most for sales. A January day at 20 °F is normal in the Midwest. People already own winter coats. A day 10 °F colder than normal is a surprise, and surprises send people shopping.</p>
+<section id="how-the-temperature-is-made" class="level3" data-number="16.5.1">
+<h3 data-number="16.5.1" class="anchored" data-anchor-id="how-the-temperature-is-made"><span class="header-section-number">16.5.1</span> How the temperature is made</h3>
+<p>The function <code>build_weather()</code> makes the temperature in two parts. The first part is the <strong>seasonal curve</strong>, the normal temperature for each day of the year:</p>
+<p><span class="math display">\[
+T^{\text{normal}}_{r,d} = \mu_r - A_r \cos\left(\frac{2\pi\,(d - 20)}{365.25}\right)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(T^{\text{normal}}_{r,d}\)</span> is the normal temperature in region <span class="math inline">\(r\)</span> on day of the year <span class="math inline">\(d\)</span>.</li>
+<li><span class="math inline">\(\mu_r\)</span> is the average temperature of the region over the year.</li>
+<li><span class="math inline">\(A_r\)</span> is the swing: how far summer and winter are from the average.</li>
+<li><span class="math inline">\(d\)</span> is the day of the year, 1 to 366. The curve is coldest on day 20, about 20 January, and warmest half a year later.</li>
+<li><span class="math inline">\(365.25\)</span> is the average length of a year in days.</li>
+</ul>
+<p>The second part is the <strong>anomaly</strong>. Real weather comes in systems: a cold front stays a few days, then moves on. The simulator copies this with an <strong>AR(1) process</strong> (autoregressive, order one). Each day keeps most of yesterday’s anomaly and adds a random push:</p>
+<p><span class="math display">\[
+a_{r,d} = 0.75\, a_{r,d-1} + \varepsilon_{r,d}, \qquad \varepsilon_{r,d} \sim N(0,\ 4.2^2)
+\]</span></p>
+<p><span class="math display">\[
+T_{r,d} = T^{\text{normal}}_{r,d} + a_{r,d}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(a_{r,d}\)</span> is the anomaly in region <span class="math inline">\(r\)</span> on day <span class="math inline">\(d\)</span>, in °F.</li>
+<li><span class="math inline">\(0.75\)</span> is how much of yesterday’s anomaly stays today. A value near 1 means long spells. A value of 0 means every day is new.</li>
+<li><span class="math inline">\(\varepsilon_{r,d}\)</span> is today’s random push. <span class="math inline">\(N(0, 4.2^2)\)</span> means a normal distribution with mean 0 and a standard deviation of 4.2 °F.</li>
+<li><span class="math inline">\(T_{r,d}\)</span> is the temperature of the day.</li>
+</ul>
+<p>Each region gets its own average and swing from the <code>CLIMATE</code> table. We rebuild the normal curve in Python and compare it with the table, then measure how much of yesterday’s anomaly stays today.</p>
+<div id="550ad693" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>climate <span class="op">=</span> pd.DataFrame(CLIMATE, index<span class="op">=</span>[<span class="st">"mean_f"</span>, <span class="st">"swing_f"</span>, <span class="st">"wet_month"</span>, <span class="st">"base_wet"</span>, <span class="st">"wet_swing"</span>]).T</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>w24 <span class="op">=</span> weather[weather.date.dt.year <span class="op">==</span> <span class="dv">2024</span>].copy()</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>mu, A <span class="op">=</span> w24.region.<span class="bu">map</span>(climate.mean_f), w24.region.<span class="bu">map</span>(climate.swing_f)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>d <span class="op">=</span> w24.date.dt.day_of_year</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>w24[<span class="st">"formula"</span>] <span class="op">=</span> mu <span class="op">-</span> A <span class="op">*</span> np.cos(<span class="dv">2</span> <span class="op">*</span> np.pi <span class="op">*</span> (d <span class="op">-</span> <span class="dv">20</span>) <span class="op">/</span> <span class="fl">365.25</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"largest difference from the table:"</span>,</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>      <span class="bu">round</span>((w24.formula <span class="op">-</span> w24.normal_temp_f).<span class="bu">abs</span>().<span class="bu">max</span>(), <span class="dv">2</span>), <span class="st">"°F"</span>)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>persistence <span class="op">=</span> weather.groupby(<span class="st">"region"</span>).temp_anomaly_f.<span class="bu">apply</span>(<span class="kw">lambda</span> s: s.autocorr(<span class="dv">1</span>))</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>climate.assign(persistence<span class="op">=</span>persistence.<span class="bu">round</span>(<span class="dv">2</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>largest difference from the table: 0.05 °F</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">mean_f</th>
+<th data-quarto-table-cell-role="th">swing_f</th>
+<th data-quarto-table-cell-role="th">wet_month</th>
+<th data-quarto-table-cell-role="th">base_wet</th>
+<th data-quarto-table-cell-role="th">wet_swing</th>
+<th data-quarto-table-cell-role="th">persistence</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">West</td>
+<td>60.00</td>
+<td>14.00</td>
+<td>1.00</td>
+<td>0.22</td>
+<td>0.16</td>
+<td>0.75</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Mountain</td>
+<td>49.00</td>
+<td>23.00</td>
+<td>5.00</td>
+<td>0.22</td>
+<td>0.06</td>
+<td>0.73</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Midwest</td>
+<td>50.00</td>
+<td>25.00</td>
+<td>6.00</td>
+<td>0.30</td>
+<td>0.06</td>
+<td>0.72</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">South</td>
+<td>66.00</td>
+<td>16.00</td>
+<td>7.00</td>
+<td>0.30</td>
+<td>0.08</td>
+<td>0.70</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Northeast</td>
+<td>52.00</td>
+<td>22.00</td>
+<td>4.00</td>
+<td>0.33</td>
+<td>0.04</td>
+<td>0.71</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The formula matches the table to the rounding. The measured persistence is between 0.70 and 0.75, close to the 0.75 built in. Three years is only a sample, so it is never exact.</p>
+</section>
+<section id="how-rain-and-snow-are-made" class="level3" data-number="16.5.2">
+<h3 data-number="16.5.2" class="anchored" data-anchor-id="how-rain-and-snow-are-made"><span class="header-section-number">16.5.2</span> How rain and snow are made</h3>
+<p>The chance of a wet day depends on the month. Each region has a wet season:</p>
+<p><span class="math display">\[
+p_{r,m} = \min\left(\max\left(b_r + s_r \cos\frac{2\pi\,(m - m_r)}{12},\ 0.03\right),\ 0.8\right)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(p_{r,m}\)</span> is the base chance of a wet day in region <span class="math inline">\(r\)</span> in month <span class="math inline">\(m\)</span>.</li>
+<li><span class="math inline">\(b_r\)</span> is the average chance (<code>base_wet</code>), and <span class="math inline">\(s_r\)</span> how much it changes over the year (<code>wet_swing</code>).</li>
+<li><span class="math inline">\(m_r\)</span> is the wettest month (<code>wet_month</code>): January for the West, July for the South.</li>
+<li>The <code>min</code> and <code>max</code> keep the chance between 3% and 80%.</li>
+</ul>
+<p>Wet days come in runs. After a wet day the chance is <span class="math inline">\(1.9\,p_{r,m}\)</span>, after a dry day <span class="math inline">\(0.7\,p_{r,m}\)</span>, never above 90%. The amount of water comes from an <strong>exponential distribution</strong> with a mean of 0.32 inches: most wet days bring a little, a few bring a lot. Below 33 °F, the wet day is a snow day. We check the runs in the data (wet means rain or snow).</p>
+<div id="b9f2abf0" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>wx <span class="op">=</span> weather.sort_values([<span class="st">"region"</span>, <span class="st">"date"</span>]).copy()</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>wx[<span class="st">"wet"</span>] <span class="op">=</span> wx.rain <span class="op">|</span> wx.snow</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>wx[<span class="st">"wet_yesterday"</span>] <span class="op">=</span> wx.groupby(<span class="st">"region"</span>).wet.shift(<span class="dv">1</span>, fill_value<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>runs <span class="op">=</span> wx.groupby([<span class="st">"region"</span>, <span class="st">"wet_yesterday"</span>]).wet.mean().unstack()</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>runs.columns <span class="op">=</span> [<span class="st">"after a dry day"</span>, <span class="st">"after a wet day"</span>]</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>(<span class="dv">100</span> <span class="op">*</span> runs).<span class="bu">round</span>(<span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="8">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">after a dry day</th>
+<th data-quarto-table-cell-role="th">after a wet day</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">region</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Midwest</td>
+<td>20.80</td>
+<td>60.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Mountain</td>
+<td>13.60</td>
+<td>38.40</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Northeast</td>
+<td>24.20</td>
+<td>62.90</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">South</td>
+<td>20.90</td>
+<td>59.50</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">West</td>
+<td>13.10</td>
+<td>56.70</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>A wet day is about three times as likely after a wet day, and in the West more than four times. That is what makes a rainy week, not just a rainy day.</p>
+<p>The first chart shows each region’s temperature in 2024, smoothed with a 7-day <strong>rolling mean</strong>, the average of the last seven days.</p>
+<div id="cell-fig-temp-regions" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="dv">4</span>))</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> region, color <span class="kw">in</span> <span class="bu">zip</span>(REGIONS, [CORAL, GOLD, SKY, SAGE, PLUM]):</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> w24[w24.region <span class="op">==</span> region].set_index(<span class="st">"date"</span>).temp_f.rolling(<span class="dv">7</span>).mean()</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    ax.plot(s.index, s.values, color<span class="op">=</span>color, lw<span class="op">=</span><span class="fl">1.4</span>, label<span class="op">=</span>region)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>ax.axhline(<span class="dv">33</span>, color<span class="op">=</span>GREY, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>ax.text(pd.Timestamp(<span class="st">"2024-06-01"</span>), <span class="dv">35</span>, <span class="st">"33 °F: rain turns to snow"</span>, color<span class="op">=</span>GREY, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Temperature by region, 2024"</span>)</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"°F, 7-day rolling mean"</span>)</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>ax.legend(ncol<span class="op">=</span><span class="dv">5</span>, loc<span class="op">=</span><span class="st">"upper center"</span>, bbox_to_anchor<span class="op">=</span>(<span class="fl">0.5</span>, <span class="op">-</span><span class="fl">0.08</span>))</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-temp-regions" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-temp-regions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch16-weather-holidays-events_files/figure-html/fig-temp-regions-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-temp-regions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;16.3: Temperature by region in 2024, 7-day rolling mean. The South stays warm, the Midwest and Mountain regions swing the most.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The second chart shows the share of rainy days for each region and month, over all three years.</p>
+<div id="cell-fig-rain-share" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>share <span class="op">=</span> (weather.assign(month<span class="op">=</span>weather.date.dt.month)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>         .pivot_table(index<span class="op">=</span><span class="st">"region"</span>, columns<span class="op">=</span><span class="st">"month"</span>, values<span class="op">=</span><span class="st">"rain"</span>, aggfunc<span class="op">=</span><span class="st">"mean"</span>)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>         .loc[REGIONS] <span class="op">*</span> <span class="dv">100</span>)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.2</span>))</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>im <span class="op">=</span> ax.imshow(share.values, cmap<span class="op">=</span><span class="st">"BuPu"</span>, aspect<span class="op">=</span><span class="st">"auto"</span>, vmin<span class="op">=</span><span class="dv">0</span>, vmax<span class="op">=</span><span class="dv">60</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">range</span>(<span class="dv">12</span>), [<span class="st">"Jan"</span>, <span class="st">"Feb"</span>, <span class="st">"Mar"</span>, <span class="st">"Apr"</span>, <span class="st">"May"</span>, <span class="st">"Jun"</span>,</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>                          <span class="st">"Jul"</span>, <span class="st">"Aug"</span>, <span class="st">"Sep"</span>, <span class="st">"Oct"</span>, <span class="st">"Nov"</span>, <span class="st">"Dec"</span>])</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(<span class="bu">range</span>(<span class="dv">5</span>), share.index)</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">5</span>):</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">12</span>):</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>        ax.text(j, i, <span class="ss">f"</span><span class="sc">{</span>share<span class="sc">.</span>values[i, j]<span class="sc">:.0f}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">8</span>,</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>                color<span class="op">=</span><span class="st">"white"</span> <span class="cf">if</span> share.values[i, j] <span class="op">&gt;</span> <span class="dv">40</span> <span class="cf">else</span> <span class="st">"#3b3042"</span>)</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>ax.grid(<span class="va">False</span>)</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Rainy days, </span><span class="sc">% o</span><span class="st">f days in the month"</span>)</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>fig.colorbar(im, ax<span class="op">=</span>ax, label<span class="op">=</span><span class="st">"</span><span class="sc">% o</span><span class="st">f days"</span>)</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-rain-share" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-rain-share-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch16-weather-holidays-events_files/figure-html/fig-rain-share-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-rain-share-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;16.4: Share of rainy days by region and month, 2023 to 2025. Winter wet days in the Midwest, Mountain and Northeast regions often fall as snow instead.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The West is rainy in winter and almost dry in summer. In the Midwest, the share of rainy days falls in winter, but not because winter is dry. The water comes down as snow.</p>
+</section>
+</section>
+<section id="joining-orders-to-the-weather" class="level2" data-number="16.6">
+<h2 data-number="16.6" class="anchored" data-anchor-id="joining-orders-to-the-weather"><span class="header-section-number">16.6</span> Joining orders to the weather</h2>
+<p>Each web order has an <code>order_date</code> and a <code>region</code>, the region of the ship-to state. Each order line has a <code>category</code> and a <code>qty</code>. We add up units by day, region and category, count the orders, and join the weather on date and region. We also add yesterday’s rain and snow, because people often shop the day after the weather arrives.</p>
+<div id="bbd1208c" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> ol.merge(web[[<span class="st">"order_id"</span>, <span class="st">"order_date"</span>, <span class="st">"region"</span>]], on<span class="op">=</span><span class="st">"order_id"</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>units <span class="op">=</span> lines.pivot_table(index<span class="op">=</span>[<span class="st">"order_date"</span>, <span class="st">"region"</span>], columns<span class="op">=</span><span class="st">"category"</span>,</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>                          values<span class="op">=</span><span class="st">"qty"</span>, aggfunc<span class="op">=</span><span class="st">"sum"</span>, fill_value<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>orders <span class="op">=</span> web.groupby([<span class="st">"order_date"</span>, <span class="st">"region"</span>]).size().rename(<span class="st">"orders"</span>)</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>day_cat <span class="op">=</span> units.join(orders).reset_index().rename(columns<span class="op">=</span>{<span class="st">"order_date"</span>: <span class="st">"date"</span>})</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>wx[<span class="st">"rain_yesterday"</span>] <span class="op">=</span> wx.groupby(<span class="st">"region"</span>).rain.shift(<span class="dv">1</span>, fill_value<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>wx[<span class="st">"snow_yesterday"</span>] <span class="op">=</span> wx.groupby(<span class="st">"region"</span>).snow.shift(<span class="dv">1</span>, fill_value<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>day_cat <span class="op">=</span> day_cat.merge(wx, on<span class="op">=</span>[<span class="st">"date"</span>, <span class="st">"region"</span>], how<span class="op">=</span><span class="st">"left"</span>)</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(day_cat.shape)</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>day_cat[[<span class="st">"date"</span>, <span class="st">"region"</span>, <span class="st">"orders"</span>, <span class="st">"Rain Gear"</span>, <span class="st">"Snow"</span>, <span class="st">"temp_f"</span>, <span class="st">"rain"</span>, <span class="st">"snow"</span>]].head(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>(5480, 23)</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="11">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">region</th>
+<th data-quarto-table-cell-role="th">orders</th>
+<th data-quarto-table-cell-role="th">Rain Gear</th>
+<th data-quarto-table-cell-role="th">Snow</th>
+<th data-quarto-table-cell-role="th">temp_f</th>
+<th data-quarto-table-cell-role="th">rain</th>
+<th data-quarto-table-cell-role="th">snow</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>2023-01-01</td>
+<td>Midwest</td>
+<td>7</td>
+<td>1</td>
+<td>2</td>
+<td>26.30</td>
+<td>False</td>
+<td>True</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2023-01-01</td>
+<td>Mountain</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>27.20</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>2023-01-01</td>
+<td>Northeast</td>
+<td>15</td>
+<td>1</td>
+<td>6</td>
+<td>31.20</td>
+<td>False</td>
+<td>False</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>We have one row for each of the 5,480 days and regions, with units for every category and the weather of that day.</p>
+<section id="lift-how-much-more-on-a-weather-day" class="level3" data-number="16.6.1">
+<h3 data-number="16.6.1" class="anchored" data-anchor-id="lift-how-much-more-on-a-weather-day"><span class="header-section-number">16.6.1</span> Lift: how much more on a weather day?</h3>
+<p>We measure the effect with <strong>lift</strong>:</p>
+<p><span class="math display">\[
+\text{lift}_c = \frac{\bar u_c(\text{event days})}{\bar u_c(\text{other days})}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\text{lift}_c\)</span> is the lift for category <span class="math inline">\(c\)</span>. A lift of 2 means twice as much on event days.</li>
+<li><span class="math inline">\(\bar u_c(\text{event days})\)</span> is the average daily units of category <span class="math inline">\(c\)</span> on days with the weather event, such as rain.</li>
+<li><span class="math inline">\(\bar u_c(\text{other days})\)</span> is the average on all other days.</li>
+</ul>
+<p>There is a trap. Rainy days in the West fall mostly in winter. Hot days fall in summer. If we compare all rainy days with all dry days, we also compare winter with summer. So we compute the lift a second time, fairly. First we turn units into units per 100 orders, which removes busy and quiet days. Then we divide by the usual level for that region and calendar month. We call the result the <strong>index</strong>:</p>
+<p><span class="math display">\[
+\text{index}_{r,t,c} = 100 \times \frac{x_{r,t,c}}{\bar x_{r,m,c}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(x_{r,t,c}\)</span> is the units of category <span class="math inline">\(c\)</span> per 100 orders in region <span class="math inline">\(r\)</span> on day <span class="math inline">\(t\)</span>.</li>
+<li><span class="math inline">\(\bar x_{r,m,c}\)</span> is the average of <span class="math inline">\(x\)</span> over all days of the same region and calendar month <span class="math inline">\(m\)</span>.</li>
+<li>An index of 100 means a usual day for that region and month. The fair lift is the average index on event days divided by the average index on other days.</li>
+</ul>
+<div id="7b00f1a5" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> index_of(category):</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Units per 100 orders, as % of the usual level for that region and month."""</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    rate <span class="op">=</span> <span class="dv">100</span> <span class="op">*</span> day_cat[category] <span class="op">/</span> day_cat.orders</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    usual <span class="op">=</span> rate.groupby([day_cat.region, day_cat.date.dt.month]).transform(<span class="st">"mean"</span>)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">100</span> <span class="op">*</span> rate <span class="op">/</span> usual</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>tests <span class="op">=</span> {<span class="st">"Rain Gear: rainy day"</span>: (<span class="st">"Rain Gear"</span>, day_cat.rain),</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>         <span class="st">"Rain Gear: day after rain"</span>: (<span class="st">"Rain Gear"</span>, day_cat.rain_yesterday <span class="op">&amp;</span> <span class="op">~</span>day_cat.rain),</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>         <span class="st">"Insulation: 8 °F or more below normal"</span>: (<span class="st">"Insulation"</span>, day_cat.temp_anomaly_f <span class="op">&lt;=</span> <span class="op">-</span><span class="dv">8</span>),</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>         <span class="st">"Snow: snowy day"</span>: (<span class="st">"Snow"</span>, day_cat.snow),</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>         <span class="st">"Snow: day after snow"</span>: (<span class="st">"Snow"</span>, day_cat.snow_yesterday <span class="op">&amp;</span> <span class="op">~</span>day_cat.snow),</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>         <span class="st">"Sun and Bug: above 85 °F"</span>: (<span class="st">"Sun and Bug"</span>, day_cat.temp_f <span class="op">&gt;</span> <span class="dv">85</span>)}</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, (cat, flag) <span class="kw">in</span> tests.items():</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>    idx <span class="op">=</span> index_of(cat)</span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>    rows.append({<span class="st">"test"</span>: name, <span class="st">"event_days"</span>: <span class="bu">int</span>(flag.<span class="bu">sum</span>()),</span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"simple_lift"</span>: day_cat.loc[flag, cat].mean() <span class="op">/</span> day_cat.loc[<span class="op">~</span>flag, cat].mean(),</span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"fair_lift"</span>: idx[flag].mean() <span class="op">/</span> idx[<span class="op">~</span>flag].mean()})</span>
+<span id="cb16-19"><a href="#cb16-19" aria-hidden="true" tabindex="-1"></a>lift <span class="op">=</span> pd.DataFrame(rows).set_index(<span class="st">"test"</span>)</span>
+<span id="cb16-20"><a href="#cb16-20" aria-hidden="true" tabindex="-1"></a>lift</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">event_days</th>
+<th data-quarto-table-cell-role="th">simple_lift</th>
+<th data-quarto-table-cell-role="th">fair_lift</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">test</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Rain Gear: rainy day</td>
+<td>1440</td>
+<td>2.32</td>
+<td>1.92</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Rain Gear: day after rain</td>
+<td>628</td>
+<td>1.18</td>
+<td>1.12</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Insulation: 8 °F or more below normal</td>
+<td>554</td>
+<td>1.15</td>
+<td>1.29</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Snow: snowy day</td>
+<td>192</td>
+<td>3.02</td>
+<td>2.05</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Snow: day after snow</td>
+<td>112</td>
+<td>1.89</td>
+<td>1.28</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Sun and Bug: above 85 °F</td>
+<td>82</td>
+<td>2.38</td>
+<td>1.11</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Every weather event lifts its category. Rain gear sells about twice as much on a rainy day and about 10% more the day after. Snow gear sells about twice as much on a snowy day. Insulation (down jackets, fleeces, beanies, gloves) sells almost 30% more on days 8 °F or more below normal.</p>
+<p>Now compare the two columns for Sun and Bug: a simple lift above 2, a fair lift near 1.1. Most of the simple lift is summer, not heat. The season factors of <a href="../part1/ch06-catalog-prices.html" class="quarto-xref"><span>Chapter 6</span></a> already explain that part. The next chart shows the index by region. First we put each day into a weather group.</p>
+<div id="94900cdf" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>day_cat[<span class="st">"cold_band"</span>] <span class="op">=</span> pd.cut(day_cat.temp_anomaly_f, [<span class="op">-</span><span class="dv">99</span>, <span class="op">-</span><span class="dv">8</span>, <span class="dv">5</span>, <span class="dv">99</span>],</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>                              labels<span class="op">=</span>[<span class="st">"8 °F colder"</span>, <span class="st">"near normal"</span>, <span class="st">"5 °F warmer"</span>])</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>day_cat[<span class="st">"heat_band"</span>] <span class="op">=</span> pd.cut(day_cat.temp_f, [<span class="op">-</span><span class="dv">99</span>, <span class="dv">80</span>, <span class="dv">85</span>, <span class="dv">199</span>],</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>                              labels<span class="op">=</span>[<span class="st">"below 80 °F"</span>, <span class="st">"80 to 85 °F"</span>, <span class="st">"above 85 °F"</span>])</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>day_cat[<span class="st">"rain_day"</span>] <span class="op">=</span> np.select([day_cat.rain, day_cat.rain_yesterday], [<span class="st">"rain"</span>, <span class="st">"day after"</span>], <span class="st">"dry"</span>)</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>day_cat[<span class="st">"snow_day"</span>] <span class="op">=</span> np.select([day_cat.snow, day_cat.snow_yesterday], [<span class="st">"snow"</span>, <span class="st">"day after"</span>], <span class="st">"none"</span>)</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> bars(cat, col, levels, regions):</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>    t <span class="op">=</span> day_cat.assign(idx<span class="op">=</span>index_of(cat))[day_cat.region.isin(regions)]</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> t.pivot_table(index<span class="op">=</span><span class="st">"region"</span>, columns<span class="op">=</span>col, values<span class="op">=</span><span class="st">"idx"</span>, aggfunc<span class="op">=</span><span class="st">"mean"</span>,</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>                         observed<span class="op">=</span><span class="va">True</span>).loc[regions, levels]</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>heat <span class="op">=</span> [<span class="st">"below 80 °F"</span>, <span class="st">"80 to 85 °F"</span>, <span class="st">"above 85 °F"</span>]</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>panels <span class="op">=</span> [(<span class="st">"Rain Gear"</span>, bars(<span class="st">"Rain Gear"</span>, <span class="st">"rain_day"</span>, [<span class="st">"dry"</span>, <span class="st">"rain"</span>, <span class="st">"day after"</span>], REGIONS)),</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>          (<span class="st">"Snow"</span>, bars(<span class="st">"Snow"</span>, <span class="st">"snow_day"</span>, [<span class="st">"none"</span>, <span class="st">"snow"</span>, <span class="st">"day after"</span>],</span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>                        [<span class="st">"Mountain"</span>, <span class="st">"Midwest"</span>, <span class="st">"Northeast"</span>])),</span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>          (<span class="st">"Insulation"</span>, bars(<span class="st">"Insulation"</span>, <span class="st">"cold_band"</span>,</span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>                              [<span class="st">"5 °F warmer"</span>, <span class="st">"near normal"</span>, <span class="st">"8 °F colder"</span>], REGIONS)),</span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>          (<span class="st">"Sun and Bug, Camp Kitchen: South"</span>,</span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a>           pd.concat({c: bars(c, <span class="st">"heat_band"</span>, heat, [<span class="st">"South"</span>]).iloc[<span class="dv">0</span>] <span class="cf">for</span> c <span class="kw">in</span></span>
+<span id="cb17-20"><a href="#cb17-20" aria-hidden="true" tabindex="-1"></a>                      [<span class="st">"Sun and Bug"</span>, <span class="st">"Camp Kitchen"</span>]}, axis<span class="op">=</span><span class="dv">1</span>).T)]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div id="cell-fig-weather-lift" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">7</span>))</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, (title, table) <span class="kw">in</span> <span class="bu">zip</span>(axes.flat, panels):</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    table.plot.bar(ax<span class="op">=</span>ax, color<span class="op">=</span>[GREY, CORAL, PLUM], width<span class="op">=</span><span class="fl">0.8</span>, rot<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    ax.axhline(<span class="dv">100</span>, color<span class="op">=</span><span class="st">"#3b3042"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    ax.set_ylim(<span class="dv">0</span>, table.values.<span class="bu">max</span>() <span class="op">*</span> <span class="fl">1.3</span>)</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    ax.set_title(title)</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(<span class="st">""</span>)</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    ax.set_ylabel(<span class="st">"Index, 100 = usual"</span>)</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, ncol<span class="op">=</span><span class="dv">3</span>, loc<span class="op">=</span><span class="st">"upper center"</span>)</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-weather-lift" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-weather-lift-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch16-weather-holidays-events_files/figure-html/fig-weather-lift-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-weather-lift-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;16.5: Index of units per 100 orders (100 = a usual day for that region and month) by weather. Each panel compares weather conditions within the same regions.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The pattern is the same in every region. Rain lifts rain gear, snow lifts snow gear, and cold days lift insulation while warm days lower it. Dry days sit below 100 because the rainy days pull the usual level up. The heat panel is the weakest. Sun and bug care sells about 17% more above 85 °F in the South, the only region with many such days. Camp kitchen gear barely moves.</p>
+</section>
+<section id="the-simulator-built-these-effects-in" class="level3" data-number="16.6.2">
+<h3 data-number="16.6.2" class="anchored" data-anchor-id="the-simulator-built-these-effects-in"><span class="header-section-number">16.6.2</span> The simulator built these effects in</h3>
+<p>These effects are in the data because the simulator put them there. For each region and day, it gives every product a weight, the chance it lands in an order. This function multiplies the weights by the weather:</p>
+<div id="ddd8c548" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.simulate <span class="im">import</span> _weather_mult</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(inspect.getsource(_weather_mult))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>def _weather_mult(categories: np.ndarray, w: dict, w_prev: dict, nice_weekend: bool) -&gt; np.ndarray:
+    """Multiplier for each product's chance of being picked, from the weather."""
+    m = np.ones(len(categories))
+    cold = max(0.0, -w["temp_anomaly_f"])
+    hot = max(0.0, w["temp_f"] - 85)
+    m[categories == "Rain Gear"] *= 1 + 1.6 * w["rain"] + 0.8 * w_prev["rain"]
+    m[categories == "Insulation"] *= 1 + 0.05 * cold + 0.5 * w["snow"]
+    m[categories == "Snow"] *= 1 + 2.2 * w["snow"] + 1.0 * w_prev["snow"] + 0.03 * cold
+    m[np.isin(categories, ["Sun and Bug", "Camp Kitchen"])] *= 1 + 0.035 * hot
+    if nice_weekend:
+        m[np.isin(categories, ["Tents", "Sleeping", "Camp Kitchen"])] *= 1.25
+    return m
+</code></pre>
+</div>
+</div>
+<p>On a rainy day, rain gear gets 1 + 1.6 = 2.6 times its usual weight, and 1.8 times the day after. The simulator also adds 6% more orders on rainy days and 12% on snowy days. So our analysis finds the effects by design. That is still a useful test: a method that misses an effect we know is there will miss it in real data too.</p>
+<p>The measured rain lift is about 1.9, not 2.6, because the weights of all products are scaled to add up to 1. When rain gear’s weight goes up, the other shares go down, so rain gear’s share grows less. Real data is noisier still. A rainy day in Seattle may be sunny in Phoenix, and both are in our West region. Real shoppers also see the forecast and buy before the rain.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Comparing across seasons.</strong> Rainy days and hot days cluster in some months. Compare days in the same region and month, or the season will look like a weather effect.</li>
+<li><strong>Using the temperature instead of the anomaly.</strong> Cold is normal in a Minnesota January. The surprise, the anomaly, is what sends people shopping.</li>
+<li><strong>Joining on the wrong place.</strong> Join the weather to where the customer is, the ship-to region, not to the warehouse that ships the order.</li>
+<li><strong>Using future weather in a forecast.</strong> Yesterday’s observed weather is fine for explaining sales. A forecast for next week can only use next week’s weather forecast.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="local-events" class="level2" data-number="16.7">
+<h2 data-number="16.7" class="anchored" data-anchor-id="local-events"><span class="header-section-number">16.7</span> Local events</h2>
+<p>Local events are small, but they matter in one region. The simulator creates about four per region each year. Each event lists the categories it sells.</p>
+<div id="ce52dcd2" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(local_events.event.value_counts().to_string())</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>local_events[local_events.date.dt.year <span class="op">==</span> <span class="dv">2024</span>].head(<span class="dv">4</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>event
+Outdoor gear expo             17
+Trail running race            16
+Camping and music festival    15
+Ski and snowshoe festival     12</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">region</th>
+<th data-quarto-table-cell-role="th">event</th>
+<th data-quarto-table-cell-role="th">categories</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">20</td>
+<td>2024-02-20</td>
+<td>Northeast</td>
+<td>Outdoor gear expo</td>
+<td>Tents, Packs, Sleeping</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">21</td>
+<td>2024-03-09</td>
+<td>West</td>
+<td>Outdoor gear expo</td>
+<td>Tents, Packs, Sleeping</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">22</td>
+<td>2024-03-13</td>
+<td>South</td>
+<td>Ski and snowshoe festival</td>
+<td>Snow, Insulation</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">23</td>
+<td>2024-05-02</td>
+<td>South</td>
+<td>Outdoor gear expo</td>
+<td>Tents, Packs, Sleeping</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>On the event day and the day before, because people buy gear before they go, orders in that region rise by 20% and the event’s categories get 1.6 times their usual weight. The events are random, so a few land in odd places, such as a ski festival in the South in March.</p>
+<p>Here is one example: the camping and music festival in the West on Sunday 18 August 2024.</p>
+<div id="7e3de9af" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>fest <span class="op">=</span> [<span class="st">"Tents"</span>, <span class="st">"Sleeping"</span>, <span class="st">"Camp Kitchen"</span>, <span class="st">"Sun and Bug"</span>]</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>west <span class="op">=</span> day_cat[(day_cat.region <span class="op">==</span> <span class="st">"West"</span>) <span class="op">&amp;</span> day_cat.date.between(<span class="st">"2024-08-12"</span>, <span class="st">"2024-08-20"</span>)]</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>west.assign(festival_units<span class="op">=</span>west[fest].<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>), weekday<span class="op">=</span>west.date.dt.strftime(<span class="st">"%a"</span>))[</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>    [<span class="st">"date"</span>, <span class="st">"weekday"</span>, <span class="st">"orders"</span>, <span class="st">"festival_units"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="17">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">weekday</th>
+<th data-quarto-table-cell-role="th">orders</th>
+<th data-quarto-table-cell-role="th">festival_units</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2949</td>
+<td>2024-08-12</td>
+<td>Mon</td>
+<td>35</td>
+<td>41</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2954</td>
+<td>2024-08-13</td>
+<td>Tue</td>
+<td>24</td>
+<td>30</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2959</td>
+<td>2024-08-14</td>
+<td>Wed</td>
+<td>36</td>
+<td>33</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2964</td>
+<td>2024-08-15</td>
+<td>Thu</td>
+<td>20</td>
+<td>24</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2969</td>
+<td>2024-08-16</td>
+<td>Fri</td>
+<td>26</td>
+<td>31</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2974</td>
+<td>2024-08-17</td>
+<td>Sat</td>
+<td>38</td>
+<td>55</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2979</td>
+<td>2024-08-18</td>
+<td>Sun</td>
+<td>38</td>
+<td>42</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2984</td>
+<td>2024-08-19</td>
+<td>Mon</td>
+<td>25</td>
+<td>25</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2989</td>
+<td>2024-08-20</td>
+<td>Tue</td>
+<td>22</td>
+<td>24</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>On Saturday 17 August, the day before the festival, festival categories jump to 55 units, against about 30 on other days that week. One event is noisy, so we line up all 60 events. For each, we divide the daily units of its categories by their average over the two weeks before.</p>
+<div id="cell-fig-local-events" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>by_region <span class="op">=</span> day_cat.set_index([<span class="st">"region"</span>, <span class="st">"date"</span>]).sort_index()</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> e <span class="kw">in</span> local_events.itertuples():</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>    cats <span class="op">=</span> e.categories.split(<span class="st">", "</span>)</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>    window <span class="op">=</span> by_region.loc[e.region].loc[e.date <span class="op">-</span> pd.Timedelta(days<span class="op">=</span><span class="dv">14</span>):e.date <span class="op">+</span> pd.Timedelta(days<span class="op">=</span><span class="dv">3</span>)]</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> window[cats].<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>    base <span class="op">=</span> s.loc[:e.date <span class="op">-</span> pd.Timedelta(days<span class="op">=</span><span class="dv">3</span>)].mean()</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">+=</span> [{<span class="st">"day"</span>: (d <span class="op">-</span> e.date).days, <span class="st">"ratio"</span>: v <span class="op">/</span> base} <span class="cf">for</span> d, v <span class="kw">in</span> s.items()]</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>study <span class="op">=</span> pd.DataFrame(rows).groupby(<span class="st">"day"</span>).ratio.mean()</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>ax.bar(study.index, study.values, color<span class="op">=</span>[CORAL <span class="cf">if</span> d <span class="kw">in</span> (<span class="op">-</span><span class="dv">1</span>, <span class="dv">0</span>) <span class="cf">else</span> GREY <span class="cf">for</span> d <span class="kw">in</span> study.index])</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>ax.axhline(<span class="dv">1</span>, color<span class="op">=</span><span class="st">"#3b3042"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">range</span>(<span class="op">-</span><span class="dv">14</span>, <span class="dv">4</span>, <span class="dv">2</span>))</span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Sales of event categories around a local event"</span>)</span>
+<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Days from the event (0 = event day)"</span>)</span>
+<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Units compared with usual"</span>)</span>
+<span id="cb24-17"><a href="#cb24-17" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-local-events" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-local-events-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch16-weather-holidays-events_files/figure-html/fig-local-events-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-local-events-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;16.6: Units of an event’s categories in its region, by day around the event, averaged over all 60 local events (1 = the usual level). Shoppers buy on the day before and on the day itself.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The event’s categories sell about 1.5 to 1.7 times their usual level on the day before and the event day, then fall back at once. A store that knows the event calendar can move stock to the right warehouse ahead of time and show the right products in that region.</p>
+</section>
+<section id="holidays-and-the-day-of-the-week" class="level2" data-number="16.8">
+<h2 data-number="16.8" class="anchored" data-anchor-id="holidays-and-the-day-of-the-week"><span class="header-section-number">16.8</span> Holidays and the day of the week</h2>
+<p>Holidays feel important, but how much do they change web orders? We compare each holiday with the same weekday one week before and one week after. A ratio of 1 means the holiday was a normal day.</p>
+<div id="41468b8e" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>daily <span class="op">=</span> web.groupby(<span class="st">"order_date"</span>).size().rename(<span class="st">"orders"</span>)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>cal <span class="op">=</span> calendar.set_index(<span class="st">"date"</span>).join(daily)</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>cal[<span class="st">"same_weekday"</span>] <span class="op">=</span> (cal.orders.shift(<span class="dv">7</span>) <span class="op">+</span> cal.orders.shift(<span class="op">-</span><span class="dv">7</span>)) <span class="op">/</span> <span class="dv">2</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>hol <span class="op">=</span> cal[cal.holiday <span class="op">!=</span> <span class="st">""</span>].assign(ratio<span class="op">=</span><span class="kw">lambda</span> t: t.orders <span class="op">/</span> t.same_weekday)</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>holiday_ratio <span class="op">=</span> hol.groupby(<span class="st">"holiday"</span>).ratio.mean().sort_values()</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>weekday <span class="op">=</span> (cal.loc[<span class="st">"2024"</span>].groupby(<span class="st">"weekday"</span>).orders.mean()</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>           .loc[[<span class="st">"Mon"</span>, <span class="st">"Tue"</span>, <span class="st">"Wed"</span>, <span class="st">"Thu"</span>, <span class="st">"Fri"</span>, <span class="st">"Sat"</span>, <span class="st">"Sun"</span>]])</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>holiday_ratio.<span class="bu">round</span>(<span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="19">
+<pre><code>holiday
+New Year's Day               0.87
+Presidents' Day              0.90
+Labor Day                    0.97
+Martin Luther King Jr. Day   0.98
+Christmas Day                0.99
+Columbus Day                 1.03
+Veterans Day                 1.03
+Memorial Day                 1.04
+Juneteenth                   1.12
+Independence Day             1.22
+Thanksgiving                 1.71
+Name: ratio, dtype: float64</code></pre>
+</div>
+</div>
+<div id="cell-fig-weekday-holidays" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>fig, (a1, a2) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">4</span>))</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>a1.bar(weekday.index, weekday.values, color<span class="op">=</span>[PLUM <span class="cf">if</span> v <span class="op">==</span> weekday.<span class="bu">max</span>() <span class="cf">else</span> SKY <span class="cf">for</span> v <span class="kw">in</span> weekday])</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>a1.set_title(<span class="st">"Orders by weekday, 2024"</span>)</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>a1.set_ylabel(<span class="st">"Average web orders per day"</span>)</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>a2.barh(holiday_ratio.index, holiday_ratio.values,</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>[CORAL <span class="cf">if</span> r <span class="op">&gt;</span> <span class="fl">1.5</span> <span class="cf">else</span> GREY <span class="cf">for</span> r <span class="kw">in</span> holiday_ratio])</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>a2.axvline(<span class="dv">1</span>, color<span class="op">=</span><span class="st">"#3b3042"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>a2.set_title(<span class="st">"Holiday compared with a normal day"</span>)</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>a2.set_xlabel(<span class="st">"Ratio"</span>)</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-weekday-holidays" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-weekday-holidays-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch16-weather-holidays-events_files/figure-html/fig-weekday-holidays-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-weekday-holidays-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;16.7: Left: average web orders by weekday in 2024. Right: orders on each federal holiday compared with the same weekday a week before and after, averaged over 2023 to 2025.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The weekday matters every week. Monday is the busiest day, about 40% busier than Saturday, as at many online stores. Among holidays, only Thanksgiving clearly stands out, at about 1.7 times a normal day, because it starts the Black Friday weekend.</p>
+<p>The other holidays fall between about 0.9 and 1.2. The simulator gives them no effect, so these differences are chance: each holiday appears only three times, and one day of orders moves by about 10% on its own. A real store may see real holiday effects, such as a Memorial Day sale. It should put that sale in its calendar as a retail event.</p>
+</section>
+<section id="a-tidy-daily-table-for-later-chapters" class="level2" data-number="16.9">
+<h2 data-number="16.9" class="anchored" data-anchor-id="a-tidy-daily-table-for-later-chapters"><span class="header-section-number">16.9</span> A tidy daily table for later chapters</h2>
+<p>Later chapters need one clean table. A <strong>tidy table</strong> has one row for each thing we measure and one column for each fact. Here a row is one day in one region. We keep it in memory as <code>daily_features</code>.</p>
+<div id="1be968b6" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>grid <span class="op">=</span> pd.MultiIndex.from_product([calendar.date, REGIONS], names<span class="op">=</span>[<span class="st">"date"</span>, <span class="st">"region"</span>])</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>sales <span class="op">=</span> (web.rename(columns<span class="op">=</span>{<span class="st">"order_date"</span>: <span class="st">"date"</span>}).groupby([<span class="st">"date"</span>, <span class="st">"region"</span>])</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>            .agg(orders<span class="op">=</span>(<span class="st">"order_id"</span>, <span class="st">"size"</span>), revenue<span class="op">=</span>(<span class="st">"merchandise"</span>, <span class="st">"sum"</span>))</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>            .reindex(grid, fill_value<span class="op">=</span><span class="dv">0</span>).reset_index())</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>ev_days <span class="op">=</span> pd.concat([local_events[[<span class="st">"date"</span>, <span class="st">"region"</span>]],</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>                     local_events[[<span class="st">"date"</span>, <span class="st">"region"</span>]].assign(date<span class="op">=</span><span class="kw">lambda</span> t: t.date <span class="op">-</span> pd.Timedelta(days<span class="op">=</span><span class="dv">1</span>))])</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>ev_days[<span class="st">"local_event"</span>] <span class="op">=</span> <span class="va">True</span></span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>daily_features <span class="op">=</span> (sales</span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>    .merge(weather[[<span class="st">"date"</span>, <span class="st">"region"</span>, <span class="st">"temp_f"</span>, <span class="st">"temp_anomaly_f"</span>, <span class="st">"rain"</span>, <span class="st">"snow"</span>]], on<span class="op">=</span>[<span class="st">"date"</span>, <span class="st">"region"</span>])</span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>    .merge(calendar[[<span class="st">"date"</span>, <span class="st">"weekday"</span>, <span class="st">"holiday"</span>, <span class="st">"retail_event"</span>]], on<span class="op">=</span><span class="st">"date"</span>)</span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>    .merge(ev_days.drop_duplicates([<span class="st">"date"</span>, <span class="st">"region"</span>]), on<span class="op">=</span>[<span class="st">"date"</span>, <span class="st">"region"</span>], how<span class="op">=</span><span class="st">"left"</span>))</span>
+<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>daily_features[<span class="st">"holiday"</span>] <span class="op">=</span> daily_features.holiday <span class="op">!=</span> <span class="st">""</span></span>
+<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a>daily_features[<span class="st">"retail_event"</span>] <span class="op">=</span> daily_features.retail_event <span class="op">!=</span> <span class="st">""</span></span>
+<span id="cb28-14"><a href="#cb28-14" aria-hidden="true" tabindex="-1"></a>daily_features[<span class="st">"local_event"</span>] <span class="op">=</span> daily_features.local_event.fillna(<span class="va">False</span>).astype(<span class="bu">bool</span>)</span>
+<span id="cb28-15"><a href="#cb28-15" aria-hidden="true" tabindex="-1"></a>daily_features[<span class="st">"orders"</span>] <span class="op">=</span> daily_features.orders.astype(<span class="bu">int</span>)</span>
+<span id="cb28-16"><a href="#cb28-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(daily_features.shape)</span>
+<span id="cb28-17"><a href="#cb28-17" aria-hidden="true" tabindex="-1"></a>daily_features.head()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>(5480, 12)</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="21">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">region</th>
+<th data-quarto-table-cell-role="th">orders</th>
+<th data-quarto-table-cell-role="th">revenue</th>
+<th data-quarto-table-cell-role="th">temp_f</th>
+<th data-quarto-table-cell-role="th">temp_anomaly_f</th>
+<th data-quarto-table-cell-role="th">rain</th>
+<th data-quarto-table-cell-role="th">snow</th>
+<th data-quarto-table-cell-role="th">weekday</th>
+<th data-quarto-table-cell-role="th">holiday</th>
+<th data-quarto-table-cell-role="th">retail_event</th>
+<th data-quarto-table-cell-role="th">local_event</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>2023-01-01</td>
+<td>West</td>
+<td>24</td>
+<td>3,798.00</td>
+<td>46.70</td>
+<td>0.00</td>
+<td>False</td>
+<td>False</td>
+<td>Sun</td>
+<td>True</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2023-01-01</td>
+<td>Mountain</td>
+<td>5</td>
+<td>744.00</td>
+<td>27.20</td>
+<td>0.00</td>
+<td>False</td>
+<td>False</td>
+<td>Sun</td>
+<td>True</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>2023-01-01</td>
+<td>Midwest</td>
+<td>7</td>
+<td>1,228.00</td>
+<td>26.30</td>
+<td>0.00</td>
+<td>False</td>
+<td>True</td>
+<td>Sun</td>
+<td>True</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>2023-01-01</td>
+<td>South</td>
+<td>16</td>
+<td>2,613.70</td>
+<td>50.80</td>
+<td>0.00</td>
+<td>False</td>
+<td>False</td>
+<td>Sun</td>
+<td>True</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>2023-01-01</td>
+<td>Northeast</td>
+<td>15</td>
+<td>2,385.80</td>
+<td>31.20</td>
+<td>0.00</td>
+<td>False</td>
+<td>False</td>
+<td>Sun</td>
+<td>True</td>
+<td>False</td>
+<td>False</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>date</code>, <code>region</code>, <code>weekday</code></td>
+<td>The day, the ship-to region and the day of the week</td>
+</tr>
+<tr class="even">
+<td><code>orders</code>, <code>revenue</code></td>
+<td>Web orders placed, and their merchandise value after discounts</td>
+</tr>
+<tr class="odd">
+<td><code>temp_f</code>, <code>temp_anomaly_f</code></td>
+<td>The temperature and how far it is from normal</td>
+</tr>
+<tr class="even">
+<td><code>rain</code>, <code>snow</code></td>
+<td>A rainy day, a snowy day</td>
+</tr>
+<tr class="odd">
+<td><code>holiday</code>, <code>retail_event</code></td>
+<td>A US federal holiday, a retail event such as Black Friday</td>
+</tr>
+<tr class="even">
+<td><code>local_event</code></td>
+<td>A local event in this region today or tomorrow</td>
+</tr>
+</tbody>
+</table>
+<p>The demand multiplier and the weather weights are <em>not</em> in the table. A real store never sees them, so a model must learn them from the columns above. We count every web order placed, cancelled ones too, because a cancelled order is still demand. A quick check: average orders per region on rainy, snowy and dry days.</p>
+<div id="00336fca" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>kind <span class="op">=</span> np.select([daily_features.snow, daily_features.rain], [<span class="st">"snow"</span>, <span class="st">"rain"</span>], <span class="st">"dry"</span>)</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>daily_features.assign(kind<span class="op">=</span>kind).pivot_table(index<span class="op">=</span><span class="st">"region"</span>, columns<span class="op">=</span><span class="st">"kind"</span>,</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>                                             values<span class="op">=</span><span class="st">"orders"</span>, aggfunc<span class="op">=</span><span class="st">"mean"</span>).loc[REGIONS].<span class="bu">round</span>(<span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="22">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">dry</th>
+<th data-quarto-table-cell-role="th">rain</th>
+<th data-quarto-table-cell-role="th">snow</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">region</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">West</td>
+<td>30.40</td>
+<td>31.60</td>
+<td>25.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Mountain</td>
+<td>16.00</td>
+<td>18.50</td>
+<td>14.10</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Midwest</td>
+<td>12.50</td>
+<td>13.90</td>
+<td>14.20</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">South</td>
+<td>22.50</td>
+<td>23.90</td>
+<td>NaN</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Northeast</td>
+<td>20.20</td>
+<td>21.00</td>
+<td>19.50</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Rainy days show a few more orders than dry days, as built. Snowy days are mixed, although the simulator adds 12% on every snowy day. Snow falls in winter, which holds busy December and quiet February, so the season trap appears again. That is why the forecast in Chapter 24 uses the month and the weekday together with the weather. Chapter 26 uses the same table to recommend products by weather and event: rain jackets in a rainy region, snowshoes after a snowfall.</p>
+</section>
+<section id="back-to-the-merchandiser" class="level2" data-number="16.10">
+<h2 data-number="16.10" class="anchored" data-anchor-id="back-to-the-merchandiser"><span class="header-section-number">16.10</span> Back to the merchandiser</h2>
+<p>Now we can answer the merchandiser. We sum each week, Monday to Sunday, as in the stock report, and show the units of the category sold per 100 orders.</p>
+<div id="4fe2bf48" class="cell" data-execution_count="23">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> weekly(region, category, start, end):</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>    t <span class="op">=</span> day_cat[(day_cat.region <span class="op">==</span> region) <span class="op">&amp;</span> day_cat.date.between(start, end)]</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>    g <span class="op">=</span> t.groupby(pd.Grouper(key<span class="op">=</span><span class="st">"date"</span>, freq<span class="op">=</span><span class="st">"W-SUN"</span>))</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pd.DataFrame({<span class="st">"rain_days"</span>: g.rain.<span class="bu">sum</span>(), <span class="st">"snow_days"</span>: g.snow.<span class="bu">sum</span>(),</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>                         <span class="st">"coldest_anomaly_f"</span>: g.temp_anomaly_f.<span class="bu">min</span>(),</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>                         <span class="st">"units_per_100_orders"</span>: <span class="dv">100</span> <span class="op">*</span> g[category].<span class="bu">sum</span>() <span class="op">/</span> g.orders.<span class="bu">sum</span>()})</span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>weekly(<span class="st">"Midwest"</span>, <span class="st">"Snow"</span>, <span class="st">"2023-12-25"</span>, <span class="st">"2024-01-21"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="23">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">rain_days</th>
+<th data-quarto-table-cell-role="th">snow_days</th>
+<th data-quarto-table-cell-role="th">coldest_anomaly_f</th>
+<th data-quarto-table-cell-role="th">units_per_100_orders</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2023-12-31</td>
+<td>0</td>
+<td>0</td>
+<td>-17.80</td>
+<td>22.64</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2024-01-07</td>
+<td>0</td>
+<td>3</td>
+<td>-8.20</td>
+<td>33.85</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2024-01-14</td>
+<td>0</td>
+<td>5</td>
+<td>2.00</td>
+<td>33.75</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2024-01-21</td>
+<td>0</td>
+<td>5</td>
+<td>-10.00</td>
+<td>41.82</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div id="54e198e4" class="cell" data-execution_count="24">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>weekly(<span class="st">"West"</span>, <span class="st">"Rain Gear"</span>, <span class="st">"2024-04-01"</span>, <span class="st">"2024-05-12"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="24">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">rain_days</th>
+<th data-quarto-table-cell-role="th">snow_days</th>
+<th data-quarto-table-cell-role="th">coldest_anomaly_f</th>
+<th data-quarto-table-cell-role="th">units_per_100_orders</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2024-04-07</td>
+<td>0</td>
+<td>0</td>
+<td>0.10</td>
+<td>40.48</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2024-04-14</td>
+<td>0</td>
+<td>0</td>
+<td>-7.10</td>
+<td>43.97</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2024-04-21</td>
+<td>0</td>
+<td>0</td>
+<td>0.50</td>
+<td>43.53</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2024-04-28</td>
+<td>3</td>
+<td>0</td>
+<td>-2.60</td>
+<td>64.07</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2024-05-05</td>
+<td>1</td>
+<td>0</td>
+<td>-8.60</td>
+<td>55.61</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2024-05-12</td>
+<td>3</td>
+<td>0</td>
+<td>-9.70</td>
+<td>64.10</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>In the Midwest, the last week of December was very cold but had no snow: about 23 snow items per 100 orders. Then came three weeks with snow on 13 of 21 days, and a cold snap down to 10 °F below normal. Snow gear rose to 34 to 42 items per 100 orders. Denver ships to the Midwest, so its snowshoes left fast.</p>
+<p>In the West, the first three weeks of April were dry, at 40 to 44 rain items per 100 orders. The next three weeks had seven rainy days and sold 56 to 64. Reno ships to the West, so its rain gear shelf emptied.</p>
+<p>Weather is not the whole answer. Each center also reorders on its own schedule, and Denver had just received a delivery. <a href="ch17-inventory-online.html" class="quarto-xref"><span>Chapter 17</span></a> looks at that side. But nothing was wrong with the stock report. The weather was different in different places, and the stock moved with it.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Many large retailers join daily weather to sales by store or zip code, not by five big regions. They store the forecast that was known on each day as well as what really happened, so a forecast model can be tested fairly on the past. Weather services sell this history by API, and many national weather agencies publish free observations. Holiday lists are free. Local events are the hardest part: nobody collects them in one place, so many stores build the list by hand.</p>
+</div>
+</div>
+<p><a href="ch17-inventory-online.html" class="quarto-xref"><span>Chapter 17</span></a> uses these demand swings to decide how much stock each fulfillment center should keep.</p>
+</section>
+<section id="summary" class="level2" data-number="16.11">
+<h2 data-number="16.11" class="anchored" data-anchor-id="summary"><span class="header-section-number">16.11</span> Summary</h2>
+<ul>
+<li><strong>Outside data</strong> (weather, holidays, retail and local events) changes what people buy. It joins our orders on the date and the region.</li>
+<li>The <strong>calendar table</strong> holds holidays, retail events and the demand multiplier. Black Friday brings 5.5 times a normal day. Most federal holidays change little.</li>
+<li>The <strong>weather table</strong> has one row per day and region: a seasonal curve plus an <strong>AR(1)</strong> anomaly, wet days in runs, and snow below 33 °F.</li>
+<li><strong>Lift</strong> compares units on event days with other days. Compare within the same region and month.</li>
+<li>Rain and snow about double their categories, cold lifts insulation by almost 30%, and heat lifts sun and bug care a little. The simulator builds these in, so real data is noisier.</li>
+<li>Local events lift their categories on the day before and the event day. Monday is the busiest weekday.</li>
+<li><code>daily_features</code> is a tidy daily table for Chapter 24 (forecasting) and Chapter 26 (recommendations).</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="16.12">
+<h2 data-number="16.12" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">16.12</span> Try it yourself</h2>
+<ol type="1">
+<li>Change the cold test to <code>temp_anomaly_f &lt;= -12</code> and run the lift cell again. Does the lift for Insulation go up or down? How many event days are left?</li>
+<li>Measure the fair lift of rain on Footwear and on Tents. Both come out below 1, although the simulator has no rule that rain lowers footwear sales. Why? (Hint: look at how the weights are scaled to add up to 1.)</li>
+<li>Repeat the local event chart for the “Ski and snowshoe festival” only. Is the bump larger or smaller than the average?</li>
+<li>Add a column <code>wet_days_last_3</code> to <code>daily_features</code> that counts rainy or snowy days in the last three days for each region. Which category do you expect it to explain best?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="16.13">
+<h2 data-number="16.13" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">16.13</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Merchandiser</td>
+<td>The person who decides what a store sells, how much to buy and where to keep it</td>
+</tr>
+<tr class="even">
+<td>Outside data</td>
+<td>Data that does not come from the store’s own systems, such as weather or holidays</td>
+</tr>
+<tr class="odd">
+<td>Demand</td>
+<td>How much customers want to buy, before we know whether we have the stock</td>
+</tr>
+<tr class="even">
+<td>Seasonality</td>
+<td>A pattern that repeats every year, such as more snowshoes in winter</td>
+</tr>
+<tr class="odd">
+<td>Observation and forecast</td>
+<td>What the weather was, and what it is expected to be</td>
+</tr>
+<tr class="even">
+<td>Demand multiplier</td>
+<td>How many times a normal day’s orders arrive on a special day</td>
+</tr>
+<tr class="odd">
+<td>Seasonal curve</td>
+<td>The normal temperature for each day of the year</td>
+</tr>
+<tr class="even">
+<td>Temperature anomaly</td>
+<td>How much warmer or colder than normal a day is</td>
+</tr>
+<tr class="odd">
+<td>AR(1) process</td>
+<td>A series where each value keeps part of the previous one and adds a random push</td>
+</tr>
+<tr class="even">
+<td>Lift</td>
+<td>Average sales on event days divided by average sales on other days</td>
+</tr>
+<tr class="odd">
+<td>Index</td>
+<td>A value as a percent of its usual level; 100 means usual</td>
+</tr>
+<tr class="even">
+<td>Rolling mean</td>
+<td>The average of the last few values, moved along one day at a time</td>
+</tr>
+<tr class="odd">
+<td>Tidy table</td>
+<td>A table with one row per thing measured and one column per fact</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/ecommerce\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part2/ch15-aging-tax-statements.html" class="pagination-link" aria-label="Receivables aging, sales tax and statements">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Receivables aging, sales tax and statements</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part3/ch17-inventory-online.html" class="pagination-link" aria-label="Inventory for online selling">
+        <span class="nav-page-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Inventory for online selling</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

@@ -1,0 +1,2497 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>24&nbsp; Forecasting revenue with weather and events – E-commerce from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part5/ch25-items-bought-together.html" rel="next">
+<link href="../part4/ch23-dashboards-live-numbers.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-0e35be057da232af0e20742afdc89ea5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch24-forecasting-revenue.html">Part 5: ML for e-commerce</a></li><li class="breadcrumb-item"><a href="../part5/ch24-forecasting-revenue.html"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Forecasting revenue with weather and events</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">E-commerce from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/ecommerce" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the process</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-black-friday.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The day the shop sold what it did not have</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-look-sales.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first look at sales data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-order-to-cash.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What is order to cash</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python and the two packages</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The order to cash data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-catalog-prices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The product catalog and prices</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Selling and collecting</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-customers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Customers and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-cart-checkout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The shopping cart and checkout</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-sales-orders-reservation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Sales orders and stock reservation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-pick-pack-ship.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Pick, pack and ship</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-invoices-revenue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Invoices and revenue recognition</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-card-payments-payouts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Card payments, payouts and fees</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-returns-refunds.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Returns, refunds and credit memos</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-credit-collections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Credit, terms and collections</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-aging-tax-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Receivables aging, sales tax and statements</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Demand and stock</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-weather-holidays-events.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Weather, holidays and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-inventory-online.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Inventory for online selling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-sample-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Sample data: three years of online selling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Analytics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-postgres-sales-questions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Postgres and sales questions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-customer-cohorts-clv.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Customers: cohorts, RFM and lifetime value</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-funnel-abandoned-carts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">The checkout funnel and abandoned carts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-promotions-pricing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Promotions and pricing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-dashboards-live-numbers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Sales dashboards and live numbers</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for e-commerce</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch24-forecasting-revenue.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Forecasting revenue with weather and events</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-items-bought-together.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-guided-buying.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Guided buying: product recommendations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-who-will-buy-again.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Who will buy again</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-spotting-fraud.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Spotting fraud orders</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-late-payments-cash-forecast.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Late payments and the cash forecast</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-rest-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">A REST API for the online store</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same module in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#planning-2025-at-pinecrest" id="toc-planning-2025-at-pinecrest" class="nav-link active" data-scroll-target="#planning-2025-at-pinecrest"><span class="header-section-number">24.1</span> Planning 2025 at Pinecrest</a></li>
+  <li><a href="#the-question-in-numbers" id="toc-the-question-in-numbers" class="nav-link" data-scroll-target="#the-question-in-numbers"><span class="header-section-number">24.2</span> The question in numbers</a></li>
+  <li><a href="#the-forecasting-workflow" id="toc-the-forecasting-workflow" class="nav-link" data-scroll-target="#the-forecasting-workflow"><span class="header-section-number">24.3</span> The forecasting workflow</a></li>
+  <li><a href="#building-the-daily-features" id="toc-building-the-daily-features" class="nav-link" data-scroll-target="#building-the-daily-features"><span class="header-section-number">24.4</span> Building the daily features</a>
+  <ul class="collapse">
+  <li><a href="#weather-for-the-whole-country" id="toc-weather-for-the-whole-country" class="nav-link" data-scroll-target="#weather-for-the-whole-country"><span class="header-section-number">24.4.1</span> Weather for the whole country</a></li>
+  <li><a href="#the-calendar" id="toc-the-calendar" class="nav-link" data-scroll-target="#the-calendar"><span class="header-section-number">24.4.2</span> The calendar</a></li>
+  <li><a href="#train-and-test" id="toc-train-and-test" class="nav-link" data-scroll-target="#train-and-test"><span class="header-section-number">24.4.3</span> Train and test</a></li>
+  </ul></li>
+  <li><a href="#how-we-score-a-forecast" id="toc-how-we-score-a-forecast" class="nav-link" data-scroll-target="#how-we-score-a-forecast"><span class="header-section-number">24.5</span> How we score a forecast</a></li>
+  <li><a href="#two-baselines" id="toc-two-baselines" class="nav-link" data-scroll-target="#two-baselines"><span class="header-section-number">24.6</span> Two baselines</a></li>
+  <li><a href="#sarima-in-plain-words" id="toc-sarima-in-plain-words" class="nav-link" data-scroll-target="#sarima-in-plain-words"><span class="header-section-number">24.7</span> SARIMA in plain words</a>
+  <ul class="collapse">
+  <li><a href="#sarimax-sarima-plus-features" id="toc-sarimax-sarima-plus-features" class="nav-link" data-scroll-target="#sarimax-sarima-plus-features"><span class="header-section-number">24.7.1</span> SARIMAX: SARIMA plus features</a></li>
+  <li><a href="#a-simple-regression-model" id="toc-a-simple-regression-model" class="nav-link" data-scroll-target="#a-simple-regression-model"><span class="header-section-number">24.7.2</span> A simple regression model</a></li>
+  </ul></li>
+  <li><a href="#test-1-the-plan-for-the-whole-year" id="toc-test-1-the-plan-for-the-whole-year" class="nav-link" data-scroll-target="#test-1-the-plan-for-the-whole-year"><span class="header-section-number">24.8</span> Test 1: the plan for the whole year</a></li>
+  <li><a href="#test-2-next-week-every-week" id="toc-test-2-next-week-every-week" class="nav-link" data-scroll-target="#test-2-next-week-every-week"><span class="header-section-number">24.9</span> Test 2: next week, every week</a></li>
+  <li><a href="#month-by-month-and-the-black-friday-weekend" id="toc-month-by-month-and-the-black-friday-weekend" class="nav-link" data-scroll-target="#month-by-month-and-the-black-friday-weekend"><span class="header-section-number">24.10</span> Month by month, and the Black Friday weekend</a></li>
+  <li><a href="#weekly-and-monthly-totals" id="toc-weekly-and-monthly-totals" class="nav-link" data-scroll-target="#weekly-and-monthly-totals"><span class="header-section-number">24.11</span> Weekly and monthly totals</a></li>
+  <li><a href="#forecast-intervals" id="toc-forecast-intervals" class="nav-link" data-scroll-target="#forecast-intervals"><span class="header-section-number">24.12</span> Forecast intervals</a>
+  <ul class="collapse">
+  <li><a href="#december-sales-are-not-demand" id="toc-december-sales-are-not-demand" class="nav-link" data-scroll-target="#december-sales-are-not-demand"><span class="header-section-number">24.12.1</span> December: sales are not demand</a></li>
+  </ul></li>
+  <li><a href="#where-weather-does-matter-rain-gear" id="toc-where-weather-does-matter-rain-gear" class="nav-link" data-scroll-target="#where-weather-does-matter-rain-gear"><span class="header-section-number">24.13</span> Where weather does matter: rain gear</a></li>
+  <li><a href="#using-the-forecast" id="toc-using-the-forecast" class="nav-link" data-scroll-target="#using-the-forecast"><span class="header-section-number">24.14</span> Using the forecast</a></li>
+  <li><a href="#forecast-and-the-ledger" id="toc-forecast-and-the-ledger" class="nav-link" data-scroll-target="#forecast-and-the-ledger"><span class="header-section-number">24.15</span> Forecast and the ledger</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">24.16</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">24.17</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">24.18</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch24-forecasting-revenue.html">Part 5: ML for e-commerce</a></li><li class="breadcrumb-item"><a href="../part5/ch24-forecasting-revenue.html"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Forecasting revenue with weather and events</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch24" class="quarto-section-identifier"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Forecasting revenue with weather and events</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Part 5 puts machine learning to work on Pinecrest’s data. Each chapter takes one business question and answers it with a model, a fair test and a link back to the ledger. We forecast revenue (this chapter), find items bought together (Chapter 25) and recommend products (Chapter 26). We predict who will buy again (Chapter 27), spot fraud orders (Chapter 28), and forecast late payments and cash (Chapter 29). Chapter 30 puts the store behind a REST API. The rules stay the same in every chapter: split the data by time, beat a simple baseline, and report honest scores.</p>
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>How to turn “how much will we sell?” into a daily forecast with numbers, and test it fairly on a year the model has never seen.</li>
+<li>What SARIMA means (AR, I, MA and a seasonal part), and how SARIMAX adds calendar, weather and event columns.</li>
+<li>Two simple baselines, same weekday last year and a 7-day moving average, and why a model must beat them.</li>
+<li>What a planner can really know in advance (the calendar) and what is a best case (perfect weather), and how much each one helps.</li>
+<li>Forecast intervals, and how a forecast by order date compares with revenue in the ledger, which counts sales at the ship date.</li>
+</ul>
+<section id="planning-2025-at-pinecrest" class="level2" data-number="24.1">
+<h2 data-number="24.1" class="anchored" data-anchor-id="planning-2025-at-pinecrest"><span class="header-section-number">24.1</span> Planning 2025 at Pinecrest</h2>
+<p>It is Tuesday, 7 January 2025, at Pinecrest Outfitters. The planning meeting for the new year starts at nine. Four people bring four questions.</p>
+<p>The warehouse manager asks how many packers to hire for the summer sale and for Black Friday. The buyer asks how much stock to order, and when (<a href="../part3/ch17-inventory-online.html" class="quarto-xref"><span>Chapter 17</span></a>). Marketing asks which days are worth an email campaign. Finance asks for revenue by month, for the budget.</p>
+<p>All four questions are really one question. How much will Pinecrest sell each day and each week in 2025? And how do weather, holidays and retail events change that?</p>
+<p>The first edition of this book answered this with a <strong>SARIMA</strong> model, a classic time series model, in Julia. This chapter keeps that idea and rebuilds it in Python with <code>statsmodels</code>. We pretend it is January 2025. We may use 2023 and 2024. Then we check every forecast against what really happened in 2025, a year the models have never seen.</p>
+</section>
+<section id="the-question-in-numbers" class="level2" data-number="24.2">
+<h2 data-number="24.2" class="anchored" data-anchor-id="the-question-in-numbers"><span class="header-section-number">24.2</span> The question in numbers</h2>
+<p>A <strong>forecast</strong> is a number we expect before it happens. Here we forecast the <strong>daily web revenue</strong>: the merchandise value of all web orders placed on a day, after discounts and cancelled lines, without shipping and tax. We use the order date, because that is when demand shows up. Wholesale orders are left out. Six shops ordering every two weeks is a different, much smaller question.</p>
+<div id="7e1cd5d8" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> warnings</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.dates <span class="im">as</span> mdates</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.linear_model <span class="im">import</span> LinearRegression</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsmodels.tsa.statespace.sarimax <span class="im">import</span> SARIMAX</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.simulate <span class="im">import</span> cached_simulation, build_ledger</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_o2c.charts <span class="im">import</span> use_book_style, CORAL, PLUM, SAGE, GOLD, SKY, ROSE, GREY, money_axis</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>warnings.filterwarnings(<span class="st">"ignore"</span>)      <span class="co"># statsmodels warns a lot while it fits</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>started <span class="op">=</span> time.time()</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>sim <span class="op">=</span> cached_simulation()</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>orders, lines <span class="op">=</span> sim[<span class="st">"order_header"</span>], sim[<span class="st">"order_line"</span>]</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>calendar, weather, local_events <span class="op">=</span> sim[<span class="st">"calendar"</span>], sim[<span class="st">"weather"</span>], sim[<span class="st">"local_events"</span>]</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>web <span class="op">=</span> orders[orders.channel <span class="op">==</span> <span class="st">"web"</span>]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters and its customers are not real. The simulator of <a href="../part3/ch18-sample-data.html" class="quarto-xref"><span>Chapter 18</span></a> makes three years of daily orders that behave like a real online store: they grow every year, peak in November and December, jump on Black Friday, and change with rain, snow and local events in each region. Real ERP and shop data has the same shape, so the same steps work on real sales.</p>
+</div>
+</div>
+<p>We sum each day’s orders. We also keep the <strong>lost sales</strong>: units a shopper cancelled because neither fulfillment center had stock (<a href="../part3/ch17-inventory-online.html" class="quarto-xref"><span>Chapter 17</span></a>), valued at the price they would have paid.</p>
+<div id="290a6219" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>daily <span class="op">=</span> (web.groupby(<span class="st">"order_date"</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>            .agg(revenue<span class="op">=</span>(<span class="st">"merchandise"</span>, <span class="st">"sum"</span>), orders<span class="op">=</span>(<span class="st">"order_id"</span>, <span class="st">"size"</span>))</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>            .asfreq(<span class="st">"D"</span>))</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>daily.index.name <span class="op">=</span> <span class="st">"date"</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>web_lines <span class="op">=</span> lines.merge(web[[<span class="st">"order_id"</span>, <span class="st">"order_date"</span>]], on<span class="op">=</span><span class="st">"order_id"</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>lost <span class="op">=</span> (web_lines.qty_cancelled <span class="op">*</span> web_lines.unit_price).groupby(web_lines.order_date).<span class="bu">sum</span>()</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>daily[<span class="st">"lost"</span>] <span class="op">=</span> lost.reindex(daily.index, fill_value<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(daily)<span class="sc">}</span><span class="ss"> days from </span><span class="sc">{</span>daily<span class="sc">.</span>index[<span class="dv">0</span>]<span class="sc">:</span><span class="op">%</span>d <span class="op">%</span>b <span class="op">%</span>Y<span class="sc">}</span><span class="ss"> to </span><span class="sc">{</span>daily<span class="sc">.</span>index[<span class="op">-</span><span class="dv">1</span>]<span class="sc">:</span><span class="op">%</span>d <span class="op">%</span>b <span class="op">%</span>Y<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>daily.groupby(daily.index.year).<span class="bu">sum</span>().<span class="bu">round</span>(<span class="dv">0</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>1096 days from 01 Jan 2023 to 31 Dec 2025</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">revenue</th>
+<th data-quarto-table-cell-role="th">orders</th>
+<th data-quarto-table-cell-role="th">lost</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2023</td>
+<td>5002480.0</td>
+<td>32501</td>
+<td>146438.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2024</td>
+<td>5768637.0</td>
+<td>37644</td>
+<td>169871.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025</td>
+<td>6605117.0</td>
+<td>43121</td>
+<td>212108.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Web revenue grows from about $5.0 million in 2023 to $6.6 million in 2025. Lost sales are small over a year, about 3%, but they are not spread evenly. We come back to them in December.</p>
+<div id="cell-fig-ch24-daily" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.6</span>))</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>ax.plot(daily.index, daily.revenue, color<span class="op">=</span>GREY, lw<span class="op">=</span><span class="fl">0.6</span>, alpha<span class="op">=</span><span class="fl">0.7</span>, label<span class="op">=</span><span class="st">"daily"</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>ax.plot(daily.index, daily.revenue.rolling(<span class="dv">7</span>).mean(), color<span class="op">=</span>PLUM, lw<span class="op">=</span><span class="fl">1.6</span>, label<span class="op">=</span><span class="st">"7-day average"</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>ax.axvspan(pd.Timestamp(<span class="st">"2025-01-01"</span>), pd.Timestamp(<span class="st">"2025-12-31"</span>), color<span class="op">=</span>ROSE, alpha<span class="op">=</span><span class="fl">0.18</span>,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>           label<span class="op">=</span><span class="st">"test year"</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(title<span class="op">=</span><span class="st">"Web revenue per day, 2023 to 2025"</span>, ylabel<span class="op">=</span><span class="st">"Revenue per day"</span>)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth<span class="op">=</span>[<span class="dv">1</span>, <span class="dv">7</span>]))</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_formatter(mdates.DateFormatter(<span class="st">"%b %Y"</span>))</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>money_axis(ax)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch24-daily" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch24-daily-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch24-forecasting-revenue_files/figure-html/fig-ch24-daily-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch24-daily-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;24.1: Daily web revenue by order date (grey) and its 7-day average (plum). The shaded year, 2025, is the test year: no model sees it while it learns. The tallest spikes are the Black Friday weekends, the smaller ones the summer sales.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The chart shows three things a forecast must handle. A <strong>trend</strong>: the 7-day average climbs year after year. A <strong>season</strong>: every year has a quiet winter, a summer hump and a big November and December. And <strong>spikes</strong> on a few known days. Under all of that sits day-to-day noise. A normal day can be 20% above or below its neighbours.</p>
+</section>
+<section id="the-forecasting-workflow" class="level2" data-number="24.3">
+<h2 data-number="24.3" class="anchored" data-anchor-id="the-forecasting-workflow"><span class="header-section-number">24.3</span> The forecasting workflow</h2>
+<p><a href="#fig-ch24-workflow" class="quarto-xref">Figure&nbsp;<span>24.2</span></a> shows the steps of this chapter. The most important rule is in the middle. We split the days by <strong>time</strong>: train on 2023 and 2024, test on 2025. We never shuffle days across the split. A shuffled test lets the model peek at the days around each test day, and that makes the scores look far better than any real forecast can be.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-ch24-workflow" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch24-workflow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-ch24-workflow">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A["order header: web revenue per day"] --&gt; D["one row per day"]
+    B["calendar: weekday, holidays, retail events"] --&gt; D
+    C["weather and local events, weighted by region"] --&gt; D
+    D --&gt; E["split by time: train 2023-2024, test 2025"]
+    E --&gt; F["baselines: last year, 7-day average"]
+    E --&gt; G["SARIMA and SARIMAX, linear model"]
+    F --&gt; H["scores on 2025: MAPE and MAE"]
+    G --&gt; H
+    H --&gt; I["use: staff, stock buys, marketing, budget"]
+    H --&gt; J["compare with the ledger, account 4000"]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch24-workflow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;24.2: The forecasting workflow. Features known in advance and the actual weather are kept apart, so we can see what a planner could really know.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="building-the-daily-features" class="level2" data-number="24.4">
+<h2 data-number="24.4" class="anchored" data-anchor-id="building-the-daily-features"><span class="header-section-number">24.4</span> Building the daily features</h2>
+<p>A <strong>feature</strong> is a column a model uses to make its forecast. We build one row per day, in two groups. The first group is known in advance. The second group, the weather, is not.</p>
+<section id="weather-for-the-whole-country" class="level3" data-number="24.4.1">
+<h3 data-number="24.4.1" class="anchored" data-anchor-id="weather-for-the-whole-country"><span class="header-section-number">24.4.1</span> Weather for the whole country</h3>
+<p>The weather table has one row per day and region (<a href="../part3/ch16-weather-holidays-events.html" class="quarto-xref"><span>Chapter 16</span></a>). Our forecast is for the whole country, so we need one number per day. We weight each region by its share of web orders in the training years. A rainy day in the West, with about 30% of the orders, counts more than a rainy day in the Midwest.</p>
+<div id="749d8389" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>train_end <span class="op">=</span> pd.Timestamp(<span class="st">"2024-12-31"</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>share <span class="op">=</span> web[web.order_date <span class="op">&lt;=</span> train_end].region.value_counts(normalize<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>w <span class="op">=</span> weather.assign(weight<span class="op">=</span>weather.region.<span class="bu">map</span>(share))</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>national <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"rain_share"</span>: (w.rain <span class="op">*</span> w.weight).groupby(w.date).<span class="bu">sum</span>(),</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"snow_share"</span>: (w.snow <span class="op">*</span> w.weight).groupby(w.date).<span class="bu">sum</span>(),</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"temp_anomaly"</span>: (w.temp_anomaly_f <span class="op">*</span> w.weight).groupby(w.date).<span class="bu">sum</span>(),</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>ev <span class="op">=</span> local_events[[<span class="st">"date"</span>, <span class="st">"region"</span>]]</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>ev_days <span class="op">=</span> pd.concat([ev, ev.assign(date<span class="op">=</span>ev.date <span class="op">-</span> pd.Timedelta(days<span class="op">=</span><span class="dv">1</span>))]).drop_duplicates()</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>national[<span class="st">"local_events"</span>] <span class="op">=</span> ev_days.groupby(<span class="st">"date"</span>).size().reindex(national.index, fill_value<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(share.<span class="bu">round</span>(<span class="dv">3</span>).to_dict())</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>national.describe().loc[[<span class="st">"mean"</span>, <span class="st">"min"</span>, <span class="st">"max"</span>]].<span class="bu">round</span>(<span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{'West': 0.298, 'South': 0.221, 'Northeast': 0.196, 'Mountain': 0.158, 'Midwest': 0.127}</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="4">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">rain_share</th>
+<th data-quarto-table-cell-role="th">snow_share</th>
+<th data-quarto-table-cell-role="th">temp_anomaly</th>
+<th data-quarto-table-cell-role="th">local_events</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">mean</td>
+<td>0.27</td>
+<td>0.03</td>
+<td>-0.19</td>
+<td>0.11</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">min</td>
+<td>0.00</td>
+<td>0.00</td>
+<td>-10.71</td>
+<td>0.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">max</td>
+<td>0.87</td>
+<td>0.48</td>
+<td>8.54</td>
+<td>2.00</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>rain_share</code></td>
+<td>Share of orders that come from regions where it rains today, 0 to 1</td>
+</tr>
+<tr class="even">
+<td><code>snow_share</code></td>
+<td>The same for snow</td>
+</tr>
+<tr class="odd">
+<td><code>temp_anomaly</code></td>
+<td>How many °F warmer (+) or colder (-) than normal, weighted by orders</td>
+</tr>
+<tr class="even">
+<td><code>local_events</code></td>
+<td>Regions with a local event today or tomorrow (people buy the day before)</td>
+</tr>
+</tbody>
+</table>
+<p>On an average day, regions with about 27% of the orders see rain. Snow is rare, 3% on average, but on the snowiest day it reached regions with 48% of the orders.</p>
+</section>
+<section id="the-calendar" class="level3" data-number="24.4.2">
+<h3 data-number="24.4.2" class="anchored" data-anchor-id="the-calendar"><span class="header-section-number">24.4.2</span> The calendar</h3>
+<p>The calendar part is plain <strong>dummy columns</strong>: a column that is 1 on the days that match and 0 on the others. One column per weekday except Sunday, one per month except January, Thanksgiving, other federal holidays and each retail event. A <code>trend</code> column counts the years since the start, so the model can learn growth. A <code>const</code> column of ones lets it learn the base level.</p>
+<div id="efd8422a" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>cal <span class="op">=</span> calendar.set_index(<span class="st">"date"</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> pd.DataFrame({<span class="st">"const"</span>: <span class="fl">1.0</span>, <span class="st">"trend"</span>: (cal.index <span class="op">-</span> cal.index[<span class="dv">0</span>]).days <span class="op">/</span> <span class="fl">365.25</span>},</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>                 index<span class="op">=</span>cal.index)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> d <span class="kw">in</span> [<span class="st">"Mon"</span>, <span class="st">"Tue"</span>, <span class="st">"Wed"</span>, <span class="st">"Thu"</span>, <span class="st">"Fri"</span>, <span class="st">"Sat"</span>]:        <span class="co"># Sunday is the base day</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    X[<span class="ss">f"wd_</span><span class="sc">{</span>d<span class="sc">}</span><span class="ss">"</span>] <span class="op">=</span> (cal.weekday <span class="op">==</span> d).astype(<span class="bu">float</span>)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> m <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2</span>, <span class="dv">13</span>):                                        <span class="co"># January is the base month</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    X[<span class="ss">f"month_</span><span class="sc">{</span>m<span class="sc">:02d}</span><span class="ss">"</span>] <span class="op">=</span> (cal.index.month <span class="op">==</span> m).astype(<span class="bu">float</span>)</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>X[<span class="st">"thanksgiving"</span>] <span class="op">=</span> (cal.holiday <span class="op">==</span> <span class="st">"Thanksgiving"</span>).astype(<span class="bu">float</span>)</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>X[<span class="st">"other_holiday"</span>] <span class="op">=</span> ((cal.holiday <span class="op">!=</span> <span class="st">""</span>) <span class="op">&amp;</span> (cal.holiday <span class="op">!=</span> <span class="st">"Thanksgiving"</span>)).astype(<span class="bu">float</span>)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>EVENTS <span class="op">=</span> {<span class="st">"Black Friday"</span>: <span class="st">"black_friday"</span>, <span class="st">"Cyber weekend"</span>: <span class="st">"cyber_weekend"</span>,</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>          <span class="st">"Cyber Monday"</span>: <span class="st">"cyber_monday"</span>, <span class="st">"Summer Trail Sale"</span>: <span class="st">"summer_sale"</span>,</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>          <span class="st">"Rain Ready Week"</span>: <span class="st">"rain_week"</span>, <span class="st">"Too late for holiday delivery"</span>: <span class="st">"too_late"</span>}</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, col <span class="kw">in</span> EVENTS.items():</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    X[col] <span class="op">=</span> (cal.retail_event <span class="op">==</span> name).astype(<span class="bu">float</span>)</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> X.join(national).asfreq(<span class="st">"D"</span>)</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>X[<span class="st">"log_multiplier"</span>] <span class="op">=</span> np.log(cal.demand_multiplier)</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>WEATHER <span class="op">=</span> [<span class="st">"rain_share"</span>, <span class="st">"snow_share"</span>, <span class="st">"temp_anomaly"</span>]</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>KNOWN <span class="op">=</span> [c <span class="cf">for</span> c <span class="kw">in</span> X.columns <span class="cf">if</span> c <span class="kw">not</span> <span class="kw">in</span> WEATHER <span class="op">+</span> [<span class="st">"log_multiplier"</span>]]</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>FEATURES <span class="op">=</span> {<span class="st">"calendar"</span>: KNOWN, <span class="st">"calendar + weather"</span>: KNOWN <span class="op">+</span> WEATHER,</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>            <span class="st">"calendar + multiplier"</span>: KNOWN <span class="op">+</span> [<span class="st">"log_multiplier"</span>]}</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(KNOWN), <span class="st">"columns known in advance, for example:"</span>, <span class="st">", "</span>.join(KNOWN[<span class="op">-</span><span class="dv">6</span>:]))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>28 columns known in advance, for example: cyber_weekend, cyber_monday, summer_sale, rain_week, too_late, local_events</code></pre>
+</div>
+</div>
+<p>We put the local events in the “known” group. Festival and race dates are published months ahead, so a planner can list them. The weather is different. Nobody knows on 7 January whether it will rain in Seattle on 14 June.</p>
+<p>That gives three feature sets:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Feature set</th>
+<th>What it holds</th>
+<th>Fair for a plan made in January?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>calendar</td>
+<td>Trend, weekday, month, holidays, retail events, local events</td>
+<td>Yes, all known in advance</td>
+</tr>
+<tr class="even">
+<td>calendar + weather</td>
+<td>The same plus the actual rain, snow and temperature</td>
+<td>No.&nbsp;A best case, like a perfect weather forecast</td>
+</tr>
+<tr class="odd">
+<td>calendar + multiplier</td>
+<td>The calendar plus the simulator’s own <code>demand_multiplier</code></td>
+<td>No.&nbsp;A peek inside the simulator</td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>demand multiplier</strong> needs a word of warning. It is the simulator’s own knob (<a href="../part3/ch18-sample-data.html" class="quarto-xref"><span>Chapter 18</span></a>): the number it multiplies the expected orders by on special days, such as 5.5 on Black Friday or 1.25 in the first half of December. A real store never sees such a column. Using it is a little like cheating, because the model is told the answer the simulator used. We show it only to see how far the honest calendar is from the true pattern.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="What the simulator put in">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+What the simulator put in
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>To trust the results, it helps to know what drives the numbers (read <code>simulate_pinecrest</code> in <code>erp_o2c/simulate.py</code>). The expected web orders per day are a base of 78, growing 14% a year, times a weekday factor, a month factor and the event multiplier. The real count is drawn at random around that (a Poisson draw). Then, region by region, rain adds 6% to the orders, snow 12%, and a local event today or tomorrow 20%. Weather also changes <em>which</em> products people pick: rain gear on rainy days, snow gear after snow, warm layers in a cold snap. Each day is drawn on its own. Apart from returning customers and the stock on the shelves, the simulator has no memory from one day to the next. We will see this again in the results.</p>
+</div>
+</div>
+</section>
+<section id="train-and-test" class="level3" data-number="24.4.3">
+<h3 data-number="24.4.3" class="anchored" data-anchor-id="train-and-test"><span class="header-section-number">24.4.3</span> Train and test</h3>
+<p>We forecast the <strong>log</strong> of revenue, not revenue itself. The effects in the data multiply: Black Friday is “about four times a normal Friday”, not “$40,000 more”. On a log scale, multiplying becomes adding, and the models below add things up. At the end we turn the log back into dollars with <code>np.exp</code>.</p>
+<div id="9c79f404" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> np.log(daily.revenue)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>train, test <span class="op">=</span> y.index <span class="op">&lt;=</span> train_end, y.index <span class="op">&gt;</span> train_end</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>actual <span class="op">=</span> daily.revenue[test]</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"train: </span><span class="sc">{</span>train<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">}</span><span class="ss"> days (2023-2024), test: </span><span class="sc">{</span>test<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">}</span><span class="ss"> days (2025)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>train: 731 days (2023-2024), test: 365 days (2025)</code></pre>
+</div>
+</div>
+</section>
+</section>
+<section id="how-we-score-a-forecast" class="level2" data-number="24.5">
+<h2 data-number="24.5" class="anchored" data-anchor-id="how-we-score-a-forecast"><span class="header-section-number">24.5</span> How we score a forecast</h2>
+<p>We use two error measures. The <strong>MAE</strong> (mean absolute error) is the average miss in dollars. The <strong>MAPE</strong> (mean absolute percentage error) is the average miss as a share of the actual value.</p>
+<p><span class="math display">\[
+\text{MAE} = \frac{1}{n}\sum_{t=1}^{n} \lvert F_t - A_t \rvert, \qquad
+\text{MAPE} = \frac{100}{n}\sum_{t=1}^{n} \frac{\lvert F_t - A_t \rvert}{A_t}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(F_t\)</span> is the forecast for day <span class="math inline">\(t\)</span>, and <span class="math inline">\(A_t\)</span> is the actual revenue that day.</li>
+<li><span class="math inline">\(n\)</span> is the number of days we score, here the 365 days of 2025.</li>
+<li><span class="math inline">\(\lvert \cdot \rvert\)</span> means “size of the miss”, so a miss up and a miss down both count.</li>
+</ul>
+<p>MAPE is easy to explain (“we were 12% off on an average day”). It fails when actuals can be zero, but every Pinecrest day has sales. The same formulas in Python:</p>
+<div id="1f754836" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> scores(forecast):</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    a <span class="op">=</span> actual.loc[forecast.index]</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    err <span class="op">=</span> forecast <span class="op">-</span> a</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"MAPE %"</span>: <span class="bu">round</span>((err.<span class="bu">abs</span>() <span class="op">/</span> a).mean() <span class="op">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">"MAE $"</span>: <span class="bu">round</span>(err.<span class="bu">abs</span>().mean())}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="two-baselines" class="level2" data-number="24.6">
+<h2 data-number="24.6" class="anchored" data-anchor-id="two-baselines"><span class="header-section-number">24.6</span> Two baselines</h2>
+<p>A <strong>baseline</strong> is a simple rule that any model must beat to be worth its cost. We use two.</p>
+<p><strong>Same weekday last year.</strong> The forecast for a day is the revenue 364 days earlier. 364 days is exactly 52 weeks, so a Friday is compared with a Friday. Black Friday also lines up: 28 November 2025 minus 364 days is 29 November 2024, Black Friday that year. Holidays on fixed dates, such as 4 July, move by one weekday instead.</p>
+<div id="1ae1dc5e" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>last_year <span class="op">=</span> daily.revenue.shift(<span class="dv">364</span>)[test]</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>last_year[<span class="st">"2025-12-31"</span>] <span class="op">=</span> daily.revenue.shift(<span class="dv">728</span>)[<span class="st">"2025-12-31"</span>]   <span class="co"># 1 Jan 2025 is not known yet</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>scores(last_year)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="8">
+<pre><code>{'MAPE %': np.float64(19.1), 'MAE $': 3455}</code></pre>
+</div>
+</div>
+<p>For 31 December 2025, 364 days back is 1 January 2025, a day we do not know in our January planning meeting. So we take two years back for that one day.</p>
+<p><strong>7-day moving average.</strong> The forecast for the next seven days is the average of the last seven. This only makes sense for a short <strong>horizon</strong>, the time between the forecast and the day it is for. Next week can look like last week. Next November does not look like this January. We use it in the week-ahead test below.</p>
+</section>
+<section id="sarima-in-plain-words" class="level2" data-number="24.7">
+<h2 data-number="24.7" class="anchored" data-anchor-id="sarima-in-plain-words"><span class="header-section-number">24.7</span> SARIMA in plain words</h2>
+<p>A <strong>time series</strong> is a list of numbers in time order, one per day here. SARIMA builds a forecast from the series itself. Its name lists its parts.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Part</th>
+<th>Stands for</th>
+<th>Idea in plain words</th>
+<th>In the formula</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>AR</td>
+<td>Auto regression</td>
+<td>Today looks a little like yesterday</td>
+<td><span class="math inline">\(\phi_1 y_{t-1}\)</span></td>
+</tr>
+<tr class="even">
+<td>I</td>
+<td>Integrated</td>
+<td>Model the <em>change</em> from yesterday, not the level, to remove a trend</td>
+<td><span class="math inline">\(y_t - y_{t-1}\)</span></td>
+</tr>
+<tr class="odd">
+<td>MA</td>
+<td>Moving average</td>
+<td>Correct today for yesterday’s surprise</td>
+<td><span class="math inline">\(\theta_1 \varepsilon_{t-1}\)</span></td>
+</tr>
+<tr class="even">
+<td>S</td>
+<td>Seasonal</td>
+<td>The same three ideas, but with last week’s same day</td>
+<td>lags of 7 days, <span class="math inline">\(s = 7\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>A SARIMA model is written SARIMA<span class="math inline">\((p, d, q)(P, D, Q)_s\)</span>. The small letters say how many days of AR, differencing and MA it uses. The capital letters say the same for the season of <span class="math inline">\(s\)</span> days. We use <span class="math inline">\(s = 7\)</span> for the week.</p>
+<p>Our first model uses no features at all. It is SARIMA<span class="math inline">\((1,1,1)(0,1,1)_7\)</span>: it looks at the change from yesterday <em>and</em> from last week, one AR term, one MA term, and one seasonal MA term.</p>
+<div id="c6eb4dfd" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>sarima <span class="op">=</span> SARIMAX(y[train], order<span class="op">=</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>), seasonal_order<span class="op">=</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">7</span>)).fit(disp<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>sarima.params.<span class="bu">round</span>(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<pre><code>ar.L1      0.257
+ma.L1     -0.857
+ma.S.L7   -1.000
+sigma2     0.042
+dtype: float64</code></pre>
+</div>
+</div>
+<p><code>ma.S.L7</code> is close to <span class="math inline">\(-1\)</span>. That is the model saying: last week’s surprise should be almost fully undone this week. In other words, the weekly pattern is steady.</p>
+<section id="sarimax-sarima-plus-features" class="level3" data-number="24.7.1">
+<h3 data-number="24.7.1" class="anchored" data-anchor-id="sarimax-sarima-plus-features"><span class="header-section-number">24.7.1</span> SARIMAX: SARIMA plus features</h3>
+<p>The X in <strong>SARIMAX</strong> stands for <strong>exogenous</strong> features, columns from outside the series, such as the calendar and the weather. A SARIMAX model is a regression on the features, with a small SARIMA model for whatever the features do not explain. We use one AR term for yesterday and one seasonal AR term for last week:</p>
+<p><span class="math display">\[
+\log(\text{revenue}_t) = \beta^\top x_t + u_t, \qquad
+u_t = \phi_1 u_{t-1} + \Phi_1 u_{t-7} - \phi_1 \Phi_1 u_{t-8} + \varepsilon_t
+\]</span></p>
+<ul>
+<li><span class="math inline">\(x_t\)</span> is the row of features for day <span class="math inline">\(t\)</span> (calendar, maybe weather), and <span class="math inline">\(\beta\)</span> holds one weight per feature. <span class="math inline">\(\beta^\top x_t\)</span> is the weighted sum: the “expected” log revenue for that kind of day.</li>
+<li><span class="math inline">\(u_t\)</span> is what the features do not explain, on the log scale.</li>
+<li><span class="math inline">\(\phi_1\)</span> is the AR weight on yesterday’s <span class="math inline">\(u\)</span>, and <span class="math inline">\(\Phi_1\)</span> the seasonal AR weight on the same day last week. The small <span class="math inline">\(-\phi_1\Phi_1 u_{t-8}\)</span> term appears because the daily and the weekly parts are multiplied together inside the model.</li>
+<li><span class="math inline">\(\varepsilon_t\)</span> is new random noise, the part nobody can forecast.</li>
+</ul>
+<p>We fit one SARIMAX model for each feature set. The fit finds <span class="math inline">\(\beta\)</span>, <span class="math inline">\(\phi_1\)</span> and <span class="math inline">\(\Phi_1\)</span> by <strong>maximum likelihood</strong>: it picks the values that make the training days most probable.</p>
+<div id="9cf119ca" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fit_sarimax(columns):</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> SARIMAX(y[train], exog<span class="op">=</span>X.loc[train, columns], order<span class="op">=</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">0</span>),</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>                   seasonal_order<span class="op">=</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">7</span>)).fit(disp<span class="op">=</span><span class="va">False</span>, maxiter<span class="op">=</span><span class="dv">200</span>)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>models <span class="op">=</span> {name: fit_sarimax(cols) <span class="cf">for</span> name, cols <span class="kw">in</span> FEATURES.items()}</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>p <span class="op">=</span> models[<span class="st">"calendar"</span>].params</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>p[[<span class="st">"trend"</span>, <span class="st">"ar.L1"</span>, <span class="st">"ar.S.L7"</span>, <span class="st">"sigma2"</span>]].<span class="bu">round</span>(<span class="dv">4</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="10">
+<pre><code>trend      0.1357
+ar.L1      0.0572
+ar.S.L7   -0.0098
+sigma2     0.0240
+dtype: float64</code></pre>
+</div>
+</div>
+<p>The trend weight is about 0.136 on the log scale, which is <span class="math inline">\(e^{0.136} \approx 1.145\)</span>, or about 14.5% growth a year. The simulator uses 14%. Both AR weights are close to zero. Once the model knows the calendar, yesterday tells it almost nothing more. That matches what the simulator put in: each day is drawn on its own.</p>
+<p>To see that the formula really is the model, we compute the forecast for 1 January 2025 by hand and compare it with <code>statsmodels</code>.</p>
+<div id="418641c3" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>beta <span class="op">=</span> p[KNOWN]</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>u <span class="op">=</span> y[train] <span class="op">-</span> X.loc[train, KNOWN] <span class="op">@</span> beta                <span class="co"># what the calendar did not explain</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>phi, Phi <span class="op">=</span> p[<span class="st">"ar.L1"</span>], p[<span class="st">"ar.S.L7"</span>]</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>u_next <span class="op">=</span> phi <span class="op">*</span> u.iloc[<span class="op">-</span><span class="dv">1</span>] <span class="op">+</span> Phi <span class="op">*</span> u.iloc[<span class="op">-</span><span class="dv">7</span>] <span class="op">-</span> phi <span class="op">*</span> Phi <span class="op">*</span> u.iloc[<span class="op">-</span><span class="dv">8</span>]</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>jan1 <span class="op">=</span> pd.Timestamp(<span class="st">"2025-01-01"</span>)</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>by_hand <span class="op">=</span> np.exp(X.loc[jan1, KNOWN] <span class="op">@</span> beta <span class="op">+</span> u_next)</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>by_model <span class="op">=</span> np.exp(models[<span class="st">"calendar"</span>].forecast(<span class="dv">1</span>, exog<span class="op">=</span>X.loc[[jan1], KNOWN]).iloc[<span class="dv">0</span>])</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"by hand: $</span><span class="sc">{</span>by_hand<span class="sc">:,.2f}</span><span class="ss">   statsmodels: $</span><span class="sc">{</span>by_model<span class="sc">:,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>by hand: $13,826.46   statsmodels: $13,826.46</code></pre>
+</div>
+</div>
+<p>The two agree. <code>np.exp</code> of a log forecast gives the middle (median) day. That is the right choice for MAE and MAPE, and it is about 1% below the average day, which matters a little when we add days up into months.</p>
+</section>
+<section id="a-simple-regression-model" class="level3" data-number="24.7.2">
+<h3 data-number="24.7.2" class="anchored" data-anchor-id="a-simple-regression-model"><span class="header-section-number">24.7.2</span> A simple regression model</h3>
+<p>The last model has no time series part at all. It is an ordinary <strong>linear regression</strong> on the log revenue, with the same features. In the formula above, it is <span class="math inline">\(\beta^\top x_t\)</span> alone. With <code>fit_intercept=False</code>, because our <code>const</code> column already plays that role.</p>
+<div id="e353a374" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fit_linear(columns):</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> LinearRegression(fit_intercept<span class="op">=</span><span class="va">False</span>).fit(X.loc[train, columns], y[train])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+</section>
+<section id="test-1-the-plan-for-the-whole-year" class="level2" data-number="24.8">
+<h2 data-number="24.8" class="anchored" data-anchor-id="test-1-the-plan-for-the-whole-year"><span class="header-section-number">24.8</span> Test 1: the plan for the whole year</h2>
+<p>On 7 January 2025, finance wants a forecast for every day of the year. That is a horizon of up to 365 days. Each model forecasts all of 2025 at once, from what it knew at the end of 2024.</p>
+<div id="b6083bcf" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> year_ahead(model, columns<span class="op">=</span><span class="va">None</span>):</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>    exog <span class="op">=</span> X.loc[test, columns] <span class="cf">if</span> columns <span class="cf">else</span> <span class="va">None</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.exp(model.get_forecast(<span class="bu">len</span>(actual), exog<span class="op">=</span>exog).predicted_mean)</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>plan <span class="op">=</span> {<span class="st">"same weekday last year"</span>: last_year, <span class="st">"SARIMA, no features"</span>: year_ahead(sarima)}</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, cols <span class="kw">in</span> FEATURES.items():</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>    plan[<span class="ss">f"SARIMAX, </span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">"</span>] <span class="op">=</span> year_ahead(models[name], cols)</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name <span class="kw">in</span> [<span class="st">"calendar"</span>, <span class="st">"calendar + weather"</span>]:</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>    cols <span class="op">=</span> FEATURES[name]</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>    plan[<span class="ss">f"linear, </span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">"</span>] <span class="op">=</span> pd.Series(np.exp(fit_linear(cols).predict(X.loc[test, cols])),</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>                                        actual.index)</span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>year_scores <span class="op">=</span> pd.DataFrame({k: scores(v) <span class="cf">for</span> k, v <span class="kw">in</span> plan.items()}).T</span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>year_scores</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">MAPE %</th>
+<th data-quarto-table-cell-role="th">MAE $</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">same weekday last year</td>
+<td>19.1</td>
+<td>3455.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">SARIMA, no features</td>
+<td>47.6</td>
+<td>7725.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">SARIMAX, calendar</td>
+<td>12.0</td>
+<td>2079.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">SARIMAX, calendar + weather</td>
+<td>12.1</td>
+<td>2102.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">SARIMAX, calendar + multiplier</td>
+<td>11.7</td>
+<td>2004.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">linear, calendar</td>
+<td>12.0</td>
+<td>2081.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">linear, calendar + weather</td>
+<td>12.1</td>
+<td>2104.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Read the table from the top.</p>
+<ul>
+<li><strong>Same weekday last year</strong> misses by about 19% on an average day. It has no growth, so over the year it is about 13% too low, and one noisy day last year becomes one wrong day this year.</li>
+<li><strong>SARIMA with no features</strong> is the worst, at about 48%. A year ahead, it has nothing to go on but its own recent past. Its forecast keeps the weekly shape, but it cannot know that June is busier than February, or when Black Friday is. Its two differences also let the trend run away.</li>
+<li><strong>SARIMAX with the calendar</strong> misses by about 12%. That is a big step: the error falls by more than a third against last year.</li>
+<li><strong>Adding the actual weather does not help.</strong> The error goes from 12.0% to 12.1%, even though the model was handed the true weather of every day of 2025.</li>
+<li><strong>The demand multiplier</strong> helps a little, mostly in December (see below).</li>
+<li><strong>The linear model scores the same as SARIMAX</strong> with the same features.</li>
+</ul>
+<p>Why does the weather not help? The weather effects in the simulator are small for the whole store. Rain adds 6% to the orders of the regions where it rains, so a day with rain in regions holding 30% of the orders gets about 2% more orders. The random day-to-day noise is far bigger, about 15% on the log scale. A 2% signal under 15% noise is hard to learn from two years, and the model’s guesses about it are themselves noisy. The fitted weights tell the same story.</p>
+<div id="dbd89181" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>np.exp(models[<span class="st">"calendar + weather"</span>].params[WEATHER <span class="op">+</span> [<span class="st">"local_events"</span>]]).<span class="bu">round</span>(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="14">
+<pre><code>rain_share      1.001
+snow_share      1.207
+temp_anomaly    0.997
+local_events    1.025
+dtype: float64</code></pre>
+</div>
+</div>
+<p>Each number is a multiplier for one unit of the feature. A day with snow in regions holding <em>all</em> the orders would get about 1.21 times the revenue. The simulator adds 12% more orders on snowy days, and the estimate is rough, because snowy days are few. Rain gets almost exactly 1.0, although the true effect is 1.06 for the regions it touches. A local event in one region adds about 2.5% to the whole store. These are real effects, but too small to see in a daily total.</p>
+<div class="callout callout-style-default callout-important callout-titled" title="The simulation helps the calendar models">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+The simulation helps the calendar models
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The calendar models do well partly because the simulator <em>is</em> a calendar model: a base level times a weekday factor, a month factor and an event factor, plus noise. A log-linear regression has exactly that shape. Real sales also have marketing campaigns, a competitor’s sale, a site outage and a viral post. Those leave patterns that last for days, and there the AR and MA parts of SARIMAX earn their place. Expect a real store’s errors to be larger than ours.</p>
+</div>
+</div>
+</section>
+<section id="test-2-next-week-every-week" class="level2" data-number="24.9">
+<h2 data-number="24.9" class="anchored" data-anchor-id="test-2-next-week-every-week"><span class="header-section-number">24.9</span> Test 2: next week, every week</h2>
+<p>The warehouse manager plans shifts one week at a time. Every Sunday evening, each model forecasts Monday to Sunday. Here the models may use everything known up to that Sunday. We do not fit the models again each week. We keep the fitted weights and feed them the newer days with <code>apply</code>, as many shops do between monthly refits.</p>
+<p>At this horizon the weather becomes fair to use. A 7-day weather forecast is good enough that the actual weather is a reasonable stand-in for it.</p>
+<div id="c1e98e4f" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>SUNDAYS <span class="op">=</span> pd.date_range(<span class="st">"2024-12-29"</span>, <span class="st">"2025-12-28"</span>, freq<span class="op">=</span><span class="st">"W-SUN"</span>)</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> week_ahead(model, columns<span class="op">=</span><span class="va">None</span>):</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>    parts <span class="op">=</span> []</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> origin <span class="kw">in</span> SUNDAYS:</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>        known <span class="op">=</span> y[:origin]</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>        days <span class="op">=</span> pd.date_range(origin <span class="op">+</span> pd.Timedelta(days<span class="op">=</span><span class="dv">1</span>), periods<span class="op">=</span><span class="dv">7</span>)</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>        days <span class="op">=</span> days[days <span class="op">&lt;=</span> actual.index[<span class="op">-</span><span class="dv">1</span>]]</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>        refit <span class="op">=</span> model.<span class="bu">apply</span>(known, exog<span class="op">=</span>X.loc[known.index, columns] <span class="cf">if</span> columns <span class="cf">else</span> <span class="va">None</span>)</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>        f <span class="op">=</span> refit.forecast(<span class="bu">len</span>(days), exog<span class="op">=</span>X.loc[days, columns] <span class="cf">if</span> columns <span class="cf">else</span> <span class="va">None</span>)</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>        parts.append(np.exp(f))</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>    out <span class="op">=</span> pd.concat(parts)</span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> out[out.index <span class="op">&gt;</span> train_end]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>The moving average needs no model: each Sunday’s 7-day average becomes the forecast for the next seven days.</p>
+<div id="1e24bd68" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>avg7 <span class="op">=</span> daily.revenue.rolling(<span class="dv">7</span>).mean()</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>moving <span class="op">=</span> pd.concat([pd.Series(avg7[o], pd.date_range(o <span class="op">+</span> pd.Timedelta(days<span class="op">=</span><span class="dv">1</span>), periods<span class="op">=</span><span class="dv">7</span>))</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">for</span> o <span class="kw">in</span> SUNDAYS])</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>moving <span class="op">=</span> moving[(moving.index <span class="op">&gt;</span> train_end) <span class="op">&amp;</span> (moving.index <span class="op">&lt;=</span> actual.index[<span class="op">-</span><span class="dv">1</span>])]</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>week <span class="op">=</span> {<span class="st">"7-day moving average"</span>: moving, <span class="st">"same weekday last year"</span>: last_year,</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">"SARIMA, no features"</span>: week_ahead(sarima)}</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name <span class="kw">in</span> [<span class="st">"calendar"</span>, <span class="st">"calendar + weather"</span>]:</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>    week[<span class="ss">f"SARIMAX, </span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">"</span>] <span class="op">=</span> week_ahead(models[name], FEATURES[name])</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>week_scores <span class="op">=</span> pd.DataFrame({k: scores(v) <span class="cf">for</span> k, v <span class="kw">in</span> week.items()}).T</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>week_scores</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">MAPE %</th>
+<th data-quarto-table-cell-role="th">MAE $</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">7-day moving average</td>
+<td>18.2</td>
+<td>3466.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">same weekday last year</td>
+<td>19.1</td>
+<td>3455.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">SARIMA, no features</td>
+<td>15.7</td>
+<td>3026.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">SARIMAX, calendar</td>
+<td>12.0</td>
+<td>2081.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">SARIMAX, calendar + weather</td>
+<td>12.1</td>
+<td>2104.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The SARIMA model without features gets much better with fresh data: from about 48% to about 16%. A week ahead, “like last week, plus the usual weekly shape” is a fair guess. The moving average misses by about 18%. It knows the level, but it treats a Monday like a Saturday and is blind to events.</p>
+<p>The SARIMAX models score exactly as they did a year ahead. With almost no memory in the data, the last few days add nothing that the calendar did not already say. And again the weather adds nothing to the total.</p>
+<div id="cell-fig-ch24-scores" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">3.8</span>), sharex<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, tab, title <span class="kw">in</span> [(axes[<span class="dv">0</span>], year_scores, <span class="st">"Plan for 2025"</span>),</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>                       (axes[<span class="dv">1</span>], week_scores, <span class="st">"Week ahead"</span>)]:</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>    tab <span class="op">=</span> tab.iloc[::<span class="op">-</span><span class="dv">1</span>]</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    colour <span class="op">=</span> [GREY <span class="cf">if</span> (<span class="st">"last year"</span> <span class="kw">in</span> n <span class="kw">or</span> <span class="st">"moving"</span> <span class="kw">in</span> n) <span class="cf">else</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>              PLUM <span class="cf">if</span> (<span class="st">"weather"</span> <span class="kw">in</span> n <span class="kw">or</span> <span class="st">"multiplier"</span> <span class="kw">in</span> n) <span class="cf">else</span> CORAL <span class="cf">for</span> n <span class="kw">in</span> tab.index]</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>    ax.barh(tab.index, tab[<span class="st">"MAPE %"</span>], color<span class="op">=</span>colour)</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i, v <span class="kw">in</span> <span class="bu">enumerate</span>(tab[<span class="st">"MAPE %"</span>]):</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>        ax.text(v <span class="op">+</span> <span class="fl">0.8</span>, i, <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.1f}</span><span class="ss">%"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>    ax.<span class="bu">set</span>(title<span class="op">=</span>title, xlabel<span class="op">=</span><span class="st">"MAPE (%)"</span>)</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch24-scores" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch24-scores-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch24-forecasting-revenue_files/figure-html/fig-ch24-scores-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch24-scores-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;24.3: MAPE on the 365 days of 2025, lower is better. Left: the plan made on 7 January for the whole year. Right: a new forecast every Sunday for the week ahead. Coral bars use only what a planner knows in advance, grey bars are baselines, plum bars peek at the weather or the simulator.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="month-by-month-and-the-black-friday-weekend" class="level2" data-number="24.10">
+<h2 data-number="24.10" class="anchored" data-anchor-id="month-by-month-and-the-black-friday-weekend"><span class="header-section-number">24.10</span> Month by month, and the Black Friday weekend</h2>
+<p>An average over a year can hide bad months. Here is the daily MAPE in each month of 2025, for the plan made in January.</p>
+<div id="be522fe2" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mape_by_month(forecast):</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>    a <span class="op">=</span> actual.loc[forecast.index]</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> ((forecast <span class="op">-</span> a).<span class="bu">abs</span>() <span class="op">/</span> a).groupby(a.index.month).mean() <span class="op">*</span> <span class="dv">100</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>show <span class="op">=</span> [<span class="st">"same weekday last year"</span>, <span class="st">"SARIMA, no features"</span>, <span class="st">"SARIMAX, calendar"</span>,</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">"SARIMAX, calendar + multiplier"</span>]</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>monthly <span class="op">=</span> pd.DataFrame({k: mape_by_month(plan[k]) <span class="cf">for</span> k <span class="kw">in</span> show}).T.<span class="bu">round</span>(<span class="dv">1</span>)</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>monthly.columns <span class="op">=</span> [pd.Timestamp(<span class="dv">2025</span>, m, <span class="dv">1</span>).strftime(<span class="st">"%b"</span>) <span class="cf">for</span> m <span class="kw">in</span> monthly.columns]</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>monthly</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="18">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">Jan</th>
+<th data-quarto-table-cell-role="th">Feb</th>
+<th data-quarto-table-cell-role="th">Mar</th>
+<th data-quarto-table-cell-role="th">Apr</th>
+<th data-quarto-table-cell-role="th">May</th>
+<th data-quarto-table-cell-role="th">Jun</th>
+<th data-quarto-table-cell-role="th">Jul</th>
+<th data-quarto-table-cell-role="th">Aug</th>
+<th data-quarto-table-cell-role="th">Sep</th>
+<th data-quarto-table-cell-role="th">Oct</th>
+<th data-quarto-table-cell-role="th">Nov</th>
+<th data-quarto-table-cell-role="th">Dec</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">same weekday last year</td>
+<td>20.3</td>
+<td>23.4</td>
+<td>19.6</td>
+<td>20.8</td>
+<td>19.1</td>
+<td>17.2</td>
+<td>18.9</td>
+<td>20.0</td>
+<td>18.6</td>
+<td>20.0</td>
+<td>14.7</td>
+<td>16.5</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">SARIMA, no features</td>
+<td>55.6</td>
+<td>69.6</td>
+<td>58.4</td>
+<td>39.9</td>
+<td>39.2</td>
+<td>22.5</td>
+<td>27.8</td>
+<td>46.5</td>
+<td>73.0</td>
+<td>64.9</td>
+<td>45.7</td>
+<td>30.4</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">SARIMAX, calendar</td>
+<td>11.1</td>
+<td>14.5</td>
+<td>13.9</td>
+<td>11.4</td>
+<td>13.3</td>
+<td>8.7</td>
+<td>11.8</td>
+<td>11.5</td>
+<td>11.6</td>
+<td>11.1</td>
+<td>12.9</td>
+<td>12.2</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">SARIMAX, calendar + multiplier</td>
+<td>11.0</td>
+<td>14.6</td>
+<td>13.9</td>
+<td>11.3</td>
+<td>13.2</td>
+<td>8.6</td>
+<td>11.9</td>
+<td>11.5</td>
+<td>11.7</td>
+<td>11.1</td>
+<td>12.9</td>
+<td>9.3</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The calendar model stays between about 8% and 15% in every month. It is worst in February and March, two of the quietest months, where the same random swing in orders is a larger share of a smaller day. The multiplier version is better only in December. The honest calendar has one dummy for the whole month, but the simulator adds 25% in the first half of December and takes 20% away from 18 to 25 December. The calendar knows “too late for holiday delivery” from the 18th, but not the gift rush before it. A real marketing calendar would add that window as its own event.</p>
+<p>Now the busiest days of the year: Thanksgiving to Cyber Monday, 27 November to 1 December 2025.</p>
+<div id="824c573d" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>bfcm <span class="op">=</span> pd.date_range(<span class="st">"2025-11-27"</span>, <span class="st">"2025-12-01"</span>)</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>weekend <span class="op">=</span> pd.DataFrame({k: {<span class="st">"forecast $"</span>: <span class="bu">round</span>(v[bfcm].<span class="bu">sum</span>()),</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>                            <span class="st">"MAPE %"</span>: <span class="bu">round</span>(((v[bfcm] <span class="op">-</span> actual[bfcm]).<span class="bu">abs</span>() <span class="op">/</span> actual[bfcm]).mean() <span class="op">*</span> <span class="dv">100</span>, <span class="dv">1</span>)}</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>                        <span class="cf">for</span> k, v <span class="kw">in</span> plan.items()}).T</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"actual: $</span><span class="sc">{</span>actual[bfcm]<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.0f}</span><span class="ss">, lost to stockouts: $</span><span class="sc">{</span>daily<span class="sc">.</span>lost[bfcm]<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>weekend</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>actual: $273,227, lost to stockouts: $20,191</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="19">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">forecast $</th>
+<th data-quarto-table-cell-role="th">MAPE %</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">same weekday last year</td>
+<td>266086.0</td>
+<td>10.3</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">SARIMA, no features</td>
+<td>141879.0</td>
+<td>35.3</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">SARIMAX, calendar</td>
+<td>281294.0</td>
+<td>9.2</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">SARIMAX, calendar + weather</td>
+<td>290704.0</td>
+<td>10.3</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">SARIMAX, calendar + multiplier</td>
+<td>280820.0</td>
+<td>9.6</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">linear, calendar</td>
+<td>282502.0</td>
+<td>9.4</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">linear, calendar + weather</td>
+<td>292262.0</td>
+<td>10.6</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>These five days brought about $273,000. The calendar SARIMAX forecast about $281,000, 3% too high in total and about 9% off on an average day. Same weekday last year forecast about $266,000, too low again because it has no growth. The SARIMA model with no features, which does not know when Black Friday is, forecast only about half the real number.</p>
+<p>Retail events are the place where the calendar earns most. The model’s weights say how much each event lifts revenue, compared with a normal day of the same weekday and month:</p>
+<div id="ee33cf8a" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>lift <span class="op">=</span> np.exp(p[<span class="bu">list</span>(EVENTS.values()) <span class="op">+</span> [<span class="st">"thanksgiving"</span>, <span class="st">"other_holiday"</span>]]).<span class="bu">round</span>(<span class="dv">2</span>)</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>lift.rename(<span class="st">"revenue lift"</span>).to_frame().T</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="20">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">black_friday</th>
+<th data-quarto-table-cell-role="th">cyber_weekend</th>
+<th data-quarto-table-cell-role="th">cyber_monday</th>
+<th data-quarto-table-cell-role="th">summer_sale</th>
+<th data-quarto-table-cell-role="th">rain_week</th>
+<th data-quarto-table-cell-role="th">too_late</th>
+<th data-quarto-table-cell-role="th">thanksgiving</th>
+<th data-quarto-table-cell-role="th">other_holiday</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">revenue lift</td>
+<td>4.31</td>
+<td>1.94</td>
+<td>3.3</td>
+<td>1.84</td>
+<td>1.32</td>
+<td>0.73</td>
+<td>1.67</td>
+<td>1.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Black Friday brings about 4.3 times a normal November Friday in revenue. The simulator gives it 5.5 times the <em>orders</em>. The difference is the 25% discount of BLACKFRIDAY25: more orders, but each one is cheaper. The summer sale shows the same effect. Other federal holidays have no lift at all, as <a href="../part3/ch16-weather-holidays-events.html" class="quarto-xref"><span>Chapter 16</span></a> found.</p>
+</section>
+<section id="weekly-and-monthly-totals" class="level2" data-number="24.11">
+<h2 data-number="24.11" class="anchored" data-anchor-id="weekly-and-monthly-totals"><span class="header-section-number">24.11</span> Weekly and monthly totals</h2>
+<p>Staff plans need weekly numbers. Budgets need monthly ones. Errors on single days partly cancel when we add the days up, so totals are easier to forecast than days.</p>
+<div id="27f947ab" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> total_error(forecast, rule):</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>    f, a <span class="op">=</span> forecast.resample(rule).<span class="bu">sum</span>(), actual.resample(rule).<span class="bu">sum</span>()</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> rule <span class="op">==</span> <span class="st">"W-SUN"</span>:</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>        f, a <span class="op">=</span> f.iloc[<span class="dv">1</span>:<span class="op">-</span><span class="dv">1</span>], a.iloc[<span class="dv">1</span>:<span class="op">-</span><span class="dv">1</span>]        <span class="co"># drop the two part weeks at the ends</span></span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">round</span>(((f <span class="op">-</span> a).<span class="bu">abs</span>() <span class="op">/</span> a).mean() <span class="op">*</span> <span class="dv">100</span>, <span class="dv">1</span>)</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>pd.DataFrame({k: {<span class="st">"weekly MAPE %"</span>: total_error(plan[k], <span class="st">"W-SUN"</span>),</span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>                  <span class="st">"monthly MAPE %"</span>: total_error(plan[k], <span class="st">"ME"</span>),</span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a>                  <span class="st">"2025 total $"</span>: <span class="bu">round</span>(plan[k].<span class="bu">sum</span>())} <span class="cf">for</span> k <span class="kw">in</span> show}).T</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="21">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">weekly MAPE %</th>
+<th data-quarto-table-cell-role="th">monthly MAPE %</th>
+<th data-quarto-table-cell-role="th">2025 total $</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">same weekday last year</td>
+<td>13.4</td>
+<td>13.2</td>
+<td>5750428.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">SARIMA, no features</td>
+<td>44.3</td>
+<td>40.6</td>
+<td>9039520.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">SARIMAX, calendar</td>
+<td>4.9</td>
+<td>3.1</td>
+<td>6507971.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">SARIMAX, calendar + multiplier</td>
+<td>4.7</td>
+<td>3.0</td>
+<td>6524642.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>For the whole of 2025, the calendar SARIMAX forecast about $6.51 million against an actual $6.61 million, about 1.5% low. About 1% of that is the median effect we met above. Its weeks miss by about 5% and its months by about 3%. That is good enough to plan staff and a budget.</p>
+</section>
+<section id="forecast-intervals" class="level2" data-number="24.12">
+<h2 data-number="24.12" class="anchored" data-anchor-id="forecast-intervals"><span class="header-section-number">24.12</span> Forecast intervals</h2>
+<p>A forecast is never exactly right, so a planner also needs a range. A <strong>forecast interval</strong> is a range that should hold the actual value with a stated chance. An 80% interval should hold about 8 days in 10. SARIMAX gets it from the size of the noise it saw in training.</p>
+<div id="0846b7ee" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>fc <span class="op">=</span> models[<span class="st">"calendar"</span>].get_forecast(<span class="bu">len</span>(actual), exog<span class="op">=</span>X.loc[test, KNOWN])</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>mid <span class="op">=</span> np.exp(fc.predicted_mean)</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>band80, band95 <span class="op">=</span> np.exp(fc.conf_int(alpha<span class="op">=</span><span class="fl">0.20</span>)), np.exp(fc.conf_int(alpha<span class="op">=</span><span class="fl">0.05</span>))</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, band <span class="kw">in</span> [(<span class="st">"80%"</span>, band80), (<span class="st">"95%"</span>, band95)]:</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>    inside <span class="op">=</span> actual.between(band.iloc[:, <span class="dv">0</span>], band.iloc[:, <span class="dv">1</span>]).mean()</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss"> interval holds the actual on </span><span class="sc">{</span>inside<span class="sc">:.1%}</span><span class="ss"> of the days in 2025"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>80% interval holds the actual on 79.7% of the days in 2025
+95% interval holds the actual on 95.9% of the days in 2025</code></pre>
+</div>
+</div>
+<p>The intervals are honest: the 80% interval held 79.7% of the days and the 95% interval held 95.9%. The check is called <strong>coverage</strong>, and it is worth running on every forecast you publish.</p>
+<div id="cell-fig-ch24-interval" class="cell" data-execution_count="23">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>q4 <span class="op">=</span> <span class="bu">slice</span>(<span class="st">"2025-10-01"</span>, <span class="st">"2025-12-31"</span>)</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">8.5</span>, <span class="fl">3.8</span>))</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>ax.fill_between(band95[q4].index, band95[q4].iloc[:, <span class="dv">0</span>], band95[q4].iloc[:, <span class="dv">1</span>],</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>                color<span class="op">=</span>ROSE, alpha<span class="op">=</span><span class="fl">0.25</span>, label<span class="op">=</span><span class="st">"95</span><span class="sc">% i</span><span class="st">nterval"</span>)</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>ax.fill_between(band80[q4].index, band80[q4].iloc[:, <span class="dv">0</span>], band80[q4].iloc[:, <span class="dv">1</span>],</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>                color<span class="op">=</span>ROSE, alpha<span class="op">=</span><span class="fl">0.5</span>, label<span class="op">=</span><span class="st">"80</span><span class="sc">% i</span><span class="st">nterval"</span>)</span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>ax.plot(mid[q4].index, mid[q4], color<span class="op">=</span>CORAL, lw<span class="op">=</span><span class="fl">1.5</span>, label<span class="op">=</span><span class="st">"forecast"</span>)</span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>ax.plot(actual[q4].index, actual[q4], <span class="st">"o"</span>, ms<span class="op">=</span><span class="dv">3</span>, color<span class="op">=</span>PLUM, label<span class="op">=</span><span class="st">"actual"</span>)</span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>dec <span class="op">=</span> <span class="bu">slice</span>(<span class="st">"2025-12-01"</span>, <span class="st">"2025-12-31"</span>)</span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a>demand <span class="op">=</span> actual[dec] <span class="op">+</span> daily.lost[dec]</span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a>ax.plot(demand.index, demand, <span class="st">"x"</span>, ms<span class="op">=</span><span class="dv">4</span>, color<span class="op">=</span>GOLD, label<span class="op">=</span><span class="st">"actual + lost sales"</span>)</span>
+<span id="cb34-12"><a href="#cb34-12" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(title<span class="op">=</span><span class="st">"Q4 2025: forecast, intervals and actual"</span>, ylabel<span class="op">=</span><span class="st">"Revenue per day"</span>)</span>
+<span id="cb34-13"><a href="#cb34-13" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_formatter(mdates.DateFormatter(<span class="st">"</span><span class="sc">%d</span><span class="st"> %b"</span>))</span>
+<span id="cb34-14"><a href="#cb34-14" aria-hidden="true" tabindex="-1"></a>money_axis(ax)</span>
+<span id="cb34-15"><a href="#cb34-15" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>, ncol<span class="op">=</span><span class="dv">2</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb34-16"><a href="#cb34-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch24-interval" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch24-interval-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch24-forecasting-revenue_files/figure-html/fig-ch24-interval-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch24-interval-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;24.4: The plan made on 7 January 2025, October to December, from SARIMAX with calendar features: the forecast (coral), 80% and 95% intervals (shaded) and actual revenue (plum dots). Gold crosses add the sales lost to stockouts in December, a rough measure of real demand.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The interval is wide: on an October day, the 80% band runs from roughly $13,000 to $19,500. That is the noise of about 100 orders a day, each with its own basket. Plan staff for the upper part of the band, and plan cash for the middle.</p>
+<section id="december-sales-are-not-demand" class="level3" data-number="24.12.1">
+<h3 data-number="24.12.1" class="anchored" data-anchor-id="december-sales-are-not-demand"><span class="header-section-number">24.12.1</span> December: sales are not demand</h3>
+<p>Look at the gold crosses in December. The two centers ran out of many items, warm layers (insulation) above all, then packs and rain gear (<a href="../part3/ch17-inventory-online.html" class="quarto-xref"><span>Chapter 17</span></a>, <a href="../part3/ch18-sample-data.html" class="quarto-xref"><span>Chapter 18</span></a>). About two thirds of December’s lost sales came in the first half of the month, the gift rush. Shoppers cancelled the missing lines, so the actual sales are <em>lower than the demand</em>.</p>
+<div id="79658142" class="cell" data-execution_count="24">
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"December 2025 forecast:          $</span><span class="sc">{</span>mid[dec]<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:&gt;10,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"December 2025 actual sales:      $</span><span class="sc">{</span>actual[dec]<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:&gt;10,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"December 2025 sales + lost:      $</span><span class="sc">{</span>demand<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:&gt;10,.0f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>December 2025 forecast:          $   822,866
+December 2025 actual sales:      $   814,060
+December 2025 sales + lost:      $   978,909</code></pre>
+</div>
+</div>
+<p>The forecast lands close to the actual sales, not to the demand. That is no accident. The model learned from December 2023 and December 2024, which also had stockouts. So it forecasts “sales with the usual December shortages”. For finance that is a fair number. For the buyer it is a trap: order stock to this forecast, and next December runs short again. A buyer should forecast demand, for example sales plus lost sales, and buy to that.</p>
+</section>
+</section>
+<section id="where-weather-does-matter-rain-gear" class="level2" data-number="24.13">
+<h2 data-number="24.13" class="anchored" data-anchor-id="where-weather-does-matter-rain-gear"><span class="header-section-number">24.13</span> Where weather does matter: rain gear</h2>
+<p>The weather did not help the store total. But <a href="../part3/ch16-weather-holidays-events.html" class="quarto-xref"><span>Chapter 16</span></a> showed that rain sells rain jackets. The effect hides in the total because rain gear is only part of the catalog. Let us forecast one category, rain gear, with the calendar only and with the weather.</p>
+<div id="526205ce" class="cell" data-execution_count="25">
+<div class="sourceCode cell-code" id="cb37"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>rain_gear <span class="op">=</span> (web_lines[web_lines.category <span class="op">==</span> <span class="st">"Rain Gear"</span>].groupby(<span class="st">"order_date"</span>).amount.<span class="bu">sum</span>()</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>             .reindex(daily.index, fill_value<span class="op">=</span><span class="dv">0</span>))</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>y_rain <span class="op">=</span> np.log(rain_gear <span class="op">+</span> <span class="dv">1</span>)                     <span class="co"># +1 so a day with no sales has a log</span></span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>rain_fc <span class="op">=</span> {}</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name <span class="kw">in</span> [<span class="st">"calendar"</span>, <span class="st">"calendar + weather"</span>]:</span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>    cols <span class="op">=</span> FEATURES[name]</span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>    lin <span class="op">=</span> LinearRegression(fit_intercept<span class="op">=</span><span class="va">False</span>).fit(X.loc[train, cols], y_rain[train])</span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a>    rain_fc[name] <span class="op">=</span> pd.Series(np.exp(lin.predict(X.loc[test, cols])) <span class="op">-</span> <span class="dv">1</span>, actual.index)</span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a>a <span class="op">=</span> rain_gear[test]</span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a>pd.DataFrame({k: {<span class="st">"MAPE %"</span>: <span class="bu">round</span>(((f <span class="op">-</span> a).<span class="bu">abs</span>() <span class="op">/</span> a).mean() <span class="op">*</span> <span class="dv">100</span>, <span class="dv">1</span>),</span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a>                  <span class="st">"MAE $"</span>: <span class="bu">round</span>((f <span class="op">-</span> a).<span class="bu">abs</span>().mean())} <span class="cf">for</span> k, f <span class="kw">in</span> rain_fc.items()}).T</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="25">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">MAPE %</th>
+<th data-quarto-table-cell-role="th">MAE $</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">calendar</td>
+<td>28.1</td>
+<td>655.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">calendar + weather</td>
+<td>20.7</td>
+<td>492.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Now the weather counts. The error falls from about 28% to about 21%. Rain changes rain gear sales by much more than it changes the store total, so the signal is large enough to learn.</p>
+<div id="cell-fig-ch24-rain-gear" class="cell" data-execution_count="26">
+<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>spring <span class="op">=</span> <span class="bu">slice</span>(<span class="st">"2025-04-01"</span>, <span class="st">"2025-05-31"</span>)</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">8.5</span>, <span class="fl">3.8</span>))</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>ax2 <span class="op">=</span> ax.twinx()</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>ax2.bar(X.index[X.index.isin(a[spring].index)], X.loc[spring, <span class="st">"rain_share"</span>], color<span class="op">=</span>SKY, alpha<span class="op">=</span><span class="fl">0.25</span>)</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>ax2.<span class="bu">set</span>(ylim<span class="op">=</span>(<span class="dv">0</span>, <span class="fl">2.5</span>), ylabel<span class="op">=</span><span class="st">"Rain share"</span>)</span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>ax2.grid(<span class="va">False</span>)</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>ax.plot(a[spring].index, a[spring], color<span class="op">=</span>PLUM, lw<span class="op">=</span><span class="fl">1.4</span>, label<span class="op">=</span><span class="st">"actual"</span>)</span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a>ax.plot(rain_fc[<span class="st">"calendar"</span>][spring], color<span class="op">=</span>GREY, lw<span class="op">=</span><span class="fl">1.2</span>, label<span class="op">=</span><span class="st">"calendar only"</span>)</span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a>ax.plot(rain_fc[<span class="st">"calendar + weather"</span>][spring], color<span class="op">=</span>CORAL, lw<span class="op">=</span><span class="fl">1.2</span>, label<span class="op">=</span><span class="st">"calendar + weather"</span>)</span>
+<span id="cb38-10"><a href="#cb38-10" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(title<span class="op">=</span><span class="st">"Rain gear: the weather helps where it matters"</span>, ylabel<span class="op">=</span><span class="st">"Revenue per day"</span>)</span>
+<span id="cb38-11"><a href="#cb38-11" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_formatter(mdates.DateFormatter(<span class="st">"</span><span class="sc">%d</span><span class="st"> %b"</span>))</span>
+<span id="cb38-12"><a href="#cb38-12" aria-hidden="true" tabindex="-1"></a>ax.set_zorder(ax2.get_zorder() <span class="op">+</span> <span class="dv">1</span>)</span>
+<span id="cb38-13"><a href="#cb38-13" aria-hidden="true" tabindex="-1"></a>ax.patch.set_visible(<span class="va">False</span>)</span>
+<span id="cb38-14"><a href="#cb38-14" aria-hidden="true" tabindex="-1"></a>money_axis(ax)</span>
+<span id="cb38-15"><a href="#cb38-15" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper right"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb38-16"><a href="#cb38-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch24-rain-gear" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch24-rain-gear-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch24-forecasting-revenue_files/figure-html/fig-ch24-rain-gear-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch24-rain-gear-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;24.5: Rain gear revenue per day, April and May 2025. Plum: actual. Grey: forecast from the calendar only. Coral: forecast with the actual weather. Blue bars (right axis): share of orders from regions where it rained.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The grey calendar line knows only that April has the Rain Ready Week. The coral line rises on wet days and falls in dry spells, and it follows the actual line much better. This is the useful lesson for the buyer. A weather forecast a week or two ahead helps the category plans and the stock transfers between Denver and Reno, even when it does not help the revenue total.</p>
+</section>
+<section id="using-the-forecast" class="level2" data-number="24.14">
+<h2 data-number="24.14" class="anchored" data-anchor-id="using-the-forecast"><span class="header-section-number">24.14</span> Using the forecast</h2>
+<p>Each person at the planning meeting uses the same forecast in a different way.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Who</th>
+<th>Uses</th>
+<th>Horizon</th>
+<th>Which numbers</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Warehouse manager</td>
+<td>Packer shifts, temporary staff</td>
+<td>1 to 8 weeks</td>
+<td>Orders per day, upper end of the interval</td>
+</tr>
+<tr class="even">
+<td>Buyer</td>
+<td>Purchase orders (<a href="../part3/ch17-inventory-online.html" class="quarto-xref"><span>Chapter 17</span></a>)</td>
+<td>Lead time plus review period, 2 to 6 weeks</td>
+<td>Units per category, demand not sales</td>
+</tr>
+<tr class="odd">
+<td>Marketing</td>
+<td>Campaign calendar</td>
+<td>A quarter to a year</td>
+<td>Event lifts, quiet weeks that need a push</td>
+</tr>
+<tr class="even">
+<td>Finance</td>
+<td>Budget and cash</td>
+<td>Months to a year</td>
+<td>Monthly revenue, middle of the interval</td>
+</tr>
+</tbody>
+</table>
+<p>The warehouse thinks in orders, not dollars. The same model works for the order count: we only change what we forecast. Here is the plan for Thanksgiving week 2025, next to the warehouse limit.</p>
+<div id="5c4e5e44" class="cell" data-execution_count="27">
+<div class="sourceCode cell-code" id="cb39"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>y_orders <span class="op">=</span> np.log(daily.orders)</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>orders_model <span class="op">=</span> SARIMAX(y_orders[train], exog<span class="op">=</span>X.loc[train, KNOWN], order<span class="op">=</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">0</span>),</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>                       seasonal_order<span class="op">=</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">7</span>)).fit(disp<span class="op">=</span><span class="va">False</span>, maxiter<span class="op">=</span><span class="dv">200</span>)</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>ofc <span class="op">=</span> orders_model.get_forecast(<span class="bu">len</span>(actual), exog<span class="op">=</span>X.loc[test, KNOWN])</span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>week48 <span class="op">=</span> pd.date_range(<span class="st">"2025-11-24"</span>, <span class="st">"2025-12-02"</span>)</span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>staff <span class="op">=</span> pd.DataFrame({<span class="st">"forecast"</span>: np.exp(ofc.predicted_mean[week48]).<span class="bu">round</span>(),</span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>                      <span class="st">"upper 80%"</span>: np.exp(ofc.conf_int(alpha<span class="op">=</span><span class="fl">0.2</span>).iloc[:, <span class="dv">1</span>][week48]).<span class="bu">round</span>(),</span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a>                      <span class="st">"actual"</span>: daily.orders[week48]})</span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a>staff.index <span class="op">=</span> staff.index.strftime(<span class="st">"%a </span><span class="sc">%d</span><span class="st"> %b"</span>)</span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a>staff.T</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="27">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">Mon 24 Nov</th>
+<th data-quarto-table-cell-role="th">Tue 25 Nov</th>
+<th data-quarto-table-cell-role="th">Wed 26 Nov</th>
+<th data-quarto-table-cell-role="th">Thu 27 Nov</th>
+<th data-quarto-table-cell-role="th">Fri 28 Nov</th>
+<th data-quarto-table-cell-role="th">Sat 29 Nov</th>
+<th data-quarto-table-cell-role="th">Sun 30 Nov</th>
+<th data-quarto-table-cell-role="th">Mon 01 Dec</th>
+<th data-quarto-table-cell-role="th">Tue 02 Dec</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">forecast</td>
+<td>145.0</td>
+<td>133.0</td>
+<td>129.0</td>
+<td>235.0</td>
+<td>618.0</td>
+<td>266.0</td>
+<td>324.0</td>
+<td>829.0</td>
+<td>189.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">upper 80%</td>
+<td>168.0</td>
+<td>155.0</td>
+<td>150.0</td>
+<td>273.0</td>
+<td>718.0</td>
+<td>310.0</td>
+<td>376.0</td>
+<td>963.0</td>
+<td>219.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">actual</td>
+<td>137.0</td>
+<td>133.0</td>
+<td>133.0</td>
+<td>198.0</td>
+<td>649.0</td>
+<td>268.0</td>
+<td>302.0</td>
+<td>821.0</td>
+<td>277.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The simulator lets the two fulfillment centers ship 1,200 and 800 orders a day, plus 10% for every year (<a href="../part3/ch18-sample-data.html" class="quarto-xref"><span>Chapter 18</span></a>): about 2,600 together by late 2025. Even the upper 80% band on Cyber Monday, about 960 orders, stays well below that. Packing hours are the real limit for the staff. The warehouses do not ship on Sundays, and orders placed after 2 pm ship the next working day. So Monday 1 December must pack Sunday’s orders as well as part of Cyber Monday’s own. A forecast by day shows the manager which shifts need extra packers. The one large miss, Tuesday 2 December, is the simulator’s extra boost on the day after Cyber Monday. Our calendar has no event for that day, so the model treats it as a normal Tuesday in December.</p>
+</section>
+<section id="forecast-and-the-ledger" class="level2" data-number="24.15">
+<h2 data-number="24.15" class="anchored" data-anchor-id="forecast-and-the-ledger"><span class="header-section-number">24.15</span> Forecast and the ledger</h2>
+<p>Finance will compare the forecast with the ledger every month. In the general ledger (book 1), web sales go to account 4000 Web Sales. <code>build_ledger</code> posts them in monthly summary entries (<a href="../part3/ch18-sample-data.html" class="quarto-xref"><span>Chapter 18</span></a>). Let us put the three monthly numbers side by side for 2025.</p>
+<div id="5dd05638" class="cell" data-execution_count="28">
+<div class="sourceCode cell-code" id="cb40"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>gl <span class="op">=</span> build_ledger(sim)</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>gl_lines <span class="op">=</span> gl.lines_frame()</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>web_sales <span class="op">=</span> gl_lines[gl_lines.account <span class="op">==</span> <span class="st">"4000"</span>]</span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>ledger_4000 <span class="op">=</span> web_sales.groupby(pd.to_datetime(web_sales.date).dt.to_period(<span class="st">"M"</span>)).credit.<span class="bu">sum</span>()</span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>compare <span class="op">=</span> pd.DataFrame({<span class="st">"forecast (order date)"</span>: mid.resample(<span class="st">"ME"</span>).<span class="bu">sum</span>().to_period(<span class="st">"M"</span>),</span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a>                        <span class="st">"actual (order date)"</span>: actual.resample(<span class="st">"ME"</span>).<span class="bu">sum</span>().to_period(<span class="st">"M"</span>),</span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a>                        <span class="st">"ledger 4000 (ship date)"</span>: ledger_4000.loc[<span class="st">"2025"</span>]}).<span class="bu">round</span>(<span class="dv">0</span>)</span>
+<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a>compare[<span class="st">"ledger - actual"</span>] <span class="op">=</span> compare[<span class="st">"ledger 4000 (ship date)"</span>] <span class="op">-</span> compare[<span class="st">"actual (order date)"</span>]</span>
+<span id="cb40-9"><a href="#cb40-9" aria-hidden="true" tabindex="-1"></a>compare</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="28">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">forecast (order date)</th>
+<th data-quarto-table-cell-role="th">actual (order date)</th>
+<th data-quarto-table-cell-role="th">ledger 4000 (ship date)</th>
+<th data-quarto-table-cell-role="th">ledger - actual</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-01</td>
+<td>427816.0</td>
+<td>426779.0</td>
+<td>466771.0</td>
+<td>39992.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2025-02</td>
+<td>347781.0</td>
+<td>368378.0</td>
+<td>368631.0</td>
+<td>253.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-03</td>
+<td>435967.0</td>
+<td>448237.0</td>
+<td>444516.0</td>
+<td>-3721.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2025-04</td>
+<td>476917.0</td>
+<td>504136.0</td>
+<td>504860.0</td>
+<td>724.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-05</td>
+<td>515735.0</td>
+<td>531778.0</td>
+<td>531613.0</td>
+<td>-165.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2025-06</td>
+<td>574378.0</td>
+<td>603104.0</td>
+<td>595860.0</td>
+<td>-7244.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-07</td>
+<td>706447.0</td>
+<td>678890.0</td>
+<td>673615.0</td>
+<td>-5275.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2025-08</td>
+<td>543249.0</td>
+<td>552540.0</td>
+<td>545209.0</td>
+<td>-7331.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-09</td>
+<td>462096.0</td>
+<td>470712.0</td>
+<td>490705.0</td>
+<td>19993.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2025-10</td>
+<td>494784.0</td>
+<td>519283.0</td>
+<td>518612.0</td>
+<td>-671.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-11</td>
+<td>699935.0</td>
+<td>687221.0</td>
+<td>629700.0</td>
+<td>-57521.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2025-12</td>
+<td>822866.0</td>
+<td>814060.0</td>
+<td>799721.0</td>
+<td>-14339.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The ledger and the order-date sales do not agree, and they should not. <a href="../part2/ch11-invoices-revenue.html" class="quarto-xref"><span>Chapter 11</span></a> explains why: Pinecrest <strong>recognizes revenue</strong> when control of the goods passes to the customer, and in our module that is the ship date. An order placed on 30 December and shipped on 2 January is December demand but January revenue. Three things move dollars between the months:</p>
+<ol type="1">
+<li><strong>Orders do not ship on the day they are placed.</strong> Orders placed after 2 pm ship the next working day, and the warehouses do not ship on Sundays. Orders from the last day or two of a month often ship in the next month. In 2025, 30 November was a Sunday. The busy Cyber weekend orders of Saturday afternoon and Sunday shipped on Monday 1 December, so November’s ledger is well below November’s orders.</li>
+<li><strong>Backorders wait for stock.</strong> A backordered order counts as revenue only when new stock arrives and it ships, which can be weeks later. On 31 December 2025, backorders from every week of December were still waiting.</li>
+</ol>
+<p>The gaps are largest around the holidays. January 2025 has about $40,000 more in the ledger than in orders, because December 2024 orders shipped in January. November 2025 has about $58,000 less, because of the Cyber weekend. December 2025 is in between: it gains November’s late orders, but loses its own orders that had not shipped by 31 December. Over the whole year the two totals are within about 0.5% of each other, so the gap is mostly about <em>when</em>, not <em>how much</em>.</p>
+<div id="eaa7b83e" class="cell" data-execution_count="29">
+<div class="sourceCode cell-code" id="cb41"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>dec25 <span class="op">=</span> web[web.order_date.between(<span class="st">"2025-12-01"</span>, <span class="st">"2025-12-31"</span>)]</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>not_shipped <span class="op">=</span> dec25[dec25.ship_date.isna()].merchandise.<span class="bu">sum</span>()</span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>from_nov <span class="op">=</span> web[web.order_date.dt.month.eq(<span class="dv">11</span>) <span class="op">&amp;</span> web.order_date.dt.year.eq(<span class="dv">2025</span>)</span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>               <span class="op">&amp;</span> web.ship_date.between(<span class="st">"2025-12-01"</span>, <span class="st">"2025-12-31"</span>)].merchandise.<span class="bu">sum</span>()</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"December orders not shipped by 31 Dec (no revenue yet): $</span><span class="sc">{</span>not_shipped<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"November orders shipped in December (revenue in December): $</span><span class="sc">{</span>from_nov<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"2025 in total: orders $</span><span class="sc">{</span>compare<span class="sc">.</span>iloc[:, <span class="dv">1</span>]<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.0f}</span><span class="ss">, ledger 4000 $</span><span class="sc">{</span>compare<span class="sc">.</span>iloc[:, <span class="dv">2</span>]<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.0f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>December orders not shipped by 31 Dec (no revenue yet): $81,480
+November orders shipped in December (revenue in December): $67,141
+2025 in total: orders $6,605,118, ledger 4000 $6,569,813</code></pre>
+</div>
+</div>
+<p>So a revenue forecast for the ledger needs one more step. Forecast orders by order date, as we did, then move each day’s forecast to its expected ship date, using the usual delay between order and shipment for that time of year. Many ERPs call this a <strong>revenue forecast by ship date</strong>, and the planning team keeps both numbers.</p>
+<div id="cell-fig-ch24-ledger" class="cell" data-execution_count="30">
+<div class="sourceCode cell-code" id="cb43"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">8.5</span>, <span class="fl">3.6</span>))</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>months <span class="op">=</span> compare.index.to_timestamp()</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>ax.bar(months <span class="op">-</span> pd.Timedelta(days<span class="op">=</span><span class="dv">5</span>), compare[<span class="st">"actual (order date)"</span>], width<span class="op">=</span><span class="dv">10</span>, color<span class="op">=</span>PLUM,</span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>       label<span class="op">=</span><span class="st">"actual, order date"</span>)</span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>ax.bar(months <span class="op">+</span> pd.Timedelta(days<span class="op">=</span><span class="dv">5</span>), compare[<span class="st">"ledger 4000 (ship date)"</span>], width<span class="op">=</span><span class="dv">10</span>, color<span class="op">=</span>SAGE,</span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>       label<span class="op">=</span><span class="st">"ledger 4000, ship date"</span>)</span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a>ax.plot(months, compare[<span class="st">"forecast (order date)"</span>], color<span class="op">=</span>CORAL, marker<span class="op">=</span><span class="st">"o"</span>, lw<span class="op">=</span><span class="fl">1.8</span>,</span>
+<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="st">"forecast, order date"</span>)</span>
+<span id="cb43-9"><a href="#cb43-9" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(title<span class="op">=</span><span class="st">"Forecast, orders and the ledger, 2025"</span>, ylabel<span class="op">=</span><span class="st">"Revenue per month"</span>)</span>
+<span id="cb43-10"><a href="#cb43-10" aria-hidden="true" tabindex="-1"></a>money_axis(ax)</span>
+<span id="cb43-11"><a href="#cb43-11" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb43-12"><a href="#cb43-12" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb43-13"><a href="#cb43-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Whole chapter ran in </span><span class="sc">{</span>time<span class="sc">.</span>time() <span class="op">-</span> started<span class="sc">:.0f}</span><span class="ss"> seconds"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch24-ledger" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch24-ledger-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch24-forecasting-revenue_files/figure-html/fig-ch24-ledger-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch24-ledger-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;24.6: Web revenue per month in 2025: the plan made in January by order date (coral line), actual orders by order date (plum) and the ledger’s account 4000 Web Sales, which counts sales at the ship date (sage).
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Whole chapter ran in 33 seconds</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Many large retailers forecast each product in each store or region every day, and add the numbers up for the plan. They keep the weather <em>forecast</em> that was known on each past day, not only what happened, so they can test a model fairly. Planning tools in large ERPs (demand planning modules) offer SARIMA, exponential smoothing and regression side by side, pick the best one per item by a backtest, and let planners override a number with a note (“store opening”, “TV campaign”). The planner’s notes are often the most valuable feature.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Shuffling the days</strong> before a train and test split. The scores look great, and the forecast fails on the first real day.</li>
+<li><strong>Using the actual weather in a long-range plan.</strong> On 7 January nobody knows June’s rain. Test with what you would really know: the calendar, or the weather forecast of that day.</li>
+<li><strong>Forecasting sales and calling it demand.</strong> Stockouts cut sales. Buy stock to demand.</li>
+<li><strong>A seasonal period of 365 days in SARIMAX.</strong> It is very slow and needs many years of data. Use month dummies or a few sine and cosine terms for the year, and <span class="math inline">\(s = 7\)</span> for the week.</li>
+<li><strong>Comparing the forecast with the ledger without the timing.</strong> Orders and revenue live on different dates.</li>
+<li><strong>Forgetting the baseline.</strong> A model that cannot beat “same weekday last year” is not worth running.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="24.16">
+<h2 data-number="24.16" class="anchored" data-anchor-id="summary"><span class="header-section-number">24.16</span> Summary</h2>
+<ul>
+<li>We forecast Pinecrest’s <strong>daily web revenue</strong> by order date, on the log scale, trained on 2023 and 2024 and tested on all of 2025. We never shuffled days across the split.</li>
+<li><strong>SARIMA</strong> builds a forecast from the series itself: AR (yesterday), I (changes, not levels), MA (yesterday’s surprise) and a seasonal part with <span class="math inline">\(s = 7\)</span> for the week. <strong>SARIMAX</strong> adds outside features as a regression.</li>
+<li><strong>Same weekday last year</strong> missed by about 19% a day and the <strong>7-day moving average</strong> by about 18%. SARIMA with no features was fine a week ahead (16%) and poor a year ahead (48%).</li>
+<li>SARIMAX and a linear model with <strong>calendar features</strong>, which a planner knows in advance, missed by about 12% a day, 5% a week and 3% a month. The 80% and 95% intervals held 79.7% and 95.9% of the days.</li>
+<li>The <strong>actual weather</strong> did not improve the store total, because its effect is small next to the daily noise. It did improve the forecast of <strong>rain gear</strong>, from about 28% to 21%.</li>
+<li>The simulator’s <strong>demand multiplier</strong> helped only in December. Using it is a peek inside the simulator, not something a real store has.</li>
+<li>In <strong>December</strong>, stockouts cut sales below demand. A forecast trained on past Decembers repeats that. Buy stock to demand, not to sales.</li>
+<li>The ledger’s account <strong>4000 Web Sales</strong> counts sales at the <strong>ship date</strong>, so it differs from an order-date forecast by the shipping delay and by backorders that wait for stock.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="24.17">
+<h2 data-number="24.17" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">24.17</span> Try it yourself</h2>
+<ol type="1">
+<li>Add a dummy column <code>gift_window</code> that is 1 from 1 to 15 December. Refit the calendar SARIMAX. How close does it get to the “calendar + multiplier” version in December? Is it fair to use?</li>
+<li>Train on 2023 only and test on 2024, then train on 2023 and 2024 and test on 2025. Does the calendar SARIMAX improve with the extra year? What happens to the trend weight?</li>
+<li>Forecast <strong>demand</strong> instead of sales: use <code>daily.revenue + daily.lost</code> as the target. How much higher is the December 2025 forecast? Which forecast should the buyer use?</li>
+<li>Forecast rain gear revenue for the West region only, with the West’s own <code>rain</code> column instead of the national share. Does the weather help more or less than for the whole country?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="24.18">
+<h2 data-number="24.18" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">24.18</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Forecast</td>
+<td>A number we expect before it happens</td>
+</tr>
+<tr class="even">
+<td>Horizon</td>
+<td>How far ahead a forecast looks</td>
+</tr>
+<tr class="odd">
+<td>Baseline</td>
+<td>A simple rule that a model must beat to be worth using</td>
+</tr>
+<tr class="even">
+<td>Time series</td>
+<td>Numbers in time order, one per period</td>
+</tr>
+<tr class="odd">
+<td>Trend</td>
+<td>The slow, long-term direction of a series</td>
+</tr>
+<tr class="even">
+<td>Season</td>
+<td>A pattern that repeats every week or every year</td>
+</tr>
+<tr class="odd">
+<td>SARIMA</td>
+<td>A time series model with auto regression, differencing, moving average and a seasonal part</td>
+</tr>
+<tr class="even">
+<td>SARIMAX</td>
+<td>SARIMA plus outside (exogenous) features, such as the calendar and the weather</td>
+</tr>
+<tr class="odd">
+<td>Feature</td>
+<td>A column a model uses to make its forecast</td>
+</tr>
+<tr class="even">
+<td>Dummy column</td>
+<td>A column that is 1 on matching days and 0 on the others</td>
+</tr>
+<tr class="odd">
+<td>MAE</td>
+<td>The average miss, in dollars</td>
+</tr>
+<tr class="even">
+<td>MAPE</td>
+<td>The average miss as a percentage of the actual value</td>
+</tr>
+<tr class="odd">
+<td>Forecast interval</td>
+<td>A range that should hold the actual value with a stated chance</td>
+</tr>
+<tr class="even">
+<td>Coverage</td>
+<td>How often the actual value really fell inside the interval</td>
+</tr>
+<tr class="odd">
+<td>Lost sales</td>
+<td>Units shoppers wanted but cancelled because there was no stock</td>
+</tr>
+<tr class="even">
+<td>Revenue recognition</td>
+<td>The rule that says when a sale counts as revenue; at Pinecrest, the ship date</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/ecommerce\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch23-dashboards-live-numbers.html" class="pagination-link" aria-label="Sales dashboards and live numbers">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Sales dashboards and live numbers</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part5/ch25-items-bought-together.html" class="pagination-link" aria-label="Items bought together">
+        <span class="nav-page-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Items bought together</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
